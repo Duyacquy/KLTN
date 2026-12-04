@@ -1,0 +1,149 @@
+=============================================================================
+BÀN GIAO TIẾN ĐỘ — KLTN: Zero-shot Conversational Stance Detection
+Cập nhật: 2026-12-04. Dùng để tiếp tục trên máy/session khác.
+=============================================================================
+
+0. CÁCH DÙNG FILE NÀY
+-----------------------------------------------------------------------------
+- Session mới: đọc hết file này trước, rồi đọc mục 7 (việc tiếp theo).
+- Script sinh notebook nằm ở tools/nbgen/ (trước đây ở thư mục tạm, đã copy vào repo).
+  Các script dùng đường dẫn tuyệt đối D:/KLTN/... -> sang máy khác phải sửa đường dẫn
+  (biến SRC / OUT / ZS trong từng script, và glob 'D:/KLTN/**' trong smoke_*.py).
+- Chạy thử 1 notebook trên CPU, model tí hon, chế độ debug (không cần GPU):
+    PYTHONIOENCODING=utf-8 python tools/nbgen/smoke_zs.py  <notebook ZS-CSD>.ipynb
+    PYTHONIOENCODING=utf-8 python tools/nbgen/smoke_v1.py  <notebook Stanceosaurus>.ipynb
+  (cần: pip install python-box emoji openpyxl transformers scikit-learn)
+- Windows: python3 là alias Store -> dùng `python`; luôn đặt PYTHONIOENCODING=utf-8.
+
+
+1. BỐI CẢNH & RÀNG BUỘC CỦA NGƯỜI DÙNG
+-----------------------------------------------------------------------------
+- Bài toán: zero-shot conversational stance detection, hội thoại nhiều lượt nhiều người,
+  xác định lập trường của LƯỢT CUỐI với target (target test không có ở train).
+- Dataset:
+  * ZS-CSD (Weibo, tiếng Trung): ZS-CSD/{train,dev,test}_data.json, nhãn Favor0/Against1/Neutral2,
+    target_type n/c. Backbone hfl/chinese-roberta-wwm-ext. SEED 1234.
+  * Stanceosaurus dựng lại: Stanceosaurus_reconstructed_dialogues/{train,dev,test}_conversations.json,
+    nhãn Supporting0/Refuting1/Other2, cửa sổ K=6. Backbone vinai/bertweet-base (GIỮ). SEED 42.
+- Ràng buộc: miễn phí, KHÔNG dùng LLM; 1 seed cố định (giống baseline); đầu ra chỉ cần bảng
+  F1 từng nhãn + Macro-F1 + Accuracy; chạy trên Kaggle, tối đa 2 notebook song song.
+- Phương pháp làm việc đã thống nhất: lấy 1 bản làm chuẩn, MỖI LẦN CHỈ ĐỔI 1 THÀNH PHẦN,
+  giữ nếu tăng >= ~1.5 Macro-F1 (1 seed nên chênh nhỏ hơn coi như nhiễu).
+- Người dùng giao tiếp bằng tiếng Việt.
+
+
+2. BẢNG KẾT QUẢ CHÍNH (Macro-F1; ZS-CSD / Stanceosaurus / Trung bình)
+-----------------------------------------------------------------------------
+SITPCL                         39.64 / 43.14 / 41.39   (Acc 40.36 / 45.92)
+Stanceosaurus baseline         42.14 / 57.25 / 49.70   (Acc 42.61 / 59.90)
+SITPCL + Sparsemax + FoT       44.71 / 36.98 / 40.85   (Acc 45.12 / 36.97)
+LRKF (= relational-knowledge-fusion v1, TỐT NHẤT TB)
+                               45.15 / 60.89 / 53.02   (Acc 46.87 / 63.68)
+   per-class ZS 44.82/31.33/59.31 ; Stance 58.36/52.14/72.19
+LRKF v2 (= thí nghiệm C "paper layers")
+                               42.92 / 63.06 / 52.99   (Acc 42.65 / 65.37)
+   per-class ZS 38.84/39.78/50.16 ; Stance 61.71/55.09/72.38
+STSP (= stsp2, bản đầu)        41.04 / 61.56 / 51.30   (Acc 41.45 / 63.13)
+   per-class ZS 38.80/32.25/52.07 ; Stance 60.32/54.98/69.39
+
+
+3. LỊCH SỬ THÍ NGHIỆM
+-----------------------------------------------------------------------------
+3a. Relational Knowledge Fusion (LRKF) — port LLM-CRAN (arXiv 2506.21053) không LLM
+  - v1: luật discourse marker cũ chỉ gán nhãn thật cho ~2-9% cạnh (còn lại 'summary').
+  - SPARK (spark-pipeline.ipynb, gộp nhiều cải tiến 1 lúc): THẤT BẠI. Stance 51.21 (biểu diễn mới),
+    54.06 (biểu diễn v1), ZS 44.42. Bài học: biểu diễn v1 (target-conditioned) tốt hơn; làm từng bước.
+  - Bậc thang trên Stanceosaurus (chuẩn = v1 60.89):
+      A edge typing học được ........ 58.84  (bỏ)
+      B + SIL (cạnh kiểu người nói) .. 61.89  (+1.0, chưa đạt ngưỡng)
+      C paper layers ................. 63.06  (GIỮ -> "LRKF v2")
+        (CRL có σ ngoài, RGCN 2 lớp, multi-hop đúng công thức (6)-(7))
+      D=C+SIL, E=C+CAL(luật act), F=C+SIL+CAL, G=C+SHL ... ĐÃ TẠO, CHƯA THẤY KẾT QUẢ -> hỏi người dùng.
+  - C trên ZS-CSD: 42.92 (GIẢM so với 45.15). C chọn trên Stance rồi mới port sang ZS.
+
+3b. STSP v1 (stsp-pipeline.ipynb): lan truyền xác suất lập trường từ lượt cha + lượt trước cùng người.
+    Đã bỏ (tỉ lệ tự đảo cực thấp).
+
+3c. STSP v2 — Selective-Typed Stance Propagation (đặt trên LRKF v2 / RKF-C)
+  Ý tưởng: duyệt lượt theo thời gian; mỗi lượt i nhận gợi ý từ TẤT CẢ lượt trước k:
+    α_ik = sparsemax([null, s_ik]) (chọn nguồn, loại nhiễu), π_ik ∈ {cùng phía, ngược phía, độc lập},
+    z_i = ℓ_i + Σ α_ik · T(π_ik) · q_k ; q_i = softmax(z_i). Loss phụ trên lượt trung gian (β=0.5),
+    nhãn trung gian = nhãn mẫu có lượt đó làm lượt cuối (khớp (target, câu trước, câu)).
+  Kết quả (ℓ_n = chỉ logit cục bộ, không lan truyền):
+    stsp2 : ZS 41.04 (ℓ_n 42.17; đổi 214: sửa 58 / sai 86)  | Stance 61.56 (ℓ_n 61.06; sửa 65 / sai 55)
+            Lỗi ZS: π sụp 100% "ngược phía" kể cả cùng người; trọng số cùng người 0.004 (sparsemax cho 0
+            -> mất gradient). Stance học quan hệ đúng.
+    S1 (+prior quan hệ người nói cho π và điểm α):
+            ZS 42.79 (ℓ_n 43.40; sửa 23 / sai 40) | Stance 60.41 (ℓ_n 61.03; sửa 102 / sai 119)
+            Cùng người -> cùng phía đúng; nhưng null≈0 (luôn lan truyền); ZS "người ở lượt ngay trước"
+            trôi về 0.58 cùng phía (data nói đảo 80-91%).
+    S3 (lan truyền CHỈ quyết định Favor vs Against; P(Neutral) giữ từ ℓ; 3 ma trận T -> 1 hệ số pol_scale):
+            ZS 42.35 (ℓ_n 42.32; đổi 41)          | Stance 62.27 (ℓ_n 61.94; sửa 50 / sai 43)
+            (số S3 lấy từ lần chạy notebook oracle — train y hệt S3)
+  ORACLE (stsp2-oracle-*.ipynb, chỉ chẩn đoán, dùng nhãn thật lượt trước):
+    ZS-CSD : Oracle-gold (α/π học) 43.29 (+0.97) | Oracle-rule 50.80 (+8.49!!)
+             luật đúng chiều Favor/Against 71.8% (ℓ_n 38.3% trên cùng tập); luật áp dụng được 91.4% mẫu.
+    Stance : Oracle-gold 62.91 (+0.97) | Oracle-rule 60.56 (-1.38) -> trần thấp trên Stance.
+  Kết luận: trên ZS-CSD thông tin từ lượt trước rất mạnh; 2 nút thắt:
+    (1) lan truyền học được quá yếu (train với nguồn nhiễu nên học "không tin nguồn");
+    (2) nguồn lúc test là dự đoán, chưa đủ chính xác.
+
+3d. Tính mới (đã tra cứu sơ bộ): ý tưởng lan truyền lập trường qua đồng tình/phản bác ĐÃ CÓ
+    (collective stance classification: Walker et al. NAACL 2012; Hasan & Ng 2013;
+    Sridhar, Getoor & Walker 2014/ACL 2015; Dong et al. CIKM 2017/COLING 2018).
+    Cái có thể mới: lan truyền mềm end-to-end trong PLM, không giả định cấu trúc reply, chọn lọc trên
+    toàn lịch sử (sparsemax+null), quan hệ học theo cặp, giám sát lượt trung gian, bối cảnh zero-shot.
+    KHÔNG được viết "hoàn toàn mới, chưa ai làm" — phải trích dẫn các bài trên.
+
+
+4. SỰ THẬT VỀ DỮ LIỆU (đã kiểm chứng)
+-----------------------------------------------------------------------------
+- Cả 2 dataset: mỗi mẫu là 1 ĐƯỜNG ĐI gốc->nút trong cây reply; lượt i reply lượt i-1.
+  * Stanceosaurus: xác minh bằng in_reply_to id + @mention trong Excel gốc: ~93% khớp
+    (987 mẫu train 2 lượt có lượt đầu là 'source_article' = tiêu đề báo, không phải người).
+  * ZS-CSD: không có id; suy ra từ cấu trúc: 100% mẫu có tiền tố là mẫu khác, có rẽ nhánh ở mọi độ sâu.
+- RKF chỉ cho lượt cuối "nhìn" 2 lượt gần nhất (CNN k3×2, GCN/RGCN 2 lớp): ~50% mẫu ZS, ~46% Stance
+  có lượt ngoài tầm (kể cả lượt gốc).
+- Nhãn lượt trung gian: ZS-CSD 100% (0 xung đột) ; Stanceosaurus ~64%.
+- Chuyển lập trường (train, chỉ cặp đều Favor/Against):
+                         ZS-CSD           Stanceosaurus
+  cùng người nói         giữ 98.7%        giữ ~94%
+  người ở lượt ngay trước đảo 80-91%       đảo 58-75%
+  người khác             đảo 41% (~ngẫu nhiên) đảo 47%
+  Sau 1 lượt có lập trường, 24-37% lượt vẫn là Neutral -> quan hệ người nói chỉ cho biết CHIỀU.
+
+
+5. NOTEBOOK (đều ở gốc repo)
+-----------------------------------------------------------------------------
+Gốc / baseline: relational-knowledge-fusion-with-{zscsd,stanceosaurus}.ipynb (LRKF v1), sitpcl*, bertweet*.
+LRKF bậc thang : rkf-stance-{A..G}-*.ipynb, rkf-zscsd-C-paperlayers.ipynb (= LRKF v2 ZS), rkf-zscsd-G-paper-shl.ipynb
+STSP v2        : stsp2-{zscsd,stance}.ipynb, stsp2-s1-*, stsp2-s3-*, stsp2-oracle-*, stsp2-s4-* (MỚI, CHƯA CHẠY)
+Script sinh    : tools/nbgen/ (make_exp_de.py: apply_C/apply_extra_frame; make_exp_g.py: SHL + port ZS;
+                 make_stsp2*.py: STSP v2 và các bước S1/S3/S4; build_nb.py: SPARK)
+Notebook ZS-CSD in kết quả trong log mỗi lần "TÌM THẤY BEST MODEL MỚI" -> lấy bảng in CUỐI CÙNG.
+
+
+6. TRẠNG THÁI HIỆN TẠI
+-----------------------------------------------------------------------------
+ĐÃ TẠO, CHỜ NGƯỜI DÙNG CHẠY KAGGLE: stsp2-s4-zscsd.ipynb, stsp2-s4-stance.ipynb
+  S4 = train y hệt S3 + lúc dự đoán áp LUẬT người nói với nguồn = DỰ ĐOÁN của mô hình (HỢP LỆ,
+  báo cáo được): lượt nguồn gần nhất có lập trường của cùng người (giữ chiều) / người ở lượt ngay trước
+  (đảo chiều), lan truyền đệ quy, Neutral vẫn do ℓ_n. Độ mạnh S chọn trên DEV trong {0.5,1,2,3,5,10}
+  (S=0 nếu không hơn S3). In: bảng chọn S, bảng oracle (+ dòng S4), dòng "KẾT QUẢ S4".
+Cần xin người dùng sau khi chạy: bảng chọn S, dòng KẾT QUẢ S4, dòng "Accuracy trên ... lượt trung gian"
+  và "pol_scale" trong log [STSP v2] PHÂN TÍCH; (nếu có) kết quả D/E/F/G.
+
+
+7. VIỆC TIẾP THEO (theo thứ tự)
+-----------------------------------------------------------------------------
+1. Đọc kết quả S4:
+   - ZS-CSD S4 nằm giữa S3 (42.35) và Oracle-rule (50.80). Nếu > 45.15 -> tốt nhất ZS của người dùng.
+   - Stance: kỳ vọng dev chọn S nhỏ/0, kết quả ~S3 (62.27) — chấp nhận được.
+2. Nếu S4 trên ZS vẫn ~42 (nguồn quá nhiễu) -> S5: TEACHER FORCING lúc train trên ZS-CSD
+   (100% lượt trung gian có nhãn): khi train dùng nhãn thật làm nguồn q_k (có thể scheduled sampling
+   trộn dần sang dự đoán), test dùng dự đoán. Mục tiêu: học đúng độ mạnh lan truyền.
+3. Các ý chưa thử: S2 = giảm β (loss lượt trung gian) 0.5 -> 0.2 (ℓ_n của STSP thấp hơn LRKF v2
+   ~2 điểm trên Stance); lưu file dự đoán từng mẫu cho notebook Stance (hiện chưa lưu).
+4. Vấn đề treo: LRKF v2 giảm trên ZS-CSD (45.15 -> 42.92) — chưa rõ nguyên nhân; cân nhắc dùng v1
+   làm nền cho ZS nếu STSP tiếp tục.
+5. Mục tiêu 2 tuần (đã báo giảng viên): mở rộng STSP để vượt LRKF trên cả 2 dataset.
