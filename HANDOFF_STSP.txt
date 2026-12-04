@@ -117,33 +117,65 @@ STSP (= stsp2, bản đầu)        41.04 / 61.56 / 51.30   (Acc 41.45 / 63.13)
 -----------------------------------------------------------------------------
 Gốc / baseline: relational-knowledge-fusion-with-{zscsd,stanceosaurus}.ipynb (LRKF v1), sitpcl*, bertweet*.
 LRKF bậc thang : rkf-stance-{A..G}-*.ipynb, rkf-zscsd-C-paperlayers.ipynb (= LRKF v2 ZS), rkf-zscsd-G-paper-shl.ipynb
-STSP v2        : stsp2-{zscsd,stance}.ipynb, stsp2-s1-*, stsp2-s3-*, stsp2-oracle-*, stsp2-s4-* (MỚI, CHƯA CHẠY)
+STSP v2        : stsp2-{zscsd,stance}.ipynb, stsp2-s1-*, stsp2-s3-*, stsp2-oracle-*, stsp2-s4-*, stsp2-crf-zscsd, stsp2-s2-stance (đã chạy, thất bại),
+                 stsp2-v1-zscsd (CHƯA CHẠY: STSP S3 trên nền LRKF v1)
 Script sinh    : tools/nbgen/ (make_exp_de.py: apply_C/apply_extra_frame; make_exp_g.py: SHL + port ZS;
-                 make_stsp2*.py: STSP v2 và các bước S1/S3/S4; build_nb.py: SPARK)
+                 make_stsp2*.py: STSP v2 và các bước S1/S3/S4; make_stsp2_crf_s2.js + crf_cell_zscsd.py: CRF/S2;
+                 make_stsp2_v1_zscsd.js: STSP trên nền v1; build_nb.py: SPARK). Máy local không có python -> dùng node.)
 Notebook ZS-CSD in kết quả trong log mỗi lần "TÌM THẤY BEST MODEL MỚI" -> lấy bảng in CUỐI CÙNG.
 
 
-6. TRẠNG THÁI HIỆN TẠI
+6. TRẠNG THÁI HIỆN TẠI (cập nhật 2026-12-04, session sau)
 -----------------------------------------------------------------------------
-ĐÃ TẠO, CHỜ NGƯỜI DÙNG CHẠY KAGGLE: stsp2-s4-zscsd.ipynb, stsp2-s4-stance.ipynb
-  S4 = train y hệt S3 + lúc dự đoán áp LUẬT người nói với nguồn = DỰ ĐOÁN của mô hình (HỢP LỆ,
-  báo cáo được): lượt nguồn gần nhất có lập trường của cùng người (giữ chiều) / người ở lượt ngay trước
-  (đảo chiều), lan truyền đệ quy, Neutral vẫn do ℓ_n. Độ mạnh S chọn trên DEV trong {0.5,1,2,3,5,10}
-  (S=0 nếu không hơn S3). In: bảng chọn S, bảng oracle (+ dòng S4), dòng "KẾT QUẢ S4".
-Cần xin người dùng sau khi chạy: bảng chọn S, dòng KẾT QUẢ S4, dòng "Accuracy trên ... lượt trung gian"
-  và "pol_scale" trong log [STSP v2] PHÂN TÍCH; (nếu có) kết quả D/E/F/G.
+KẾT QUẢ S4 (đã chạy): dev chọn S = 0 ở CẢ 2 dataset -> luật với nguồn dự đoán KHÔNG giúp.
+  Lưu ý: lần chạy dùng bản notebook có lỗi (S=0 in ra ℓ_n thay vì S3); đã sửa trong repo.
+  Số đúng (= S3 của lần chạy đó): ZS 44.32 (Fav 38.17/Ag 38.51/Neu 56.29, Acc 44.85; ℓ_n 44.38, best epoch 7)
+                                 Stance 61.02 (57.78/55.06/70.22, Acc 62.82; ℓ_n 60.53)
+  Oracle lần này: ZS Oracle-gold +1.80, Oracle-rule +10.45 (54.82) ; Stance +0.53 / -1.48.
+  Lý do S4 thất bại: nguồn ZS chỉ đúng ~48% -> gợi ý của luật đúng ~54% (gần tung đồng xu).
+  NHIỄU GIỮA CÁC LẦN CHẠY: cùng code+seed, ℓ_n ZS = 42.3 (trước) vs 44.4 (lần này) -> ~2 điểm.
+  => Ưu tiên phương pháp chỉ chạy lúc test trên CÙNG checkpoint (so sánh theo cặp, không nhiễu).
+  Ý 'nguồn nhân quả' (tính ℓ_k neo tại k) đã BỎ: acc lượt cuối (44.9%) không hơn lượt trung gian (48.2%).
+
+KẾT QUẢ CRF (ZS) + S2 (Stance) — ĐÃ CHẠY, CẢ HAI THẤT BẠI:
+  CRF ZS: T = 5.0 (biên lưới -> logit rất quá tự tin); dev: ℓ_n 41.83, S3 42.49, CRF tốt nhất 41.96 (λ=0.5)
+     -> giữ S3. Test: ℓ_n 42.71, S3 41.96, CRF 40.3-43.0. Kết quả báo cáo 41.96 (34.72/39.36/51.81, Acc 42.22).
+     Thống kê train rất mạnh (reply: F->A 0.61; self: F->F 0.66, F->A 0.01) nhưng unary lượt trước quá nhiễu.
+     => 4 cách lan truyền lúc test/học (S3, S4, CRF, learned) đều KHÔNG vượt ℓ_n trên ZS. Dừng hướng lan truyền trên ZS.
+  S2 Stance (β=0.2): ℓ_n 60.29, cuối 60.48 (56.26/54.74/70.45, Acc 62.38) -> β KHÔNG phải nguyên nhân.
+     Code S2 vs RKF-C: config train giống hệt; khác duy nhất = module STSP + loss trên z[-1] + loss phụ.
+     ℓ_n Stance qua 5 lần STSP: 61.06/61.03/61.94/60.53/60.29 (TB ~61.0) vs RKF-C 63.06 (1 lần chạy duy nhất).
+  Nghi vấn chính: nhiễu giữa các lần chạy (~2 điểm, thấy rõ trên ZS) -> các số 1 lần chạy của LRKF v1 / RKF-C
+     có thể là lần "may". Đề xuất tiếp: chạy lại nguyên trạng rkf-stance-C-paperlayers.ipynb và
+     relational-knowledge-fusion-with-zscsd.ipynb để đo nhiễu trước khi đổi thêm gì.
+
+CHẠY LẠI BASELINE NGUYÊN TRẠNG (đo nhiễu):
+  LRKF v1 ZS : 45.61 (44.13/33.26/59.45, Acc 47.06; best epoch 1) -> tái lập được (45.15 / 45.61).
+  RKF-C Stance: 61.46 (59.10/54.38/70.90, Acc 63.44) -> tụt 1.6 so với 63.06; TB 2 lần 62.26.
+  Kết luận: Stance: STSP (60.4-62.3) nằm trong vùng nhiễu của RKF-C. ZS: STSP (~42-44) thua thật ~2-3,
+  nhưng ngang LRKF v2 (42.92) = nền của STSP -> chỗ thua do nền v2 trên ZS, không do STSP.
+  Đề xuất: đặt STSP lên nền v1 cho ZS (STSP-v1-zscsd).
+  ĐÃ TẠO, CHỜ CHẠY: stsp2-v1-zscsd.ipynb (node tools/nbgen/make_stsp2_v1_zscsd.js) = stsp2-s3-zscsd đảo 3 lớp C
+     về v1 (GCN không σ cuối, RGCN 1 lớp, multi-hop có proj Linear). Mốc: LRKF v1 ≈ 45.4.
+     Lấy: bảng best cuối cùng + khối [STSP v2] PHÂN TÍCH (ℓ_n).
+
+(CŨ) ĐÃ TẠO, ĐÃ CHẠY (sinh bằng: node tools/nbgen/make_stsp2_crf_s2.js):
+  stsp2-crf-zscsd.ipynb : S3 + CRF lúc test (cell code ở tools/nbgen/crf_cell_zscsd.py). Unary = ℓ_i mọi lượt
+     (nhiệt độ T chọn trên dev theo NLL); cạnh reply (i-1->i khác người) + self (lượt gần nhất cùng người);
+     pairwise = PMI 3x3 đếm trên train; suy luận chính xác (duyệt 3^n, n<=10); λ chọn trên dev, không hơn S3 -> giữ S3.
+     Lấy: bảng thống kê chuyển, bảng dev/test theo λ, dòng 'KẾT QUẢ STSP + CRF' + Table 2 cuối.
+  stsp2-s2-stance.ipynb : S3 với β 0.5 -> 0.2. Lấy: 'Macro-F1 chỉ dùng ℓ_n' (mong ~63) và 'KẾT QUẢ P2'.
 
 
-7. VIỆC TIẾP THEO (theo thứ tự)
+7. VIỆC TIẾP THEO (cập nhật cuối buổi chiều 2026-12-04)
 -----------------------------------------------------------------------------
-1. Đọc kết quả S4:
-   - ZS-CSD S4 nằm giữa S3 (42.35) và Oracle-rule (50.80). Nếu > 45.15 -> tốt nhất ZS của người dùng.
-   - Stance: kỳ vọng dev chọn S nhỏ/0, kết quả ~S3 (62.27) — chấp nhận được.
-2. Nếu S4 trên ZS vẫn ~42 (nguồn quá nhiễu) -> S5: TEACHER FORCING lúc train trên ZS-CSD
-   (100% lượt trung gian có nhãn): khi train dùng nhãn thật làm nguồn q_k (có thể scheduled sampling
-   trộn dần sang dự đoán), test dùng dự đoán. Mục tiêu: học đúng độ mạnh lan truyền.
-3. Các ý chưa thử: S2 = giảm β (loss lượt trung gian) 0.5 -> 0.2 (ℓ_n của STSP thấp hơn LRKF v2
-   ~2 điểm trên Stance); lưu file dự đoán từng mẫu cho notebook Stance (hiện chưa lưu).
-4. Vấn đề treo: LRKF v2 giảm trên ZS-CSD (45.15 -> 42.92) — chưa rõ nguyên nhân; cân nhắc dùng v1
-   làm nền cho ZS nếu STSP tiếp tục.
-5. Mục tiêu 2 tuần (đã báo giảng viên): mở rộng STSP để vượt LRKF trên cả 2 dataset.
+TÓM TẮT CHIỀU 2026-12-04: S4 (luật, nguồn dự đoán), CRF lúc test (ZS), β=0.2 (Stance) đều thất bại.
+  Chạy lại baseline cho thấy nhiễu ~1.5-2 F1: RKF-C Stance 63.06 -> 61.46; LRKF v1 ZS 45.15 -> 45.61.
+  Vị trí hiện tại: Stance STSP ~61.2 vs RKF-C TB 62.26 (trong nhiễu); ZS STSP ~42-44 vs LRKF v1 ~45.4 (thua do nền v2).
+  Lan truyền của STSP CHƯA tạo cải thiện thật ở dataset nào; giá trị hiện có: không hại nền + phân tích oracle.
+1. Chạy stsp2-v1-zscsd.ipynb (nếu dư GPU chạy 2 lần để lấy TB). ~45 -> STSP ngang LRKF cả 2 dataset;
+   ~42-43 -> module STSP hại nền trên ZS, phải xem lại (vd. loss trên z[-1], loss phụ β).
+2. Người dùng sẽ bàn với giảng viên: báo cáo TB 2-3 lần chạy (nhiễu ~2 F1); mục tiêu 'vượt LRKF cả 2 dataset'
+   khó đạt với chênh lệch có ý nghĩa -> có thể phải điều chỉnh mục tiêu/cách trình bày.
+3. ĐÃ BỎ: S5 teacher forcing, β=0, CRF trên Stance, 'nguồn nhân quả', mọi lan truyền lúc test trên ZS.
+4. Không viết 'chưa ai làm' (xem 3d).

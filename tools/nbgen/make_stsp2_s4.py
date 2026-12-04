@@ -37,7 +37,7 @@ R = [
      "            ('Oracle-rule (nguồn = nhãn thật, luật)', logs['rule']['final']),\n"
      "            ('S4 rule-pred — HỢP LỆ (nguồn = dự đoán)', logs['rule_pred']['final'])]"),
     ("    gain = mf1(logs['gold']['final'], full) - mf1(loc, full)\n",
-     "    rp = logs['rule_pred']['final']\n"
+     "    rp = logs['rule_pred']['final'] if stsp.rule_strength > 0 else base['final']   # S = 0 -> giữ nguyên S3\n"
      "    f1c = f1_score(trues, rp, labels=[0, 1, 2], average=None, zero_division=0) * 100\n"
      "    print('\\n' + '=' * 104)\n"
      "    print(f'KẾT QUẢ S4 (HỢP LỆ, báo cáo được) — luật người nói lúc dự đoán, S = {stsp.rule_strength} chọn trên dev')\n"
