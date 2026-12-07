@@ -1,7 +1,8 @@
 =============================================================================
 BÀN GIAO TIẾN ĐỘ — KLTN: Zero-shot Conversational Stance Detection
 Cập nhật: 2026-12-07. Dùng để tiếp tục trên máy/session khác.
-ĐỌC MỤC 8 TRƯỚC (mới nhất: 8f COD, 8g phát hiện cặp soi gương + TPN). Mục 6-7 là trạng thái cũ.
+ĐỌC NGAY: mục 8l (TÓM TẮT + VIỆC TIẾP THEO), rồi 8i-8k (SCD, kết quả, cải tiến giai đoạn 1).
+Mục 8a-8h: lịch sử STSP/COD/TPN (đã thất bại hoặc được thay bằng SCD). Mục 6-7 là trạng thái cũ.
 =============================================================================
 
 0. CÁCH DÙNG FILE NÀY
@@ -259,3 +260,94 @@ TÓM TẮT CHIỀU 2026-12-04: S4 (luật, nguồn dự đoán), CRF lúc test (
     bài gốc; tách lõi đã thấy vs chưa thấy trong train).
   ĐÁNH GIÁ HƯỚNG: STSP dừng làm hướng chính (π chỉ học danh tính người nói, nguồn ~50%); COD giữ làm module cấu trúc,
     chỉ có giá trị khi có nguồn đọc chiều >50% -> TPN là điều kiện tiên quyết.
+
+8h. KẾT QUẢ TPN (2026-12-07) + THỬ NGHIỆM CUỐI (session 2026-12-07)
+  tpn-v1-zscsd: nền 44.14 (dev 39.67), COD dev chọn user κ=100 -> 44.85 (40.90/37.86/55.78, Acc 45.43).
+  tpn-v2-zscsd: nền 41.80, COD ising -> 41.68.
+  Chẩn đoán: TPN XOÁ lối tắt vị trí (bài gốc đoán A 31/F 14 thay vì A 44/45; sâu 2 đoán Favor 47% thay vì 93%)
+    NHƯNG chiều F/A tổng vẫn ~50% (v1 51.7%, v2 49.8%; lõi chưa thấy 51.8% / 49.0%).
+    => cặp soi gương gây ra lối tắt vị trí, nhưng bỏ nó đi mô hình vẫn không đọc được chiều trên target mới.
+    Tín hiệu duy nhất: BÀI GỐC đúng chiều 63.6% (v1) / 65.9% (v2) trên 44 bài (≈2 SE trên 50%, có thể may).
+    COD cũ không dùng được vì ρ ∈ {1,3} quá nhỏ so với ~37 nút F/A/cây -> bit hướng cây 24/45.
+  Thử nghiệm riêng từng dataset (TPN grid ρ, COD-user Stance) đã tạo rồi BỎ, chưa chạy: người dùng yêu cầu
+    MỘT phương pháp chung cho cả 2 dataset (tính tổng quát), nền LRKF v1, mục tiêu TB 2 dataset > LRKF v1 (53.02).
+
+8i. PHƯƠNG PHÁP CHUNG: SCD — Social-Consistency Decoding (2026-12-07), ĐÃ CHẠY — xem 8j
+  Sinh: node tools/nbgen/make_scd.js -> scd-zscsd.ipynb, scd-stance.ipynb (nền LRKF v1, train y hệt).
+  Cell phương pháp tools/nbgen/scd_cell.py GIỐNG HỆT ở 2 notebook; adapter (scd_adapter_{zscsd,stance}.py) chỉ đọc dữ liệu.
+  - Bằng chứng chiều bài v: d_v = p_F − p_A (LRKF v1) + μ·e_v (NLI zero-shot mDeBERTa XNLI; kiểu 'stance' = 我支持/我反对 |
+    I agree/disagree that; 'claim' = target làm giả thuyết; 'mean').
+  - Người viết: h_u = Σ d_v cùng người trong target. Mạng trả lời: m_u = tanh(h_u + γ·Σ J·n_ub·m_b),
+    J = atanh(2p−1), p = P(trả lời người khác cùng chiều) ĐO TRÊN TRAIN (ZS ~0.24 -> J<0; Stance ~0.5 -> J≈0).
+  - Chiều cuối sign(d_v + κ·m_u); Neutral/Other theo LRKF v1. μ, kiểu NLI, γ, κ chọn trên dev (có base).
+  - In bảng ABLATION (mỗi dòng chọn trên dev trong nhóm): nền / +NLI mức bài / +user / +user+reply / +user+NLI / đầy đủ.
+  Mốc: ZS LRKF v1 45.15-45.61, Stance 60.89; cần TB > 53.02. Số đã biết: ZS COD+NLI +0.87; Stance chưa có số.
+  Tính mới (lập luận cho người dùng): (1) LRKF = port LLM-CRAN chi phí 0 (rule thay KAM dùng ChatGPT);
+    (2) SCD: suy luận tập thể theo người dùng + đồ thị trả lời với coupling học từ dữ liệu, gộp NLI zero-shot,
+    cùng một công thức chạy trên 2 dataset khác ngôn ngữ/cấu trúc; (3) phân tích dữ liệu (cặp soi gương, 1 cây/target,
+    user nhất quán ~94%, đoán chiều theo vị trí). Phải trích collective stance classification, không nói 'chưa ai làm'.
+
+8j. KẾT QUẢ SCD (2026-12-07, 1 lần chạy mỗi dataset, so CÙNG checkpoint, cấu hình chọn trên dev)
+  Train: user giữ chiều 94.4% (Stance) / 93.8% (ZS); trả lời người khác cùng chiều 47.7% (J=-0.047) / 19.8% (J=-0.698).
+  Stance (chọn gamma=2 kappa=2 mu=1 nli=mean): LRKF v1 61.80 (F 59.20 A 54.09 N 72.10 Acc 63.96)
+                                                -> +SCD 63.24 (F 60.38 A 57.25 N 72.10 Acc 65.03)  +1.44
+  ZS (chọn gamma=1 kappa=100 mu=0.5 nli=stance): LRKF v1 45.61 (F 44.13 A 33.26 N 59.45 Acc 47.06)
+                                                -> +SCD 46.19 (F 42.39 A 36.72 N 59.45 Acc 47.37)  +0.58
+  TB 2 dataset: 53.71 -> 54.72 (+1.01). Vượt mốc 53.02.
+  Ablation test (Stance | ZS): nền 61.80|45.61; +NLI 61.91|46.90; +user 62.05|45.93; +user+reply 62.40|44.38;
+    +user+NLI 62.25|46.83; đầy đủ 63.24|46.19.
+  Chẩn đoán: Stance chiều đúng 74.6%->77.2% (nút có bài khác cùng người 69.9->75.5); ZS 52.7->53.4,
+    đổi 584 mẫu: sửa 228 / làm sai 220 -> lợi ích ZS gần nhiễu; dev ZS +4.5 nhưng test +0.6 (dev nhỏ, 1 cây/target).
+  Việc nên làm: chạy lại mỗi notebook 1 lần (checkpoint khác) để xác nhận chiều cải thiện; thêm paired bootstrap.
+
+8k. CẢI TIẾN GIAI ĐOẠN 1 (2026-12-07): phân tích module LRKF v1 + bước P1 (SRL)
+  Phân tích (đọc code + công thức paper):
+  - Multi-hop attention (v1 và cả công thức (6)-(7) paper): mỗi dòng chỉ được cập nhật từ CHÍNH nó
+    (c_n = f(h_n ⊙ h_n), h_n += λ·LN(c_n h_n)); đầu ra chỉ đọc dòng n -> KHÔNG trộn thông tin giữa các lượt/luồng.
+  - LKL (CNN k3×2) và CRL (GCN 2 lớp) đều chỉ thấy ≤2 lượt trước trên chuỗi; LRL (RGCN 1 lớp) 1 lượt.
+    Paper gốc mã hoá cả hội thoại trong 1 chuỗi BERT; LRKF mã hoá từng lượt riêng -> mất ngữ cảnh chéo lượt.
+  - LRL: luật từ nối chỉ phủ ~2-9% cạnh -> gần như GCN thứ 2. Stance không có thông tin người nói trong mô hình.
+  Lộ trình: P1 SRL (thay LRL) -> P2 cạnh xa (cùng người + bài gốc) -> P3 attention thật thay multi-hop -> P4 backbone NLI chung.
+  P1 ĐÃ CHẠY (node tools/nbgen/make_srl.js): lrkf-srl-zscsd.ipynb, lrkf-srl-stance.ipynb.
+    = LRKF v1, chỉ đổi relations = [speakers[i]==speakers[i-1]] (0 reply_other / 1 reply_self), num_relations 4->2,
+      + adapter + cell SCD dùng chung (SCD_BASE='LRKF-SRL'; scd_cell.py giờ đọc tên nền từ SCD_BASE, mặc định 'LRKF v1').
+    Tiêu chí giữ: TB 2 dataset tăng ≥1 so với LRKF v1 (45.61/61.80), không dataset nào tụt >1.5.
+  KẾT QUẢ P1 (1 lần chạy): KHÔNG GIỮ.
+    ZS : LRKF-SRL 41.77 (F 42.59 A 37.88 N 44.83, Acc 41.52) -> +SCD 45.90 (sửa 384 / sai 266; McNemar p<0.001)
+    St : LRKF-SRL 60.48 (F 57.14 A 53.00 N 71.31, Acc 62.38) -> +SCD 61.17 (sửa 162 / sai 142)
+    TB nền 51.13 (v1 53.71, -2.6); TB sau SCD 53.54 (v1+SCD 54.72, -1.2). ZS tụt chủ yếu ở Neutral (59.45 -> 44.83),
+    điều SRL không tác động trực tiếp -> nhiều khả năng nhiễu/epoch được chọn; chiều F/A ZS 50.1% (v1 52.5%), St 70.6% (72.9%).
+    SCD dương trên 4/4 checkpoint: ZS +0.58, +4.13; Stance +1.44, +0.69.
+    Ghi chú: thí nghiệm B (+1.0 Stance) có thêm cạnh xa (same_speaker, root_link) -> lợi ích có thể nằm ở cạnh xa (P2).
+    Best epoch ZS của LRKF-SRL = 1 (như LRKF v1) -> chênh lệch kiến trúc trên ZS chủ yếu là nhiễu epoch đầu.
+  P2 ĐÃ TẠO, CHỜ CHẠY (node tools/nbgen/make_lre.js): lrkf-le-zscsd.ipynb, lrkf-le-stance.ipynb (SCD_BASE='LRKF-LE').
+    = LRKF v1 (giữ discourse 4 kiểu trên chuỗi) + LRL thêm 2 kiểu cạnh xa: 4 same_speaker (j<i-1 cùng người), 5 root_link (i>=2 <-> gốc);
+      num_relations 4->6; CRL dùng e[:n-1] (chỉ chuỗi). + adapter + cell SCD dùng chung.
+    Nếu tăng -> chạy lại lần 2 trước khi giữ.
+
+8l. TÓM TẮT CUỐI NGÀY 2026-12-07 + VIỆC TIẾP THEO (đọc mục này trước)
+  GIẢI PHÁP CHÍNH (đủ để viết báo cáo): LRKF v1 (giai đoạn 1, train) + SCD (giai đoạn 2, giải mã lúc suy luận, cùng checkpoint).
+    Một cell SCD dùng chung cho 2 dataset (tools/nbgen/scd_cell.py), chỉ adapter đọc dữ liệu khác nhau.
+    Kết quả: ZS 45.61 -> 46.19 ; Stance 61.80 -> 63.24 ; TB 53.71 -> 54.72.
+    McNemar (accuracy, mẫu bị đổi): Stance 94 vs 63 -> p≈0.017 (có ý nghĩa); ZS 228 vs 220 -> p≈0.74 (không).
+    SCD dương trên 4/4 checkpoint (v1, SRL x 2 dataset); trên checkpoint SRL kém, ZS 41.77 -> 45.90 (SCD làm ổn định).
+    Tên trong bảng: "LRKF" và "LRKF + SCD" (bỏ chữ v1 trong bài).
+  ĐÃ BÀN VỚI NGƯỜI DÙNG VỀ TÍNH CHẶT CHẼ (phải viết trong báo cáo):
+    - Không rò rỉ nhãn: J đo trên TRAIN, tham số chọn trên DEV (có 'base'), NLI không fine-tune, scd_decode không đọc nhãn.
+    - Giả định A: SCD là suy luận TRANSDUCTIVE theo target (dùng bài test khác cùng target, có cả bài viết SAU, chỉ đầu vào)
+      -> thiết lập offline/batch; phải nêu rõ.
+    - Giả định B: chỉ trích thống kê TRAIN làm cơ sở thiết kế (các phiên trước có xem thống kê dev/test).
+    - Không báo cáo dòng ablation nào theo test (vd ZS +NLI 46.90 không được chọn trên dev).
+    - Tiền lệ cần trích: Murakami & Raymond 2010, Walker et al. 2012, Hasan & Ng 2013, Sridhar et al. 2015 (collective stance);
+      Zhou et al. 2004 (label propagation), Sen et al. 2008 (collective classification), Yin et al. 2019 (NLI zero-shot),
+      Wang et al. 2021 TENT (test-time); DialogueGCN (Ghosal 2019), DAG-ERC (Shen 2021) cho cạnh người nói.
+  ĐỀ XUẤT CHƯA LÀM (người dùng chưa duyệt): thêm vào scd_cell.py (dùng chung) (1) biến thể SCD-causal: chỉ gộp các bài
+    nằm trong LỊCH SỬ của chính bài v (prefix_key) -> inductive, trả lời câu hỏi rò rỉ/nhìn trước;
+    (2) paired bootstrap Macro-F1 + McNemar in sẵn p; (3) chạy lại scd-zscsd/scd-stance để có checkpoint thứ 2.
+  GIAI ĐOẠN 1 (người dùng muốn thử cải tiến thêm): P1 SRL thất bại; P2 LRKF-LE (cạnh xa) ĐÃ TẠO, CHỜ CHẠY
+    (lrkf-le-zscsd.ipynb, lrkf-le-stance.ipynb). Mốc: LRKF v1 45.61 / 61.80 (TB 53.71).
+    Nếu P2 tăng TB và không dataset nào tụt rõ -> chạy lại lần 2 rồi mới giữ; sau đó P3 (attention thật thay multi-hop),
+    P4 (backbone NLI chung mDeBERTa-xnli). Nếu P2 tụt cả 2 -> dừng giai đoạn 1, dồn GPU củng cố LRKF v1 + SCD.
+  LƯU Ý NHIỄU: ZS chọn best ở epoch 1 cả với v1 và SRL -> so sánh kiến trúc 1 lần chạy trên ZS chủ yếu là nhiễu (±2-4).
+  Notebook nào cũng gắn cell SCD cuối -> mỗi lần chạy cho cả số giai đoạn 1 và sau SCD. Tên nền đặt bằng SCD_BASE trong adapter.
+  Máy local không có python: script sinh notebook chạy bằng node (tools/nbgen/make_scd.js, make_srl.js, make_lre.js).
