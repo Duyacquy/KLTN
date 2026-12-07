@@ -1,6 +1,7 @@
 =============================================================================
 BÀN GIAO TIẾN ĐỘ — KLTN: Zero-shot Conversational Stance Detection
-Cập nhật: 2026-12-04. Dùng để tiếp tục trên máy/session khác.
+Cập nhật: 2026-12-07. Dùng để tiếp tục trên máy/session khác.
+ĐỌC MỤC 8 TRƯỚC (mới nhất: 8f COD, 8g phát hiện cặp soi gương + TPN). Mục 6-7 là trạng thái cũ.
 =============================================================================
 
 0. CÁCH DÙNG FILE NÀY
@@ -179,3 +180,82 @@ TÓM TẮT CHIỀU 2026-12-04: S4 (luật, nguồn dự đoán), CRF lúc test (
    khó đạt với chênh lệch có ý nghĩa -> có thể phải điều chỉnh mục tiêu/cách trình bày.
 3. ĐÃ BỎ: S5 teacher forcing, β=0, CRF trên Stance, 'nguồn nhân quả', mọi lan truyền lúc test trên ZS.
 4. Không viết 'chưa ai làm' (xem 3d).
+
+
+8. CẬP NHẬT 2026-12-05 / 06 (session sau nữa)
+-----------------------------------------------------------------------------
+8a. STSP trên nền v1 + ablation 2x2 (ZS-CSD, 1 lần chạy mỗi bản):
+  stsp2-v1-zscsd (lan truyền + loss phụ β=0.5): 41.90 (ℓ_n 41.31), best epoch 2
+  stsp2-v1-noaux (lan truyền, β=0)            : 41.42 (ℓ_n 41.36), best epoch 10; RIÊNG epoch 1: 44.75
+  stsp2-v1-auxonly (không lan truyền, β=0.5)  : 43.15, best epoch 10
+  -> không thành phần nào là thủ phạm rõ ràng; chênh lệch chủ yếu do epoch được chọn + nhiễu.
+
+8b. Hướng B — lrkf-v1-wa-zscsd (SWA / WiSE-FT trên LRKF v1): THẤT BẠI, đã dừng.
+  Dòng "Gốc" tái lập đúng 45.61 (keep_rng giữ quỹ đạo train). SWA dev chọn e=1; WiSE-FT tốt nhất a=1.0.
+  Đường cong test LRKF v1: 45.6 43.0 39.2 38.0 45.3 39.4 42.8 43.0 43.3 45.0 -> dao động ±3-4, KHÔNG giảm dần;
+  dev đi khá sát test. => Giả thuyết "dev không dự báo test / học vẹt target" là SAI với LRKF v1.
+
+8c. Chẩn đoán stsp2-v1-diag-zscsd (checkpoint STSP S3 nền v1):
+  - Chiều Favor/Against đúng chỉ ~47-50% ở mọi mức tự tin (chỉ bin ≥0.9 đạt 58.8%) -> mô hình KHÔNG phân biệt F/A trên target mới;
+    F1 hiện có chủ yếu do tách Neutral vs có lập trường. Lượt cuối: chiều ℓ_n đúng 48.4%.
+  - Neo (lượt trước có |pF-pA| lớn nhất) × π: 53.2% (top 10% neo: 60.9%); bỏ phiếu mọi lượt 49.8%.
+  - π chỉ học danh tính người nói: người ở lượt ngay trước 72.6% (đa số 73.1%), người khác 63.4% (đa số 62.8%).
+  ĐÃ TẠO + người dùng ĐANG CHẠY: stsp2-v1-anchor-zscsd (giải mã neo+quan hệ, chọn trên dev) và
+     stsp2-v1-relsup-zscsd (+ loss giám sát quan hệ γ=0.5). Script: tools/nbgen/make_anchor.js.
+
+8d. PHÁT HIỆN CẤU TRÚC DỮ LIỆU ZS-CSD (đo trực tiếp trên json, 2026-12-06) — QUAN TRỌNG:
+  - dev/test: MỖI TARGET = ĐÚNG 1 CÂY hội thoại (45 cây, 1 gốc/cây, ~57 nút/cây); mỗi nút là 1 mẫu.
+    train: 178 cây (154 cây 1 gốc). Mã người nói thống nhất trên cả cây (~29 người/cây; chỉ 1/2581 câu lệch mã).
+  - Người dùng giữ cùng lập trường trên CẢ cây: train 93.8%, dev 99.0%, test 98.3% (nút F/A, user ≥2 nút).
+  - Cặp trả lời giữa 2 người có lập trường: khác phe 75-77%. User giữ Neutral/không-Neutral nhất quán ~80%.
+  - Chiều F/A trên nút F/A (test): đa số cây (oracle 1 bit) 66.4%; PHE TỪ CẤU TRÚC TRẢ LỜI (phổ, không đọc nội dung)
+    + 1 bit hướng oracle/cây 75.3% (dev 77.6%, train 74.4%); phe + hướng lấy từ nhãn gốc 65.8%.
+  => Chiều lập trường ≈ (phe, target-agnostic) × (1 bit hướng / cây). Phần cần hiểu target chỉ còn 1 bit mỗi cây,
+     gộp được bằng chứng từ ~37 nút F/A trong cây.
+
+8e. PHƯƠNG PHÁP MỚI — COD (Camp–Orientation Decoding), ĐÃ TẠO, CHỜ CHẠY (node tools/nbgen/make_cod.js):
+  cod-zscsd.ipynb     : LRKF v1 train y hệt (seed 1234) + cell COD (tools/nbgen/cod_cell.py) trên checkpoint tốt nhất.
+     Neutral theo LRKF v1; bằng chứng chiều d_v = pF - pA; h_u = Σ d_v của user (gốc × ρ); t_u theo 3 cách:
+     user (tanh h_u) | camp (phe phổ của đồ thị trả lời có dấu + o = sign Σ s_u h_u) | ising (trường TB, γ).
+     Chiều cuối sign(d_v + κ t_u). Chọn (cách, κ, ρ, γ, μ) trên dev, có 'base' = LRKF v1. In chẩn đoán: trần phe+oracle,
+     số cây đúng bit hướng.
+  cod-nli-zscsd.ipynb : + cell NLI (tools/nbgen/nli_cell.py) trước COD: e_v từ MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7
+     (zero-shot, giả thuyết 我支持{target}。/我反对{target}。), cộng vào bằng chứng với μ ∈ {0, .5, 1, 2}.
+  LƯU Ý THIẾT LẬP: COD dùng các nhánh khác của CÙNG cây (chỉ đầu vào, không nhãn) = suy luận cấp thread (transductive
+     theo cây). Phải nêu rõ khi so với baseline 1 đường đi; bàn với giảng viên. Tiền lệ: Murakami & Raymond 2010,
+     Walker et al. 2012 (max-cut đồ thị tác giả), Sridhar et al. 2015 -> KHÔNG được nói "chưa ai làm";
+     cái mới: bối cảnh zero-shot hội thoại, phân rã chiều = phe × 1 bit hướng/cây (do chẩn đoán chiều ≈ tung đồng xu),
+     gộp bằng chứng PLM (+NLI) có dấu theo phe.
+  Stanceosaurus: CHƯA kiểm tra cấu trúc cây/người dùng tương tự — việc cần làm nếu COD thành công trên ZS.
+
+8f. KẾT QUẢ COD (2026-12-06), cả 2 notebook tái lập đúng LRKF v1 = 45.61 (cùng checkpoint):
+  cod-zscsd     : dev chọn ising κ=1 ρ=3 γ=.5 -> 43.89 (sửa 174 / sai 222); bit hướng cây đúng 22/45 (= ngẫu nhiên).
+  cod-nli-zscsd : dev chọn ising κ=100 ρ=3 γ=.5 μ=.5 -> 46.48 (+0.87; sửa 223 / sai 209 -> trong nhiễu); bit 25/45.
+     Có cấu hình test 50.47 nhưng dev KHÔNG chọn -> không được báo cáo. NLI một mình đúng chiều 51.6% (nút F/A).
+  PHÂN TÍCH THEO CÂY (pred_1234.csv của LRKF v1, epoch 1):
+  - Chiều đúng theo cây: 6 cây <35%, 28 cây 35-65%, 11 cây >65%. ORACLE đảo chiều cả cây nếu <50%: Macro-F1 50.3.
+  - Target dạng phủ định (反对/反感/不喜欢/不应…) KHÔNG phải nguyên nhân: 52.8% vs 52.6%.
+  - NGUYÊN NHÂN: LRKF v1 đoán chiều theo VỊ TRÍ: bài gốc đoán Against 44/45 (thật 22F/22A); độ sâu 2 đoán Favor 93%
+    (thật 55%); train cân bằng ~50% ở mọi độ sâu. => mô hình học "trả lời thì đảo chiều" nhưng HƯỚNG CẢ CÂY CỐ ĐỊNH.
+  - NLI zero-shot chỉ trên bài gốc test (44): 45.5% (支持/反对), 34.1% (同意/不同意), 52.3% (好/不好) -> thất bại.
+    Bài gốc cần hiểu ngữ dụng: mỉa mai, câu hỏi tu từ, so sánh ngầm (vd "我他妈惊呆了…多好" = Favor 无人工厂).
+  KẾT LUẬN: nút thắt ZS-CSD = lập trường bài gốc (1 bit/cây), cần tri thức ngữ dụng; không nguồn không-LLM nào
+    (LRKF, STSP, NLI) có tín hiệu. Trần: phe+nhãn gốc 65.8% chiều; đảo cây oracle 50.3 F1.
+  HƯỚNG ĐỀ XUẤT: (a) giữ không-LLM: LRKF v1 45.6 / COD+NLI 46.5 + chuỗi phân tích làm đóng góp chính;
+    (b) xin giảng viên nới ràng buộc: LLM mở nhỏ chỉ đoán lập trường BÀI GỐC (45 lần gọi cho test), phần còn lại COD.
+
+8g. PHÁT HIỆN CẶP "SOI GƯƠNG" TRONG TRAIN + PHƯƠNG PHÁP TPN (2026-12-06)
+  - Đã loại trừ thêm (probe CPU, chỉ đo): mô hình cảm xúc Erlangshen-110M-Sentiment ~50% chiều (kể cả bài gốc);
+    động từ lập trường tường minh (支持/反对…) 50-56%; gộp Neutral theo user làm GIẢM F1 (45.6 -> 41.7-44.2).
+  - Test/train KHÔNG chung cây (chỉ 4 câu trùng) -> không rò rỉ. 13/45 cây test (14/45 dev) có target "họ hàng" trong train.
+  - PHÁT HIỆN CHÍNH: 52 chủ đề train có cả "X" và "反对X/讨厌X" = CÙNG hội thoại (3.050 cặp mẫu giống hệt, ~51% train),
+    nhãn F/A ĐẢO ở 2103/2104 cặp. Cùng nội dung mang cả 2 nhãn -> mô hình không học được chiều từ nội dung
+    -> giải thích việc nó đoán theo vị trí trong cây.
+  - TPN (tools/nbgen/tpn_helpers.py): target -> lõi + cực bằng danh sách tiền tố (反对/反感/不喜欢/讨厌/抵制/排斥/厌恶/
+    不愿意/不支持/不赞成/拒绝/吐槽 = âm; 支持/赞成/喜欢/建议/应当/应该 = dương). Học trên lõi, nhãn F/A đảo khi âm;
+    đánh giá: đảo dự đoán VÀ nhãn về không gian gốc. Sau TPN: mâu thuẫn nhãn 2103 -> 3/8680.
+  ĐÃ TẠO, CHỜ CHẠY (node tools/nbgen/make_tpn.js): tpn-v1-zscsd.ipynb (nền LRKF v1), tpn-v2-zscsd.ipynb (nền v2);
+    mỗi notebook có thêm cell COD (tự đổi pF<->pA cho target âm) + cell [TPN] CHẨN ĐOÁN (chiều đúng tổng/theo độ sâu/
+    bài gốc; tách lõi đã thấy vs chưa thấy trong train).
+  ĐÁNH GIÁ HƯỚNG: STSP dừng làm hướng chính (π chỉ học danh tính người nói, nguồn ~50%); COD giữ làm module cấu trúc,
+    chỉ có giá trị khi có nguồn đọc chiều >50% -> TPN là điều kiện tiên quyết.
