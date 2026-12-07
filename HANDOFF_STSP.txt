@@ -351,3 +351,42 @@ TÓM TẮT CHIỀU 2026-12-04: S4 (luật, nguồn dự đoán), CRF lúc test (
   LƯU Ý NHIỄU: ZS chọn best ở epoch 1 cả với v1 và SRL -> so sánh kiến trúc 1 lần chạy trên ZS chủ yếu là nhiễu (±2-4).
   Notebook nào cũng gắn cell SCD cuối -> mỗi lần chạy cho cả số giai đoạn 1 và sau SCD. Tên nền đặt bằng SCD_BASE trong adapter.
   Máy local không có python: script sinh notebook chạy bằng node (tools/nbgen/make_scd.js, make_srl.js, make_lre.js).
+
+8m. KẾT QUẢ P2 LRKF-LE (2026-12-07, 1 lần chạy) -> KHÔNG GIỮ, DỪNG GIAI ĐOẠN 1
+  ZS : LRKF-LE 44.52 (F 41.70 A 40.90 N 50.96, Acc 44.31; v1 45.61, -1.09) -> +SCD 44.59 (dev chọn kappa=0 mu=0.5 nli=claim,
+       tức chỉ NLI mức bài; sửa 64 / sai 62). Chiều F/A 53.4%.
+  St : LRKF-LE 59.65 (F 57.74 A 49.27 N 71.94, Acc 62.17; v1 61.80, -2.15) -> +SCD 60.16 (gamma=1 kappa=1 mu=0.5 nli=mean;
+       sửa 128 / sai 122). Chiều F/A 67.3% (v1 74.6%).
+  TB nền 52.09 (v1 53.71, -1.6), cả 2 dataset tụt -> theo tiêu chí 8l: DỪNG giai đoạn 1 (SRL, LE đều thất bại).
+  Quan sát: trên checkpoint LE, gộp theo người dùng KHÔNG giúp (nút có bài khác cùng người 68.7 -> 68.3).
+    Giả thuyết: cạnh same_speaker đã trộn thông tin các bài cùng người trong encoder -> lỗi của cùng 1 người tương quan,
+    bỏ phiếu theo người không sửa được (SCD và cạnh người nói là hai cách dùng CÙNG một tín hiệu; SCD rẻ hơn, không train).
+  Tổng hợp SCD trên 3 checkpoint (v1, SRL, LE): Stance +1.44 / +0.69 / +0.51 (TB +0.88); ZS +0.58 / +4.13 / +0.07.
+    6/6 không âm trên test, chỉ 1/6 có ý nghĩa thống kê (Stance v1, p≈0.017). ZS: chiều F/A vẫn ~53% với mọi nguồn
+    (LRKF, NLI) -> SCD không có gì để khuếch đại.
+  VIỆC TIẾP THEO: củng cố LRKF v1 + SCD: (1) scd_cell.py thêm SCD-causal + paired bootstrap/McNemar + grid gọn;
+    (2) generator nhận tham số seed (seed cố định -> chạy lại cho CÙNG checkpoint, vô ích); (3) chạy 2 seed nữa mỗi dataset
+    (ZS 1235/1236, Stance 43/44) = 4 slot -> báo cáo mean ± std 3 seed cho nền và +SCD.
+  2026-12-07 tối: scd_cell.py thêm bước LƯU scd_dump_{lang}_{base}_seed{seed}.json (train: target/user/parent/label;
+    dev/test: + P 3 lớp của nền + nli_stance/nli_claim; 'parent' = chỉ số bài cha trong cùng split, -1 nếu bài gốc)
+    -> tải về để thử biến thể SCD trên CPU local (SCD Bayes c=0.94 đo trên train + leave-one-out + trọng số 1-p_N;
+    SCD-causal theo chuỗi 'parent'; bootstrap). Đã sinh lại scd-zscsd/scd-stance (seed cũ 1234/42), chờ chạy.
+    Chẩn đoán local (pred_1234 ZS, phiếu cứng): 34/39 ca làm sai do user NHẤT QUÁN nhưng đa số bài bị đoán sai
+    (chỉ 5/39 do user đổi chiều thật); lỗi tương quan trong user (P(sai|bài kia sai) 61% vs 52%) và theo cây
+    (9/45 cây đúng chiều <40%) -> bỏ phiếu không sửa được lỗi hệ thống; 22% phiếu đến từ bài thật là Neutral.
+
+8n. PHÂN TÍCH LOCAL TỪ scd_dump (2026-12-08) — tools/scd_local.py, dữ liệu results/scd_dump/
+  Tái lập: ZS seed1234 y hệt (nền 45.61 -> SCD 46.19, cùng cấu hình). Stance seed42 chạy lại ra checkpoint KHÁC
+    (GPU không tất định): nền 62.15 -> SCD gốc 62.27 (+0.13, sửa 100 / sai 100). SCD Stance qua 4 checkpoint:
+    +1.44 / +0.69 / +0.51 / +0.13 (TB +0.69). Bản thân nền Stance dao động 60.89 / 61.80 / 62.15 giữa các lần chạy.
+  Ý nghĩa thống kê đúng cách = bootstrap THEO TARGET (mẫu trong 1 cây không độc lập; McNemar theo mẫu phóng đại):
+    không biến thể SCD nào có ý nghĩa trên cả 2 dump (ZS SCD gốc Δ +0.65 CI [-2.85,+4.11]).
+  SCD-Bayes (c, q_N, p_rep đo trên TRAIN; T hiệu chỉnh NLL trên dev; leave-one-out; bài Neutral tự ít đóng góp;
+    chỉ μ/kiểu NLI chọn trên dev): ZS user+reply+NLI 47.32 (+1.71, CI [-1.73,+5.11]); Stance user+reply+NLI 62.36 (+0.21).
+    >= SCD gốc trên cả 2 với ít siêu tham số hơn, nhưng vẫn không có ý nghĩa.
+  CAUSAL (chỉ chuỗi tổ tiên): ZS Bayes user+NLI 47.04 (+1.43), Stance ~+0.25 -> lợi ích không phụ thuộc bài tương lai.
+  TRẦN nhất quán người dùng (bài khác cùng user mang nhãn THẬT): Stance 62.15 -> 65.20 (chỉ +3: 43% nút F/A có bài khác
+    cùng user; lỗi tương quan P(sai|bài kia sai) .37 vs .19). ZS 45.61 -> 59.33 (+13.7, 65% nút có bài khác) nhưng nguồn
+    chiều chỉ 52.7% và lỗi tương quan (.61 vs .52; 9/45 target đúng <40%) -> không khai thác được.
+  KẾT LUẬN: SCD dương nhẹ nhưng dưới mức nhiễu giữa các lần chạy; nút thắt thật = nguồn chiều trên target mới (ZS).
+    Từ nay GPU chỉ cần sinh dump (nền + xác suất); mọi biến thể giải mã thử local.

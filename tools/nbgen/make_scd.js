@@ -39,7 +39,8 @@ const MD = ds =>
   'Neutral/Other giữ nguyên theo LRKF v1. Mọi siêu tham số (μ, kiểu NLI, γ, κ) chọn trên dev, có lựa chọn "base" = LRKF v1.\n\n' +
   '**Lưu ý thiết lập:** SCD dùng thêm các bài khác trong cùng target/cây (chỉ đầu vào, không nhãn) — suy luận cấp hội thoại. ' +
   'Tiền lệ: collective stance classification (Murakami & Raymond 2010; Walker et al. 2012; Sridhar et al. 2015) — phải trích dẫn.\n\n' +
-  '**Kết quả cần lấy:** toàn bộ output cell SCD (cuối notebook): thống kê train, bảng ABLATION, dòng `KẾT QUẢ SCD`, bảng kết quả và phần chẩn đoán.\n\n---\n\n';
+  '**Kết quả cần lấy:** toàn bộ output cell SCD (cuối notebook): thống kê train, bảng ABLATION, dòng `KẾT QUẢ SCD`, bảng kết quả và phần chẩn đoán; ' +
+  'và **tải file `scd_dump_*.json`** (tab Output) — xác suất LRKF + điểm NLI của dev/test, để thử biến thể SCD trên máy local.\n\n---\n\n';
 
 // ---- ZS-CSD ----
 {

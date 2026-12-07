@@ -232,3 +232,31 @@ multi = np.array([cnt[(x['target'], x['user'])] > 1 for x in SCD_TEST['raw']])
 s = pb & multi
 print(f'  Nút có bài khác của cùng người trong target: {100 * multi[pol].mean():.1f}% nút F/A | chiều đúng {SCD_BASE} '
       f'{100 * (base[s] == y[s]).mean():.1f}% -> SCD {100 * (final[s] == y[s]).mean():.1f}%')
+
+# ---------------- Lưu xác suất + NLI ra file để thử biến thể SCD trên máy local (CPU, không cần train lại) ----------------
+def _scd_records(raw, P=None, E=None):
+    pos = {x['key']: i for i, x in enumerate(raw)}
+    out = []
+    for i, x in enumerate(raw):
+        r = dict(target=str(x['target']), user=str(x['user']),
+                 parent_user=None if x['parent_user'] is None else str(x['parent_user']),
+                 parent=pos.get(x['prefix_key'], -1), label=int(x['label']), ttype=x['ttype'])
+        if 'id' in x:
+            r['id'] = x['id']
+        if P is not None:
+            r['P'] = [round(float(v), 6) for v in P[i]]
+        if E is not None:
+            r['nli_stance'], r['nli_claim'] = round(float(E['stance'][i]), 6), round(float(E['claim'][i]), 6)
+        out.append(r)
+    return out
+
+
+import re as _re
+_seed = getattr(config, 'seed', 'na')
+SCD_DUMP = f"scd_dump_{SCD_LANG}_{_re.sub(r'[^A-Za-z0-9]+', '', SCD_BASE)}_seed{_seed}.json"
+with open(SCD_DUMP, 'w', encoding='utf-8') as _f:
+    json.dump(dict(lang=SCD_LANG, base=SCD_BASE, seed=_seed, J=SCD_J, best=scd_fmt(kw),
+                   train=_scd_records(scd_raw('train')),
+                   dev=_scd_records(SCD_DEV['raw'], SCD_DEV['P'], SCD_DEV['E']),
+                   test=_scd_records(SCD_TEST['raw'], SCD_TEST['P'], SCD_TEST['E'])), _f, ensure_ascii=False)
+print(f'[SCD] Đã lưu {os.path.abspath(SCD_DUMP)} ({os.path.getsize(SCD_DUMP) / 1e6:.1f} MB) -> TẢI FILE NÀY VỀ (tab Output).')
