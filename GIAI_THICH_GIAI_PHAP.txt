@@ -1,0 +1,530 @@
+=============================================================================
+GIẢI THÍCH TOÀN BỘ GIẢI PHÁP KLTN — VIẾT CHO NGƯỜI CHƯA BIẾT GÌ
+Zero-shot Conversational Stance Detection: LRKF + SCD (và lịch sử STSP)
+Viết ngày 2026-12-08 (trước buổi báo cáo tiến độ). Số liệu lấy từ HANDOFF_STSP.txt.
+=============================================================================
+
+Thứ tự: Phần 1 bài toán -> 2 dữ liệu -> 3 cách đo -> 4 các khối kỹ thuật cơ bản -> 5 bài báo gốc
+-> 6 giai đoạn 1 (LRKF) -> 7 giai đoạn 2 (SCD) -> 8 kết quả -> 9 những gì đã thử mà không thành công
+-> 10 câu hỏi cô có thể hỏi -> 11 CHI TIẾT VỀ STSP (hướng làm trước SCD) -> 12 tóm tắt.
+
+
+-----------------------------------------------------------------------------
+PHẦN 1. BÀI TOÁN LÀ GÌ?
+-----------------------------------------------------------------------------
+1.1. Phát hiện lập trường (stance detection)
+  Cho một đoạn văn bản (bài đăng, bình luận) và một đối tượng gọi là TARGET. Hỏi người viết
+  ỦNG HỘ, PHẢN ĐỐI hay TRUNG LẬP với target đó.
+  Ví dụ target "Nên cấm xe máy ở nội thành":
+    - "Cấm đi cho đỡ tắc, ủng hộ hai tay"        -> Favor (ủng hộ)
+    - "Cấm thì người lao động đi làm bằng gì?"     -> Against (phản đối)
+    - "Hôm nay trời mưa to quá"                    -> Neutral (trung lập / không liên quan)
+  Lập trường KHÁC cảm xúc: câu "Cấm thì người lao động đi làm bằng gì?" không có từ tiêu cực
+  nào nhưng vẫn là phản đối. Máy phải hiểu Ý, không chỉ đếm từ.
+
+1.2. Lập trường trong hội thoại (conversational stance detection)
+  Trên mạng xã hội, bình luận thường TRẢ LỜI bình luận khác, tạo thành cây hội thoại:
+    [Bài gốc - A]: Nên cấm xe máy ở nội thành!
+      └─ [B]: Cấm thì người nghèo đi bằng gì?
+           └─ [A]: Thì đi xe buýt chứ sao.
+                └─ [C]: Đúng vậy.
+  Câu "Đúng vậy" của C đứng riêng không có lập trường gì. Phải đọc ngữ cảnh mới biết C đồng ý
+  với A, mà A ủng hộ cấm, nên C là Favor. Cái khó: lập trường của một câu phụ thuộc vào các
+  câu trước và vào AI đang nói với AI.
+  Mỗi MẪU dữ liệu là một đường đi từ bài gốc tới một bình luận; nhiệm vụ là đoán lập trường
+  của BÌNH LUẬN CUỐI trên đường đi đó, các câu trước là ngữ cảnh.
+
+1.3. Zero-shot
+  Target lúc kiểm tra CHƯA TỪNG xuất hiện lúc huấn luyện. Khi học, mô hình thấy target
+  "xe điện", "thuế thuốc lá", "học online"; khi thi gặp "cấm xe máy". Mô hình không thể học
+  thuộc "người ta hay nói gì về cấm xe máy", mà phải học CÁCH ĐỌC LẬP TRƯỜNG nói chung,
+  nên khó hơn nhiều.
+
+  => Bài toán: phát hiện lập trường trong hội thoại, zero-shot. Ràng buộc: miễn phí,
+     KHÔNG dùng mô hình ngôn ngữ lớn (LLM, vd ChatGPT), chạy trên Kaggle, 1 seed cố định.
+
+
+-----------------------------------------------------------------------------
+PHẦN 2. DỮ LIỆU
+-----------------------------------------------------------------------------
+                 ZS-CSD                                 Stanceosaurus
+  Nguồn          Weibo (Trung Quốc), tiếng Trung        Twitter, tiếng Anh
+  Nhãn           Favor / Against / Neutral              Supporting / Refuting / Other
+  Target         cụm danh từ ("xe điện") hoặc mệnh đề   tin đồn / mệnh đề cần kiểm chứng
+                 ("xe điện an toàn hơn xe xăng")
+  Số mẫu test    2.584                                  2.905
+  Đặc điểm       dev/test: mỗi target = đúng 1 cây      hội thoại dựng lại, mỗi mẫu tối đa
+                 hội thoại (~57 bình luận/cây)          6 lượt gần nhất
+
+  Dữ liệu chia 3 phần:
+    - Train (huấn luyện): mô hình học từ đây.
+    - Dev (kiểm định): dùng để CHỌN (lúc dừng huấn luyện, tham số). Mô hình không học từ dev.
+    - Test (kiểm tra): chỉ dùng MỘT lần để báo cáo. Nhìn test để chọn là "ăn gian".
+  Nguyên tắc vàng (nói rõ với cô): MỌI LỰA CHỌN LÀM TRÊN DEV, TEST CHỈ ĐỂ ĐO.
+
+
+-----------------------------------------------------------------------------
+PHẦN 3. ĐO KẾT QUẢ THẾ NÀO?
+-----------------------------------------------------------------------------
+  Với mỗi nhãn, ví dụ Favor:
+    - Precision: trong các câu máy đoán Favor, bao nhiêu % đúng là Favor.
+    - Recall:    trong các câu thật sự Favor, máy tìm ra bao nhiêu %.
+    - F1 = 2·P·R / (P+R): chỉ cao khi cả hai cùng cao.
+  Macro-F1 = trung bình cộng F1 của 3 nhãn = THƯỚC ĐO CHÍNH. Lý do: dữ liệu lệch nhãn
+  (Stance có 1.334 Other nhưng chỉ 553 Refuting), Accuracy có thể cao chỉ nhờ đoán nhãn phổ
+  biến; Macro-F1 bắt mô hình giỏi CẢ nhãn hiếm.
+  Báo cáo: F1 từng nhãn + Macro-F1 + Accuracy.
+
+
+-----------------------------------------------------------------------------
+PHẦN 4. CÁC KHỐI KỸ THUẬT CƠ BẢN
+-----------------------------------------------------------------------------
+4.1. Mô hình ngôn ngữ tiền huấn luyện (PLM, vd BERT)
+  Máy chỉ hiểu số. BERT là mạng nơ-ron đã "đọc" hàng tỷ câu; nó biến mỗi câu thành một
+  VECTOR (dãy 768 con số). Câu nghĩa giống nhau -> vector gần nhau.
+  Không train BERT từ đầu mà FINE-TUNE: lấy BERT có sẵn, huấn luyện tiếp trên dữ liệu mình.
+    - ZS-CSD: chinese-roberta-wwm-ext (BERT tiếng Trung)
+    - Stanceosaurus: BERTweet (BERT học trên tweet)
+  Cả hai ~100 triệu tham số — KHÔNG phải LLM.
+
+4.2. Prompt và [MASK] (dùng ở ZS-CSD)
+  Thay vì đưa câu trần, gói câu vào khuôn:
+    Trong câu "{câu}", lập trường của người dùng {X} đối với {target} là [MASK]
+  [MASK] là ô trống; BERT được huấn luyện để điền ô trống, nên vector ở vị trí [MASK] chứa
+  đúng thông tin "lập trường là gì". Lấy vector đó làm đại diện cho câu.
+  Stanceosaurus: nối "câu + target", lấy trung bình vector các từ (mean pooling).
+
+4.3. Đồ thị, GCN, RGCN
+  Đồ thị = NÚT (mỗi lượt nói) + CẠNH ("lượt i trả lời lượt i−1").
+  GCN: mỗi nút cập nhật vector bằng cách TRỘN với vector các nút hàng xóm (muốn hiểu một
+  người thì nhìn thêm những người họ hay nói chuyện). 2 lớp GCN = trộn 2 lần = nhìn xa 2 bước.
+  RGCN (Relational GCN): như GCN nhưng cạnh có LOẠI, mỗi loại trộn theo cách riêng
+  (vd cạnh "phản bác" và cạnh "giải thích" truyền thông tin khác nhau).
+
+4.4. CNN 1 chiều
+  "Cửa sổ trượt" dọc chuỗi các lượt nói; mỗi lần nhìn 3 lượt liền nhau và tóm tắt
+  -> nắm ngữ cảnh cục bộ.
+
+4.5. Phân loại và hàm mất mát
+  Lớp tuyến tính biến vector thành 3 điểm số; SOFTMAX chuẩn hoá thành xác suất (p_F, p_A, p_N),
+  tổng = 1. HÀM MẤT MÁT (cross-entropy; focal loss = biến thể chú ý mẫu khó hơn) đo độ sai so
+  với nhãn thật; thuật toán tối ưu chỉnh tham số để giảm độ sai.
+  LOGIT = 3 điểm số trước softmax (dùng nhiều ở Phần 11).
+
+4.6. Epoch, early stopping, seed
+  - Epoch: học hết toàn bộ train một lượt.
+  - Early stopping: sau mỗi epoch đo trên dev, giữ CHECKPOINT (bản lưu mô hình) có Macro-F1
+    dev tốt nhất; dừng nếu dev không tăng sau vài epoch.
+  - Seed: con số khởi tạo bộ sinh ngẫu nhiên (xáo dữ liệu, khởi tạo trọng số). Cùng seed lẽ
+    ra cùng kết quả, nhưng trên GPU vẫn lệch vì phép tính song song không tất định
+    -> NHIỄU GIỮA CÁC LẦN CHẠY ~±2 điểm F1 (ZS có lúc ±3-4). Rất quan trọng khi đọc kết quả.
+
+
+-----------------------------------------------------------------------------
+PHẦN 5. BÀI BÁO GỐC: LLM-CRAN (Niu et al., 2025, arXiv 2506.21053)
+-----------------------------------------------------------------------------
+  Khối 1 — KAM (Knowledge Acquisition Module), dùng ChatGPT: gửi cả hội thoại cho ChatGPT,
+    hỏi với mỗi cặp bình luận liền nhau:
+      - QUAN HỆ LOGIC: tương phản / nối tiếp / nhân quả / tóm tắt;
+      - HÀNH VI HỘI THOẠI: hỏi / phản bác / đồng ý ... (8 loại).
+  Khối 2 — MKIAN, mạng tổng hợp tri thức:
+      1. BERT mã hoá cả hội thoại;
+      2. Bốn luồng: LKL (CNN, ngữ cảnh gần); CRL (GCN 2 lớp trên đồ thị trả lời);
+         LRL (RGCN trên quan hệ logic do ChatGPT gán); CAL (RGCN trên hành vi hội thoại);
+      3. Multi-hop attention gộp 4 luồng -> phân loại.
+  Vấn đề: gọi API ChatGPT cho mọi cặp bình luận -> TỐN TIỀN, phụ thuộc dịch vụ ngoài.
+  Bài báo chỉ thử trên Reddit tiếng Anh, KHÔNG zero-shot.
+
+
+-----------------------------------------------------------------------------
+PHẦN 6. GIAI ĐOẠN 1: LRKF (Lightweight Relational Knowledge Fusion)
+-----------------------------------------------------------------------------
+  LRKF = phiên bản LLM-CRAN chi phí 0 đồng, chạy trên GPU miễn phí của Kaggle.
+
+6.1. Đi qua một mẫu: chuỗi 4 lượt [A, B, A, C], cần đoán lập trường lượt cuối (C).
+  Bước 1 — Mã hoá từng lượt: mỗi lượt gói cùng target (ZS kèm tên người nói) qua BERT
+           -> 4 vector h1..h4.
+  Bước 2 — Ba luồng tạo ngữ cảnh:
+    - LKL (CNN): cửa sổ trượt qua 4 vector.
+    - CRL (GCN 2 lớp): đồ thị chuỗi 1–2–3–4, mỗi nút trộn với hàng xóm.
+    - LRL (RGCN): cùng chuỗi, mỗi cạnh có LOẠI QUAN HỆ LOGIC, gán bằng LUẬT TỪ NỐI thay ChatGPT:
+        câu bắt đầu "nhưng/tuy nhiên" (但是, but…) -> tương phản; "vì/cho nên" -> nhân quả;
+        "sau đó/thứ nhất" -> nối tiếp; không khớp -> tóm tắt.
+  Bước 3 — Gộp: lấy vector lượt cuối từ 3 luồng (qua bước multi-hop), ghép, phân loại
+           -> (p_F, p_A, p_N).
+
+6.2. LRKF khác bài gốc ở đâu
+                      LLM-CRAN                          LRKF
+  Gán quan hệ         ChatGPT (tốn tiền)                Luật từ nối (miễn phí)
+  Hành vi (CAL)       Có                                Bỏ (luật không gán đủ tin cậy)
+  Mã hoá              Cả hội thoại trong 1 chuỗi BERT   Từng lượt riêng, có target mỗi lượt
+  Bài toán            Reddit tiếng Anh, không zero-shot Zero-shot, 2 ngôn ngữ (Trung, Anh)
+  Chi phí             API cho mọi cặp                   0 đồng
+
+  Hạn chế (nói thật nếu cô hỏi):
+    - Luật từ nối chỉ gán quan hệ thật cho ~2-9% cạnh, còn lại rơi về "tóm tắt".
+    - Multi-hop, theo đúng công thức (6)-(7) của bài gốc, chỉ cập nhật vector lượt cuối từ
+      CHÍNH NÓ -> không trộn thêm thông tin giữa các lượt.
+    - Ba luồng chỉ nhìn tối đa 2 lượt trước -> ~50% mẫu ZS / ~46% mẫu Stance không "thấy"
+      bài gốc.
+  Đã thử sửa (SRL, LE — Phần 9) nhưng chưa thành công.
+
+  Ghi chú tên gọi: "LRKF v1" = notebook relational-knowledge-fusion-with-*.ipynb (bản dùng làm
+  nền chính). "LRKF v2" (= RKF-C, "paper layers") = v1 sửa 3 lớp cho giống công thức bài gốc
+  hơn (CRL có σ ngoài, RGCN 2 lớp, multi-hop đúng (6)-(7)); tốt hơn trên Stance (63.06)
+  nhưng tụt trên ZS (42.92) nên không dùng làm nền chung. STSP (Phần 11) ban đầu đặt trên v2.
+
+
+-----------------------------------------------------------------------------
+PHẦN 7. GIAI ĐOẠN 2: SCD (Social-Consistency Decoding) — ĐÓNG GÓP CHÍNH
+-----------------------------------------------------------------------------
+7.1. Ý tưởng bằng lời
+  LRKF đoán TỪNG bình luận riêng lẻ. Nhưng ngoài đời:
+    (1) MỘT NGƯỜI THƯỜNG GIỮ NGUYÊN LẬP TRƯỜNG: A đã viết 3 bình luận ủng hộ thì bình luận
+        thứ 4 của A rất có thể cũng ủng hộ;
+    (2) CÁCH MỌI NGƯỜI TRẢ LỜI NHAU chứa thông tin: ở một số cộng đồng, trả lời người khác
+        thường là để cãi lại.
+  SCD là bước "RÀ SOÁT LẠI" sau khi LRKF đoán xong: nhìn tất cả bình luận về cùng một target,
+  gom theo NGƯỜI VIẾT và theo AI TRẢ LỜI AI, sửa lại hướng ủng hộ/phản đối cho nhất quán.
+
+  Hai con số ĐO TRÊN TRAIN làm cơ sở:
+                                                     ZS-CSD               Stanceosaurus
+    Một người giữ cùng hướng trong 1 target          93.8%                94.4%
+    Trả lời người khác mà CÙNG hướng                 19.8% (80% cãi nhau) 47.7% (~ngẫu nhiên)
+  Dòng 1 giống nhau ở cả hai -> quy luật chung. Dòng 2 khác hẳn -> SCD KHÔNG giả định, mà ĐO
+  từ train rồi tự thích nghi -> CÙNG MỘT CÔNG THỨC dùng cho cả hai dataset.
+
+7.2. Thành phần phụ: NLI (Natural Language Inference)
+  NLI: cho TIỀN ĐỀ và GIẢ THUYẾT, hỏi tiền đề KÉO THEO (entailment), MÂU THUẪN (contradiction)
+  hay KHÔNG LIÊN QUAN (neutral) với giả thuyết.
+  Dùng NLI làm "ý kiến thứ hai" về hướng lập trường:
+    - Tiền đề = bình luận.
+    - Giả thuyết = "Tôi ủng hộ {target}" (我支持{target}) và "Tôi phản đối {target}" (我反对{target});
+      tiếng Anh: "I agree that…" / "I disagree that…".
+    - Bình luận kéo theo "Tôi ủng hộ…" -> nghiêng Favor.
+  Mô hình: MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7 — huấn luyện sẵn cho NLI
+  đa ngôn ngữ, DÙNG NGUYÊN, KHÔNG huấn luyện thêm -> không biết gì về dữ liệu mình (zero-shot
+  thật sự). Cỡ BERT, không phải LLM, miễn phí.
+  Công thức: s(h) = P(kéo theo) − P(mâu thuẫn);  e = [s("ủng hộ") − s("phản đối")] / 2.
+  e dương -> nghiêng Favor. (Có 3 kiểu giả thuyết: stance = như trên; claim = chính target làm
+  giả thuyết; mean = trung bình hai kiểu. Kiểu nào dùng được chọn trên dev.)
+
+7.3. Thuật toán SCD, từng bước
+  Bước 1 — Bằng chứng của từng bình luận v:
+      d_v = (p_F − p_A) + μ·e_v
+    p_F − p_A từ LRKF: dương nghiêng Favor, âm nghiêng Against, gần 0 không chắc.
+    μ = trọng số NLI (μ = 0: không dùng NLI).
+  Bước 2 — Bằng chứng của từng người viết u (trong cùng target):
+      h_u = tổng d_v của MỌI bình luận u viết về target đó.
+  Bước 3 — Hướng của mỗi người, có tính mạng trả lời (mô hình Ising):
+      m_u = tanh(h_u + γ·Σ_b J·n_ub·m_b)
+    - tanh nén mọi số về (−1, +1): m_u gần +1 = u chắc chắn ủng hộ, gần −1 = chắc chắn phản
+      đối, gần 0 = chưa rõ.
+    - n_ub = số lần u và b trả lời nhau.
+    - J = "hệ số tương tác", ĐO TỪ TRAIN: J = atanh(2p − 1), p = tỉ lệ "trả lời người khác
+      mà cùng hướng".
+        ZS:     p = 0.198 -> J = −0.70 (âm: trả lời nhau thường NGƯỢC phe)
+        Stance: p = 0.477 -> J ≈ −0.05 (gần 0: trả lời nhau KHÔNG cho biết gì)
+    - γ = mức tin vào mạng trả lời (γ = 0: bỏ qua).
+    ISING là gì: mô hình vật lý về NAM CHÂM. Mỗi nam châm nhỏ chỉ lên hoặc xuống; nó vừa bị
+    "lực bên ngoài" kéo (= bằng chứng h_u của chính người đó), vừa bị nam châm hàng xóm ảnh
+    hưởng (= những người u trả lời). J dương -> hàng xóm cùng hướng; J âm -> ngược hướng.
+    Vì hướng của mỗi người phụ thuộc người khác, tính LẶP cho tới khi ổn định (60 vòng, có
+    giảm chấn). Cách tính gần đúng này gọi là MEAN-FIELD (trường trung bình).
+  Bước 4 — Quyết định cuối cho bình luận v:
+    - LRKF đoán Neutral -> GIỮ NGUYÊN (SCD không đụng Neutral).
+    - Còn lại: Favor nếu d_v + κ·m_u ≥ 0, ngược lại Against.
+    - κ = mức tin vào "hướng của người viết" so với chính bình luận; κ = 100 nghĩa là mọi
+      bình luận của một người theo hướng chung của người đó.
+
+7.4. Ví dụ bằng số
+  A viết 3 bình luận, LRKF cho p_F − p_A: +0.6, +0.4, −0.1 (bình luận 3 đoán SAI).
+  Bỏ qua NLI và mạng trả lời:
+    h_A = 0.6 + 0.4 − 0.1 = 0.9 -> m_A = tanh(0.9) ≈ 0.72 (A khá chắc ủng hộ)
+    Bình luận 3, κ = 2: −0.1 + 2 × 0.72 = +1.34 > 0 -> sửa thành FAVOR.
+  LRKF đọc riêng câu 3 thì không chắc; SCD nhìn cả "con người" A nên sửa đúng.
+
+7.5. Chọn tham số
+  4 tham số: μ, kiểu giả thuyết NLI, γ, κ. Thử 170 tổ hợp, chọn tổ hợp Macro-F1 CAO NHẤT TRÊN
+  DEV. Trong 170 tổ hợp có "không làm gì" (giữ nguyên LRKF) -> SCD không giúp trên dev thì
+  tự tắt.
+
+7.6. Vì sao là một giải pháp CHUNG
+  - Cell code SCD giống hệt từng dòng ở hai notebook (tools/nbgen/scd_cell.py); chỉ phần đọc
+    dữ liệu (adapter) khác.
+  - Khác biệt giữa hai dataset xử lý bằng CON SỐ ĐO TỪ DỮ LIỆU (J), không bằng hai phương pháp.
+  - 0 đồng, KHÔNG cần huấn luyện lại LRKF.
+
+
+-----------------------------------------------------------------------------
+PHẦN 8. KẾT QUẢ VÀ CÁCH ĐỌC TRUNG THỰC
+-----------------------------------------------------------------------------
+8.1. Bảng chính (cùng checkpoint LRKF tốt nhất), Macro-F1
+  Phương pháp                          ZS-CSD   Stanceosaurus   Trung bình
+  SITPCL (ACL 2025)                    39.64    43.14           41.39
+  Baseline Stanceosaurus (BERTweet)    42.14    57.25           49.70
+  LRKF                                 45.61    61.80           53.71
+  LRKF + SCD                           46.19    63.24           54.72
+
+  Chi tiết từng nhãn (LRKF -> LRKF + SCD):
+    Stance: Favor 59.20 -> 60.38 | Against 54.09 -> 57.25 | Neutral 72.10 (giữ) | Acc 63.96 -> 65.03
+    ZS:     Favor 44.13 -> 42.39 | Against 33.26 -> 36.72 | Neutral 59.45 (giữ) | Acc 47.06 -> 47.37
+  Cấu hình dev chọn: Stance γ=2 κ=2 μ=1 NLI=mean; ZS γ=1 κ=100 μ=0.5 NLI=stance.
+
+8.2. Ablation (mỗi dòng chọn trên dev trong nhóm của nó)
+  Biến thể                        Stance   ZS
+  LRKF                            61.80    45.61
+  + NLI                           61.91    46.90
+  + nhất quán người dùng          62.05    45.93
+  + người dùng + mạng trả lời     62.40    44.38
+  + người dùng + NLI              62.25    46.83
+  SCD đầy đủ                      63.24    46.19
+  Lưu ý: ZS "+ NLI" có test cao nhất (46.90) nhưng dev không chọn -> KHÔNG được báo cáo 46.90.
+
+8.3. Phải nói thật: SCD tăng nhưng nhỏ
+  1. KHÔNG BAO GIỜ làm giảm: trên 7 checkpoint đều tăng hoặc bằng
+       Stance +1.44 / +0.69 / +0.51 / +0.13 ; ZS +0.58 / +4.13 / +0.07.
+  2. NHƯNG mức tăng nhỏ hơn nhiễu giữa các lần chạy: LRKF Stance chạy lại dao động
+       60.89 / 61.80 / 62.15.
+  3. Kiểm định thống kê:
+       - McNemar theo từng mẫu: Stance p ≈ 0.017 (có ý nghĩa).
+       - Đúng hơn là BOOTSTRAP THEO TARGET (lấy mẫu lại cả cây, vì các bình luận trong một cây
+         không độc lập): CHƯA có ý nghĩa thống kê (ZS Δ +0.65, khoảng tin cậy [−2.85, +4.11]).
+  4. Vì sao ZS tăng ít: trên target mới của ZS, mọi nguồn (LRKF, NLI) chỉ đoán đúng HƯỚNG
+     ủng hộ/phản đối ~52-53% — gần tung đồng xu. SCD chỉ KHUẾCH ĐẠI tín hiệu có sẵn; tín hiệu
+     gần ngẫu nhiên thì không có gì để khuếch đại. Trên Stance LRKF đúng hướng ~73-75% nên SCD
+     có tác dụng hơn.
+  Câu gợi ý: "SCD cải thiện nhất quán (không âm trên mọi checkpoint), rõ hơn trên
+  Stanceosaurus, nhưng biên độ chưa vượt nhiễu giữa các lần huấn luyện. Nút thắt còn lại là
+  khả năng đọc hướng lập trường trên target mới của ZS-CSD."
+
+8.4. Phân tích local thêm (2026-12-08, tools/scd_local.py trên results/scd_dump/)
+  - SCD-Bayes (tham số đo trên train, ít siêu tham số hơn): ZS 47.32, Stance 62.36 — >= SCD
+    gốc nhưng vẫn không có ý nghĩa thống kê. Biến thể này được nghĩ ra SAU khi đã xem test
+    trên các dump -> muốn báo cáo phải kiểm lại trên checkpoint mới.
+  - SCD-causal (chỉ dùng chuỗi bài TỔ TIÊN, không dùng bài viết sau): ZS +1.43 -> lợi ích không
+    đến từ việc nhìn trước tương lai.
+
+
+-----------------------------------------------------------------------------
+PHẦN 9. NHỮNG GÌ ĐÃ THỬ MÀ KHÔNG THÀNH CÔNG (tóm tắt; STSP chi tiết ở Phần 11)
+-----------------------------------------------------------------------------
+  - SPARK: gộp nhiều cải tiến một lúc -> thất bại (Stance 51-54, ZS 44.4). Bài học: mỗi lần
+    chỉ đổi một thành phần.
+  - STSP (lan truyền lập trường giữa các lượt, nhiều phiên bản) + CRF lúc test: không vượt LRKF.
+  - SWA / WiSE-FT (trung bình trọng số để giảm nhiễu): không giúp.
+  - COD (giải mã theo phe + 1 bit hướng/cây): ZS 46.48 với NLI (trong nhiễu) -> tiền thân SCD.
+  - Phát hiện dữ liệu ZS-CSD: ~51% train là cặp "SOI GƯƠNG" (cùng hội thoại, target "X" và
+    "phản đối X", nhãn đảo ngược) -> mô hình không học được hướng từ nội dung, học mẹo vị trí
+    (bài gốc gần như luôn bị đoán Against: 44/45 cây). TPN (chuẩn hoá target) xoá được mẹo
+    nhưng hướng vẫn ~50%.
+  - Cải tiến giai đoạn 1: SRL (kiểu cạnh theo người nói) 41.77 / 60.48; LE (cạnh xa tới bài gốc
+    và bài cùng người) 44.52 / 59.65 -> cả hai tụt, đã dừng.
+
+
+-----------------------------------------------------------------------------
+PHẦN 10. CÂU HỎI CÔ CÓ THỂ HỎI
+-----------------------------------------------------------------------------
+"SCD chỉ chạy lúc test, có gian lận / lộ thông tin không?"
+  Không lộ nhãn: J đo trên TRAIN; tham số chọn trên DEV; NLI không học gì từ dữ liệu mình;
+  nhãn test chỉ dùng để chấm. Có một GIẢ ĐỊNH phải nêu: SCD dùng các bình luận KHÁC (chưa có
+  nhãn) về cùng target = suy luận TRANSDUCTIVE, thiết lập offline (có cả tập bình luận về một
+  chủ đề rồi mới phân tích, như theo dõi dư luận). Bản chỉ dùng bình luận phía trước
+  (SCD-causal) vẫn tăng (ZS +1.43) -> lợi ích không đến từ việc nhìn trước tương lai.
+
+"Can thiệp lúc suy luận có được coi là phương pháp?"
+  Có. Phương pháp = cách huấn luyện + cách suy luận. Nhiều phương pháp kinh điển chỉ đổi suy
+  luận: label propagation (Zhou et al., 2004), collective classification (Sen et al., 2008),
+  test-time adaptation TENT (Wang et al., 2021). Riêng lập trường trên diễn đàn tranh luận đã
+  có các nghiên cứu gộp theo tác giả và quan hệ phản bác: Murakami & Raymond 2010,
+  Walker et al. 2012, Hasan & Ng 2013, Sridhar et al. 2015.
+
+"Vậy em có gì mới?"
+  Bối cảnh zero-shot hội thoại; gắn lên một mô hình PLM, cộng NLI zero-shot làm bằng chứng;
+  hệ số tương tác ĐO TỪ DỮ LIỆU (không giả định "trả lời = phản bác") -> một công thức chạy
+  trên hai dataset khác ngôn ngữ, khác cấu trúc; 0 đồng, không huấn luyện lại.
+  TUYỆT ĐỐI KHÔNG NÓI "CHƯA AI LÀM".
+
+"Sao không dùng LLM?"
+  Ràng buộc đề tài là miễn phí. Bài gốc dùng ChatGPT; đóng góp là đạt kết quả tốt không cần LLM.
+
+"Kết quả có chắc chắn không?"
+  Tăng nhất quán nhưng nhỏ, chưa vượt nhiễu. Bước tiếp: chạy nhiều seed, báo cáo
+  trung bình ± độ lệch chuẩn — cần xin ý kiến cô vì đề tài đặt ràng buộc một seed.
+
+"Vì sao ZS-CSD thấp?"
+  Trên target mới, hướng của BÀI GỐC cần hiểu ngữ dụng (mỉa mai, câu hỏi tu từ, so sánh ngầm),
+  mô hình nhỏ không LLM chỉ đúng ~50%. Bằng chứng: hướng đúng ~52%; mô hình đoán theo vị trí
+  trong cây; 51% train là cặp soi gương.
+
+
+-----------------------------------------------------------------------------
+PHẦN 11. CHI TIẾT VỀ STSP — HƯỚNG LÀM TRƯỚC SCD (2026-12-03 .. 12-06)
+-----------------------------------------------------------------------------
+11.1. STSP là gì, ý tưởng ban đầu
+  STSP = Selective-Typed Stance Propagation (lan truyền lập trường có chọn lọc, có kiểu quan hệ).
+  Ý tưởng bằng lời: lập trường của lượt i có thể SUY RA từ lập trường của các lượt trước,
+  nếu biết lượt i có quan hệ gì với chúng. Ví dụ:
+    - lượt trước của CHÍNH người đó nói Favor -> lượt này nhiều khả năng Favor (giữ phía);
+    - lượt i trả lời người vừa nói Favor, và hai người đang cãi nhau -> lượt i nhiều khả năng
+      Against (đảo phía).
+  Khác SCD ở chỗ: STSP nằm TRONG MÔ HÌNH, được HUẤN LUYỆN cùng LRKF, và chỉ nhìn các lượt
+  trên CÙNG MỘT ĐƯỜNG ĐI (một mẫu); SCD chạy SAU, không huấn luyện, nhìn mọi bình luận cùng
+  target.
+
+  Cơ sở dữ liệu (thống kê train, chỉ các cặp đều có lập trường Favor/Against):
+                                    ZS-CSD             Stanceosaurus
+    cùng người nói                  giữ phía 98.7%     giữ phía ~94%
+    người ở lượt ngay trước         ĐẢO phía 80-91%    đảo 58-75%
+    người khác                      đảo 41% (~ngẫu nhiên) đảo 47%
+  Thêm: sau một lượt có lập trường, 24-37% lượt vẫn là Neutral -> quan hệ người nói chỉ cho
+  biết HƯỚNG (Favor hay Against), không cho biết có lập trường hay không.
+  Lý do thứ hai: LRKF chỉ nhìn 2 lượt trước; STSP cho lượt cuối nhìn TẤT CẢ lượt trước.
+  Lý do thứ ba: dữ liệu có nhãn cho cả lượt TRUNG GIAN (ZS 100%, Stance ~64%), vì mỗi lượt
+  trung gian cũng là lượt cuối của một mẫu khác -> có thể giám sát cả chuỗi.
+
+11.2. STSP v1 (stsp-pipeline.ipynb) — bản đơn giản
+  Lan truyền xác suất lập trường từ lượt CHA (lượt ngay trước) và lượt trước CÙNG NGƯỜI.
+  Bị bỏ sớm (ghi trong HANDOFF: tỉ lệ tự đảo cực thấp — cơ chế gần như không đảo phía, nên
+  không khai thác được quy luật "trả lời thì đảo").
+
+11.3. STSP v2 — bản chính (tools/nbgen/make_stsp2.py), đặt trên LRKF v2 (RKF-C)
+  Duyệt các lượt theo THỨ TỰ THỜI GIAN i = 0, 1, …, n−1. Với mỗi lượt i:
+    ℓ_i  = logit "cục bộ" của lượt i do LRKF tính (lập trường nếu chỉ đọc lượt i + ngữ cảnh gần).
+    q_k  = softmax(z_k) = lập trường ĐÃ SUY RA (đã lan truyền) của lượt trước k < i.
+    α_ik = sparsemax([null, s_ik])   — CHỌN NGUỒN: lượt k nào đáng dựa vào.
+           Sparsemax giống softmax nhưng cho đúng bằng 0 với lựa chọn kém -> lượt nhiễu bị loại.
+           Ô "null" = "không dựa vào ai" -> nếu không nguồn nào đáng tin, mô hình chọn null.
+    π_ik = softmax(r_ik) ∈ {cùng phía, ngược phía, độc lập} — KIỂU QUAN HỆ giữa i và k.
+    T_ik = Σ_r π_ikr · T_r           — ma trận 3x3 biến lập trường của k thành gợi ý cho i.
+           Khởi tạo có nghĩa: cùng phía = ma trận đơn vị (giữ nguyên); ngược phía = đổi chỗ
+           Favor<->Against, giữ Neutral; độc lập = 0. Sau đó học tự do.
+    z_i  = ℓ_i + Σ_k α_ik · T_ik · q_k   — logit cuối = cục bộ + các gợi ý đã chọn lọc.
+  s_ik và r_ik được tính từ: nội dung (h_i, h_k, h_i⊙h_k, |h_i−h_k|), khoảng cách i−k, quan hệ
+  người nói (cùng người / người ở lượt ngay trước / người khác), cờ "k là bài gốc", và chính q_k
+  (nguồn mơ hồ/trung lập có thể bị bỏ qua). Không giả định i chỉ trả lời i−1.
+  Huấn luyện: loss chính trên lượt cuối + LOSS PHỤ trên các lượt trung gian (trọng số β = 0.5),
+  nhãn trung gian lấy bằng cách khớp (target, câu trước, câu) với mẫu có lượt đó làm lượt cuối.
+
+  "NGUỒN" LẤY TỪ ĐÂU? (câu hỏi hay gặp)
+  - Nguồn = q_k = DỰ ĐOÁN CỦA CHÍNH MÔ HÌNH cho các lượt trước k < i, không phải nhãn thật.
+    Bộ phân loại LRKF áp lên MỌI lượt của đường đi -> ℓ_0..ℓ_{n−1}; STSP duyệt theo thời gian:
+    q_0 = softmax(ℓ_0); z_1 = ℓ_1 + gợi ý từ q_0; q_1 = softmax(z_1); ... -> lan truyền ĐỆ QUY,
+    lượt gốc đoán sai thì lỗi chảy xuống các lượt sau.
+  - Nhãn lượt trung gian có tồn tại (mỗi lượt trung gian là lượt cuối của mẫu khác), nhưng:
+    lúc train chỉ dùng cho LOSS PHỤ (giám sát z_k), không đưa vào làm nguồn; lúc test đó là nhãn
+    test của mẫu khác -> dùng là GIAN LẬN. Oracle (11.5) = thay q_k bằng nhãn thật, chỉ để đo trần.
+  - ℓ_k tính trong ngữ cảnh mẫu hiện tại. Biến thể "nguồn nhân quả" (tính ℓ_k như khi k là lượt cuối
+    của chính mẫu nó) đã bỏ: acc lượt cuối 44.9% không hơn lượt trung gian 48.2%.
+  - SCD cũng dùng dự đoán làm nguồn (p_F − p_A + NLI) nên cùng giới hạn ~50% trên ZS; khác ở chỗ
+    GỘP nhiều bài cùng người (lỗi đơn lẻ bị pha loãng) thay vì truyền chuỗi, và J đo từ train.
+
+11.4. Các phiên bản và kết quả (Macro-F1 test; "ℓ_n" = chỉ dùng logit cục bộ lượt cuối,
+      tức tắt lan truyền, để đo riêng tác dụng của lan truyền)
+  stsp2 (bản đầu):          ZS 41.04 (ℓ_n 42.17)   | Stance 61.56 (ℓ_n 61.06)
+     Lỗi ZS: π SỤP 100% về "ngược phía", kể cả với chính người đó; trọng số cho lượt cùng
+     người chỉ 0.004 (sparsemax cho đúng 0 -> mất gradient, không học lại được).
+     Stance học quan hệ đúng hướng.
+  S1 (+ prior quan hệ người nói cho π và α):
+                            ZS 42.79 (ℓ_n 43.40)   | Stance 60.41 (ℓ_n 61.03)
+     Cùng người -> cùng phía đã đúng; nhưng null ≈ 0 (luôn lan truyền); với ZS, "người ở lượt
+     ngay trước" lại trôi về 58% cùng phía (dữ liệu nói đảo 80-91%).
+  S3 (lan truyền CHỈ quyết định Favor vs Against; P(Neutral) giữ nguyên từ ℓ; 3 ma trận T thay
+      bằng 1 hệ số học được pol_scale):
+                            ZS 42.35 (ℓ_n 42.32)   | Stance 62.27 (ℓ_n 61.94)
+     Lý do: quan hệ người nói chỉ cho biết hướng (11.1), lan truyền lên cả 3 nhãn kéo lượt
+     Neutral về phía có lập trường.
+
+11.5. Thí nghiệm ORACLE (stsp2-oracle-*.ipynb) — CHỈ ĐỂ CHẨN ĐOÁN, không báo cáo như kết quả
+  Hỏi: "Nếu biết NHÃN THẬT của các lượt trước thì lan truyền giúp được bao nhiêu?"
+                                       ZS-CSD               Stanceosaurus
+    Oracle-gold (α/π học được)         43.29 (+0.97)        62.91 (+0.97)
+    Oracle-rule (luật: cùng người giữ, 50.80 (+8.49 !!)       60.56 (−1.38)
+      người lượt trước đảo)
+  Trên ZS: luật đúng hướng 71.8% (ℓ_n chỉ 38.3% trên cùng tập), áp dụng được 91.4% mẫu.
+  Kết luận: thông tin từ lượt trước trên ZS RẤT MẠNH, nhưng có 2 nút thắt:
+    (1) lan truyền HỌC ĐƯỢC quá yếu (train với nguồn nhiễu nên mô hình học "đừng tin nguồn");
+    (2) lúc test, nguồn là DỰ ĐOÁN của mô hình, chưa đủ chính xác.
+  Trên Stance trần thấp: luật làm giảm.
+
+11.6. Các bước sửa tiếp theo — đều thất bại
+  S4 (luật người nói lúc dự đoán, nguồn = dự đoán, độ mạnh S chọn trên dev):
+     dev chọn S = 0 ở CẢ hai dataset -> luật không giúp. ZS 44.32, Stance 61.02 (= S3 lần đó).
+     Lý do: nguồn ZS chỉ đúng ~48% -> gợi ý của luật chỉ đúng ~54% (gần tung đồng xu).
+     Oracle lần chạy này: ZS Oracle-rule +10.45 (54.82) -> trần vẫn cao nhưng không với tới.
+  CRF lúc test (ZS, stsp2-crf-zscsd): mô hình xác suất cho cả chuỗi; unary = ℓ_i mọi lượt,
+     cạnh trả lời + cạnh cùng người, pairwise đếm trên train, suy luận chính xác.
+     Dev không chọn CRF (tốt nhất 41.96) -> giữ S3; báo cáo 41.96. Thống kê train rất mạnh
+     (cùng người: F->F 0.66, F->A 0.01) nhưng unary các lượt trước quá nhiễu.
+  S2 (Stance, β 0.5 -> 0.2): 60.48 (ℓ_n 60.29) -> β không phải nguyên nhân.
+  => Bốn cách lan truyền (S3, S4, CRF, học được) đều KHÔNG vượt ℓ_n trên ZS.
+
+11.7. Phát hiện quan trọng nhất từ STSP: NHIỄU GIỮA CÁC LẦN CHẠY
+  Chạy lại baseline nguyên trạng:
+    LRKF v1 ZS: 45.15 -> 45.61 (tái lập được); RKF-C (v2) Stance: 63.06 -> 61.46 (tụt 1.6).
+    Cùng code + seed, ℓ_n ZS có lần 42.3, có lần 44.4 (~2 điểm).
+  ℓ_n Stance qua 5 lần STSP: 61.06/61.03/61.94/60.53/60.29 (TB ~61.0).
+  Đọc lại: trên Stance, STSP (60.4-62.3) nằm TRONG vùng nhiễu của RKF-C; trên ZS STSP thua
+  ~2-3 điểm nhưng ngang nền v2 (42.92) -> chỗ thua do NỀN v2 trên ZS, không do STSP.
+  => Bài học dẫn tới SCD: ƯU TIÊN phương pháp chạy lúc test trên CÙNG checkpoint (so sánh theo
+     cặp, loại bỏ nhiễu huấn luyện).
+
+11.8. STSP trên nền v1 + ablation 2x2 (ZS, 1 lần chạy mỗi bản)
+  stsp2-v1-zscsd   (lan truyền + loss phụ β=0.5): 41.90 (ℓ_n 41.31), best epoch 2
+  stsp2-v1-noaux   (lan truyền, β=0):             41.42 (ℓ_n 41.36), best epoch 10 (riêng epoch 1: 44.75)
+  stsp2-v1-auxonly (không lan truyền, β=0.5):      43.15, best epoch 10
+  (LRKF v1: 45.61.) Không thành phần nào là thủ phạm rõ ràng; chênh lệch chủ yếu do epoch
+  được chọn + nhiễu.
+
+11.9. Chẩn đoán cuối (stsp2-v1-diag-zscsd) — vì sao STSP không thể thành công trên ZS
+  - Hướng Favor/Against đúng chỉ ~47-50% ở MỌI mức tự tin (chỉ nhóm ≥0.9 đạt 58.8%).
+    Lượt cuối: hướng của ℓ_n đúng 48.4%. => mô hình KHÔNG phân biệt Favor/Against trên target
+    mới; F1 hiện có chủ yếu nhờ tách Neutral vs có lập trường.
+  - π chỉ học DANH TÍNH người nói (người lượt trước 72.6% ~ tỉ lệ đa số 73.1%; người khác 63.4%
+    ~ 62.8%), không học được gì từ nội dung.
+  - Lan truyền từ nguồn sai 50% thì kết quả cũng sai ~50%: "rác vào, rác ra".
+  Sau đó đã thử thêm anchor (giải mã theo lượt "neo" tự tin nhất, neo × π chỉ đúng 53.2%) và
+  relsup (+ loss giám sát quan hệ) — không cho cải thiện đáng kể; hướng chuyển sang COD.
+
+11.10. Từ STSP sang COD -> TPN -> SCD
+  - COD (Camp–Orientation Decoding, 12-06): phát hiện ở ZS-CSD mỗi target dev/test = đúng 1 cây,
+    người dùng giữ lập trường trên cả cây ~94-99%. Hướng ≈ (PHE suy ra từ cấu trúc trả lời) ×
+    (1 bit hướng cho cả cây). COD: 43.89; COD + NLI: 46.48 (+0.87, trong nhiễu). Bit hướng cây
+    đúng 22-25/45 = ngẫu nhiên. Nguyên nhân: LRKF đoán theo VỊ TRÍ (bài gốc đoán Against 44/45).
+  - TPN: phát hiện cặp soi gương (~51% train) gây ra mẹo vị trí; chuẩn hoá target xoá mẹo nhưng
+    hướng vẫn ~50%.
+  - SCD (12-07): giữ phần tốt của COD (gộp theo người dùng + mạng trả lời + NLI, chạy lúc test
+    trên cùng checkpoint), bỏ phần chỉ đúng cho ZS (1 cây/target, phe phổ), thêm J ĐO TỪ TRAIN
+    -> một phương pháp chung cho cả hai dataset.
+
+11.11. So sánh STSP và SCD (để trả lời nếu cô hỏi "sao bỏ STSP")
+                     STSP                                   SCD
+  Nằm ở đâu          trong mô hình, huấn luyện cùng LRKF    sau mô hình, không huấn luyện
+  Phạm vi nhìn       các lượt trên 1 đường đi (1 mẫu)       mọi bình luận cùng target
+  Quan hệ người nói  HỌC (π) -> sụp / chỉ học danh tính     ĐO từ train (J), cố định
+  So sánh            khác checkpoint -> lẫn nhiễu ±2        CÙNG checkpoint -> so theo cặp
+  Kết quả            không vượt LRKF ở dataset nào          không âm trên 7/7 checkpoint
+  Giá trị còn lại    phân tích oracle (trần +8.5 trên ZS nếu biết nhãn lượt trước), chẩn đoán
+                     hướng ~50%, đo nhiễu -> trực tiếp dẫn tới thiết kế SCD.
+
+11.12. Nên trình bày STSP thế nào
+  Không trình bày như phương pháp, mà như CHUỖI PHÂN TÍCH dẫn tới SCD:
+    "Em thử học lan truyền lập trường trong mô hình (STSP). Oracle cho thấy thông tin từ lượt
+     trước rất mạnh trên ZS (+8.5 nếu biết nhãn thật), nhưng nguồn dự đoán chỉ đúng hướng
+     ~50% nên lan truyền học được không vượt nền; đồng thời nhiễu giữa các lần huấn luyện
+     ~±2 F1 che mất mọi cải tiến nhỏ. Vì vậy em chuyển sang giải mã lúc suy luận trên cùng
+     checkpoint (SCD), dùng quan hệ người nói đo từ train thay vì học."
+  Tiền lệ cần trích cho ý "lan truyền lập trường qua đồng tình/phản bác": Walker et al. NAACL
+  2012; Hasan & Ng 2013; Sridhar, Getoor & Walker ACL 2015; Dong et al. CIKM 2017 / COLING 2018.
+
+
+-----------------------------------------------------------------------------
+PHẦN 12. TÓM TẮT MỘT CÂU
+-----------------------------------------------------------------------------
+  Giải pháp gồm 2 giai đoạn, chi phí 0 đồng, dùng chung cho 2 dataset:
+  (1) LRKF — phiên bản không LLM của LLM-CRAN — đọc từng hội thoại và đoán xác suất lập trường;
+  (2) SCD — rà soát lại toàn bộ bình luận về một target theo nguyên tắc "một người thường giữ
+      lập trường" và "cách mọi người trả lời nhau" (đo từ dữ liệu), cộng ý kiến từ NLI.
+  Kết quả tăng nhất quán (ZS 45.61 -> 46.19, Stance 61.80 -> 63.24, TB 53.71 -> 54.72) nhưng biên
+  độ còn nhỏ so với nhiễu. STSP là hướng trước đó, thất bại vì nguồn hướng ~50% và nhiễu huấn
+  luyện, nhưng chính phân tích của nó dẫn tới thiết kế SCD.
