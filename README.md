@@ -7,8 +7,9 @@ Dữ liệu: **ZS-CSD** (Weibo, tiếng Trung) và **Stanceosaurus** (Twitter, t
 **Đọc gì trước:**
 1. [docs/HUONG_MOI_KLTN.txt](docs/HUONG_MOI_KLTN.txt): hướng hiện tại của khóa luận (M1–M4).
    Kết quả M2 đã chạy và phân tích M3 nằm ở [docs/KET_QUA_M2_M3.txt](docs/KET_QUA_M2_M3.txt).
-   Module đang làm: **M1** (có lập trường / trung lập): phân tích [docs/M1_PHAN_TICH.txt](docs/M1_PHAN_TICH.txt), thiết kế + tiêu chí [docs/M1_THIET_KE.txt](docs/M1_THIET_KE.txt).
-2. [docs/GIAI_THICH_GIAI_PHAP.txt](docs/GIAI_THICH_GIAI_PHAP.txt): giải thích từ đầu cho người mới: bài toán, LRKF, SCD, STSP, code M2.
+   Module đang làm: **M1** (có lập trường / trung lập). M1 cũ đã chạy và trượt: [docs/KET_QUA_M1.txt](docs/KET_QUA_M1.txt); phân tích lại (R1/R2): [docs/M1_PHAN_TICH.txt](docs/M1_PHAN_TICH.txt) mục 10.
+   **Việc đang chờ chạy:** M1 v2 bước 1, xem [docs/M1V2_BUOC1.txt](docs/M1V2_BUOC1.txt) (thiết kế, code, tiêu chí chốt trước, lệnh phân tích).
+2. [docs/GIAI_THICH_GIAI_PHAP.txt](docs/GIAI_THICH_GIAI_PHAP.txt): giải thích từ đầu cho người mới: bài toán, LRKF, SCD, STSP, code M2 (Phần 13), cặp soi gương + code M1 + R1/R2 (Phần 14).
 3. [docs/HANDOFF_STSP.txt](docs/HANDOFF_STSP.txt): nhật ký đầy đủ mọi thí nghiệm cũ, kèm số liệu.
 
 ---

@@ -2,6 +2,10 @@
 HƯỚNG MỚI CHO KHÓA LUẬN — TỔNG HỢP THẢO LUẬN 2026-12-08 VÀ MODULE M2
 Viết 2026-12-09. Đọc file này trước khi tiếp tục hướng mới. Số liệu M2/M3 đầy đủ: docs/KET_QUA_M2_M3.txt (mục 8 ở cuối file này là tóm tắt). Lịch sử cũ (LRKF, STSP, COD, TPN, SCD): HANDOFF_STSP.txt.
 LƯU Ý 2026-12-09: repo đã sắp lại thư mục (docs/, papers/, data/, notebooks/<nhóm>/, tools/, results/). Notebook không còn ở gốc repo; xem README.md ở gốc để biết file nào ở đâu.
+TRẠNG THÁI HIỆN TẠI (cập nhật 2026-12-09, commit c1f1147): M2 đạt (module tốt), M3 cứng chưa có lợi, M1 cũ TRƯỢT.
+  ĐANG CHỜ người dùng chạy Kaggle: M1 v2 bước 1 (notebooks/11_m1/m1-chain-{zscsd,stance}.ipynb; thiết kế + tiêu chí chốt
+  trước: docs/M1V2_BUOC1.txt). Khi có kết quả: đặt m1v2_dump_*.json vào results/m1v2_dump/, chạy lệnh ở đầu M1V2_BUOC1.txt,
+  đối chiếu H1/H1b/H2/H3, ghi số vào docs/KET_QUA_M1V2.txt (tạo mới). Bước 2 (R1, tương phản mệnh đề) chưa thiết kế chi tiết.
 =============================================================================
 
 0. QUYẾT ĐỊNH ĐÃ CHỐT
@@ -14,6 +18,12 @@ LƯU Ý 2026-12-09: repo đã sắp lại thư mục (docs/, papers/, data/, not
       (4) có tiêu chí giữ/bỏ, chứng minh bằng thực nghiệm (trung bình 3 seed vì nhiễu giữa các lần chạy ~±2 F1).
   - Ràng buộc giữ nguyên: không LLM, miễn phí (Kaggle), cùng backbone (chinese-roberta-wwm-ext cho ZS-CSD,
     BERTweet cho Stanceosaurus), báo cáo F1 từng nhãn + Macro-F1 + Accuracy.
+  - (2026-12-09) MỘT phương pháp chung cho CẢ HAI dataset: quyết định giữ/bỏ là cho MODULE, KHÔNG chọn module riêng theo
+    dataset. Khác nhau giữa 2 dataset chỉ là bằng chứng để hiểu module. Siêu tham số chọn trên dev từng dataset thì được.
+  - (2026-12-09) Nhiễu nhãn là chung cho mọi giải pháp -> chấp nhận, vẫn chấm trên nhãn gốc; mục tiêu là thắng ở các
+    câu gán nhãn đúng. Không cần đo đồng thuận người gán trước khi thiết kế.
+  - (2026-12-09) Tiêu chí giữ/bỏ chốt TRƯỚC khi chạy, không đổi sau khi xem số; so có ý nghĩa bằng bootstrap theo target.
+  - Giới hạn kỹ thuật: BERTweet-base tối đa 128 token (130 vị trí) -> không tăng max_len cho Stance được.
 
 
 1. TÊN ĐỀ TÀI (đề xuất)
@@ -167,13 +177,13 @@ LƯU Ý 2026-12-09: repo đã sắp lại thư mục (docs/, papers/, data/, not
   ĐỀ XUẤT TIẾP: (a) M3 mềm: thay J hằng của SCD bằng J_uv từ M2 (thử local, chọn γ/κ trên dev);
     (b) làm M4 ngay vì là phần quyết định (trần ZS +11 F1 nếu đúng hướng); (c) chưa cần chạy thêm GPU cho M2.
 
-9. MODULE M1 (2026-12-09) — ĐÃ PHÂN TÍCH + THIẾT KẾ, CHỜ CHẠY
+9. MODULE M1 (2026-12-09) — M1 CŨ ĐÃ CHẠY (TRƯỢT); M1 v2 BƯỚC 1 CHỜ CHẠY
   Thứ tự đổi so với mục 4: làm M1 trước M4 vì trần M1 cao nhất (ZS 45.61 -> 68.00, Stance 62.15 -> 81.54 nếu M1 hoàn hảo).
   Đặc điểm có lập trường / trung lập: docs/M1_PHAN_TICH.txt (mục 9 = kết luận).
   Thiết kế, mốc, tiêu chí giữ/bỏ CHỐT TRƯỚC, cách chạy: docs/M1_THIET_KE.txt.
   Notebook: notebooks/11_m1/m1-presence-{zscsd,stance}.ipynb (node tools/nbgen/make_m1.js). Phân tích: node tools/m1_local.js.
   KẾT QUẢ (2026-12-09): M1 TRƯỢT C1/C2 ở cả 2 dataset. ZS: AUC thua LRKF có ý nghĩa (−4.42), sai cùng chỗ với LRKF,
-  trộn không giúp -> đề xuất dừng M1 ở ZS. Stance: thua nhẹ (−0.92, CI chứa 0) nhưng cấu hình bất lợi (56% mẫu bị cắt ở
+  trộn không giúp. [Câu cũ "dừng M1 ở ZS" là SAI về phương pháp — xem mục 0 và KET_QUA_M1.txt mục 6.] Stance: thua nhẹ (−0.92, CI chứa 0) nhưng cấu hình bất lợi (56% mẫu bị cắt ở
   max_len 128, epoch cuối 8/9 lần); trộn M1+LRKF tăng AUC +1.42 [0.76, 2.08]. Chi tiết: docs/KET_QUA_M1.txt.
   M1 v2 (2026-12-09): phân tích lại (M1_PHAN_TICH mục 10): LRKF và M1 cũ nhận ra "có tranh cãi/liên quan lĩnh vực", không
   nhận ra "đụng đúng mệnh đề". R1 = cãi nhưng lệch mệnh đề (báo nhầm, chủ yếu Stance); R2 = lập trường kế thừa / trôi chủ đề

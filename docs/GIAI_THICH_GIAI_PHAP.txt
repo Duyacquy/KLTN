@@ -774,3 +774,12 @@ Code: tools/nbgen/m1_presence.py (sinh notebook: node tools/nbgen/make_m1.js). T
     Ngược lại, khi cuộc cãi TRÔI dần sang chuyện khác qua nhiều lượt thì bài sau trung lập dù vẫn cãi.
     Cần: lần theo cả chuỗi xem bài đang đáp vào luận điểm nào và luận điểm đó còn bám chủ đề không.
   Số liệu: ZS thiếu chủ yếu R2 (thêm thông tin cả chuỗi giúp +1.95 AUC); Stance thiếu chủ yếu R1.
+
+14.7. M1 v2 BƯỚC 1 (code đã viết 2026-12-09, chờ chạy) — chi tiết: docs/M1V2_BUOC1.txt
+  3 biến thể, mỗi cái khác M1 cũ đúng 1 điểm: 'tgt+par' (M1 cũ, chạy lại làm mốc), 'ctx-all' (thêm chữ các lượt cũ hơn =
+  thêm THÔNG TIN), 'chain' (mỗi lượt mã hoá như tgt+par, rồi GRU một chiều đọc lần lượt cả chuỗi = thêm TRÍ NHỚ).
+  Dữ liệu cho 'chain': gom mẫu thành CHUỖI LÁ; mỗi lượt có nhãn chỉ tính loss 1 lần -> số lượt tính loss = đúng số mẫu train
+  (ZS 6358, Stance 6772; có assert trong code). Mô hình nhân quả nên "chấm mọi lượt" = "chấm lượt cuối của mọi mẫu" —
+  vì vậy giám sát dày KHÔNG phải điểm mới, chỉ trí nhớ là mới.
+  Phát hiện khi viết: Stance train có 2 nhóm / 7 mẫu cùng chủ đề + cùng chữ nhưng nhãn có/không LT khác nhau -> lấy đa số,
+  hoà thì bỏ (áp chung cho cả 3 biến thể).

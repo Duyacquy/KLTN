@@ -37,6 +37,11 @@ Phân tích lại (M1 để làm gì, LRKF/M1 cũ sai ở đâu): docs/M1_PHAN_T
   Bootstrap theo target (2000), M1 chọn (ensemble) − LRKF (ngưỡng dev):
     ZS : ΔAUC −4.42 [−6.90, −1.95] | ΔPresence-mF1 −3.14 [−5.19, −0.87] | Δghép 3 lớp −1.46 [−3.60, 0.90]
     St : ΔAUC −0.92 [−2.79, 0.95]  | ΔPresence-mF1 −2.05 [−3.44, −0.68] | Δghép 3 lớp −1.57 [−2.99, −0.28]
+  So GIỮA CÁC BIẾN THỂ M1 (ensemble, test, bootstrap theo target; tính sau bằng m1_local.js):
+    ZS : tgt − tgt+par ΔAUC −0.41 [−2.28, 1.30] | tgt+par+gp − tgt+par ΔAUC +1.59 [0.28, 2.96]
+    St : tgt − tgt+par ΔAUC −3.47 [−4.95, −1.93] | tgt+par+gp − tgt+par ΔAUC +1.33 [0.30, 2.42]
+    -> thêm bài ông giúp CÓ Ý NGHĨA ở cả 2 dataset (ngữ cảnh xa hơn có ích — một lý do làm M1 v2 đọc cả chuỗi);
+       bài cha giúp rõ ở Stance, ở ZS chưa có ý nghĩa.
   Lưu ý công bằng: LRKF chỉ có 1 seed (scd_dump), M1 là ensemble 3 seed -> phép so ĐANG NGHIÊNG VỀ M1, M1 vẫn thua.
 
 3. ĐỐI CHIẾU TIÊU CHÍ CHỐT TRƯỚC (M1_THIET_KE mục 7)
