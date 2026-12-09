@@ -1,8 +1,8 @@
 """Thí nghiệm C: từ notebook v1 Stanceosaurus, chỉ đổi các lớp CRL / LRL / multi-hop cho đúng công thức paper."""
 import json, copy
 
-SRC = 'D:/KLTN/relational-knowledge-fusion-with-stanceosaurus.ipynb'
-OUT = 'D:/KLTN/rkf-stance-C-paperlayers.ipynb'
+SRC = 'D:/KLTN/notebooks/01_lrkf/relational-knowledge-fusion-with-stanceosaurus.ipynb'
+OUT = 'D:/KLTN/notebooks/01_lrkf/rkf-stance-C-paperlayers.ipynb'
 nb = copy.deepcopy(json.load(open(SRC, encoding='utf-8')))
 
 

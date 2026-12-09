@@ -1,7 +1,7 @@
 """Thí nghiệm D (C + SIL) và E (C + CAL), chuẩn mới = C (paper layers, Macro-F1 63.06)."""
 import json, copy, sys
 
-SRC = 'D:/KLTN/relational-knowledge-fusion-with-stanceosaurus.ipynb'
+SRC = 'D:/KLTN/notebooks/01_lrkf/relational-knowledge-fusion-with-stanceosaurus.ipynb'
 base = json.load(open(SRC, encoding='utf-8'))
 for c in base['cells']:
     if c['cell_type'] == 'code':
@@ -197,7 +197,7 @@ def build(name, tag, title, desc, steps):
         f"results_df.to_csv('stanceosaurus_rkf_{tag.lower()}_results.csv', index=False)")
     rep(nb, 8, "        {'Model': 'SITPCL-FoT + Sparsemax (cứng)', 'Macro_F1': 36.98, 'F1_Supporting': 37.59, 'F1_Refuting': 32.91, 'F1_Other': 40.45},\n",
         "        {'Model': 'SITPCL-FoT + Sparsemax (cứng)', 'Macro_F1': 36.98, 'F1_Supporting': 37.59, 'F1_Refuting': 32.91, 'F1_Other': 40.45},\n" + REF_ROWS)
-    path = f'D:/KLTN/{name}.ipynb'
+    path = f'D:/KLTN/notebooks/01_lrkf/{name}.ipynb'
     json.dump(nb, open(path, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     print('wrote', path)
 

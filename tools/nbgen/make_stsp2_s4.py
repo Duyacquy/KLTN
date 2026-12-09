@@ -108,12 +108,12 @@ def build(src, dst, cell, call_old, call_new, renames):
     print('wrote', dst)
 
 
-build('D:/KLTN/stsp2-oracle-zscsd.ipynb', 'D:/KLTN/stsp2-s4-zscsd.ipynb', 9,
+build('D:/KLTN/notebooks/02_stsp/stsp2-oracle-zscsd.ipynb', 'D:/KLTN/notebooks/02_stsp/stsp2-s4-zscsd.ipynb', 9,
       "oracle_logs = run_oracle_analysis(",
       "trainer.model.stsp.rule_strength = select_rule_strength(lambda: 100 * trainer.evaluate_iter(mode='dev')[0], trainer.model.stsp, RULE_GRID)\n"
       "oracle_logs = run_oracle_analysis(",
       [('"model_type": "STSP_v2_S3",', '"model_type": "STSP_v2_S4",')])
-build('D:/KLTN/stsp2-oracle-stance.ipynb', 'D:/KLTN/stsp2-s4-stance.ipynb', 10,
+build('D:/KLTN/notebooks/02_stsp/stsp2-oracle-stance.ipynb', 'D:/KLTN/notebooks/02_stsp/stsp2-s4-stance.ipynb', 10,
       "oracle_logs = run_oracle_analysis(",
       "model.stsp.rule_strength = select_rule_strength(lambda: 100 * evaluate_model(model, dev_loader, label_names)[0], model.stsp, RULE_GRID)\n"
       "oracle_logs = run_oracle_analysis(",

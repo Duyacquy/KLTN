@@ -2,6 +2,7 @@
 // Chạy: node tools/nbgen/make_m2.js   (từ thư mục gốc repo)
 const fs = require('fs');
 const path = require('path');
+const { NB } = require('./paths');   // vị trí notebook trong notebooks/<nhóm>/
 const ROOT = path.resolve(__dirname, '..', '..');
 const H = f => fs.readFileSync(path.join(__dirname, f), 'utf8').replace(/\r\n/g, '\n');
 const toSrc = t => { const L = t.split('\n'); return L.map((l, i) => i < L.length - 1 ? l + '\n' : l); };
@@ -31,6 +32,6 @@ for (const [ds, key, fn] of [['ZS-CSD', 'zscsd', 'm2-pair-zscsd.ipynb'], ['Stanc
     metadata: { kernelspec: { display_name: 'Python 3', language: 'python', name: 'python3' }, language_info: { name: 'python' } },
     nbformat: 4, nbformat_minor: 5,
   };
-  fs.writeFileSync(path.join(ROOT, fn), JSON.stringify(nb, null, 1) + '\n');
+  fs.writeFileSync(NB(fn), JSON.stringify(nb, null, 1) + '\n');
   console.log('wrote', fn);
 }

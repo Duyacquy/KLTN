@@ -4,11 +4,12 @@
 // Chạy: node tools/nbgen/make_stsp2_crf_s2.js   (từ thư mục gốc repo)
 const fs = require('fs');
 const path = require('path');
+const { NB } = require('./paths');   // vị trí notebook trong notebooks/<nhóm>/
 const ROOT = path.resolve(__dirname, '..', '..');
 
 const toSrc = t => { const L = t.split('\n'); return L.map((l, i) => i < L.length - 1 ? l + '\n' : l); };
-const load = f => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'));
-const save = (f, nb) => { fs.writeFileSync(path.join(ROOT, f), JSON.stringify(nb, null, 1) + '\n'); console.log('wrote', f); };
+const load = f => JSON.parse(fs.readFileSync(NB(f), 'utf8'));
+const save = (f, nb) => { fs.writeFileSync(NB(f), JSON.stringify(nb, null, 1) + '\n'); console.log('wrote', f); };
 const newId = () => Math.random().toString(16).slice(2, 10);
 
 function replaceOnce(nb, a, b) {

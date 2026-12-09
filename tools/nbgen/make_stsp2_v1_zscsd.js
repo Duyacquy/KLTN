@@ -7,6 +7,7 @@
 // Chạy: node tools/nbgen/make_stsp2_v1_zscsd.js   (từ thư mục gốc repo)
 const fs = require('fs');
 const path = require('path');
+const { NB } = require('./paths');   // vị trí notebook trong notebooks/<nhóm>/
 const ROOT = path.resolve(__dirname, '..', '..');
 
 const toSrc = t => { const L = t.split('\n'); return L.map((l, i) => i < L.length - 1 ? l + '\n' : l); };
@@ -22,7 +23,7 @@ function replaceOnce(nb, a, b) {
   if (hits !== 1) throw new Error(`"${a.slice(0, 70)}" khớp ${hits} lần (cần đúng 1)`);
 }
 
-const nb = JSON.parse(fs.readFileSync(path.join(ROOT, 'stsp2-s3-zscsd.ipynb'), 'utf8'));
+const nb = JSON.parse(fs.readFileSync(NB('stsp2-s3-zscsd.ipynb'), 'utf8'));
 
 replaceOnce(nb, '"model_type": "STSP_v2_S3",', '"model_type": "STSP_v2_S3_v1base",');
 
@@ -65,6 +66,6 @@ c0.source = toSrc(
   '(dòng `Macro-F1 chỉ dùng ℓ_n` cho biết nền v1 + STSP có giữ được ~45 không). Mốc: LRKF v1 ≈ 45.4 (TB 2 lần).\n\n---\n\n' +
   src(c0));
 
-const out = path.join(ROOT, 'stsp2-v1-zscsd.ipynb');
+const out = NB('stsp2-v1-zscsd.ipynb');
 fs.writeFileSync(out, JSON.stringify(nb, null, 1) + '\n');
 console.log('wrote', out);

@@ -9,13 +9,14 @@
 // Sinh: lrkf-le-zscsd.ipynb, lrkf-le-stance.ipynb.   Chạy: node tools/nbgen/make_lre.js (từ gốc repo)
 const fs = require('fs');
 const path = require('path');
+const { NB } = require('./paths');   // vị trí notebook trong notebooks/<nhóm>/
 const ROOT = path.resolve(__dirname, '..', '..');
 const H = f => fs.readFileSync(path.join(__dirname, f), 'utf8').replace(/\r\n/g, '\n');
 
 const toSrc = t => { const L = t.split('\n'); return L.map((l, i) => i < L.length - 1 ? l + '\n' : l); };
 const src = c => Array.isArray(c.source) ? c.source.join('') : c.source;
-const load = f => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'));
-const save = (f, nb) => { fs.writeFileSync(path.join(ROOT, f), JSON.stringify(nb, null, 1) + '\n'); console.log('wrote', f); };
+const load = f => JSON.parse(fs.readFileSync(NB(f), 'utf8'));
+const save = (f, nb) => { fs.writeFileSync(NB(f), JSON.stringify(nb, null, 1) + '\n'); console.log('wrote', f); };
 const newId = () => Math.random().toString(16).slice(2, 10);
 const codeCell = t => ({ cell_type: 'code', execution_count: null, id: newId(), metadata: {}, outputs: [], source: toSrc(t.replace(/\n+$/, '')) });
 

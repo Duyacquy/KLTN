@@ -131,12 +131,12 @@ rep(nb, 8, "results_df.to_csv('stanceosaurus_p2_relational_fusion_results.csv', 
     "results_df.to_csv('stanceosaurus_rkf_paperlayers+shl_results.csv', index=False)")
 rep(nb, 8, "        {'Model': 'SITPCL-FoT + Sparsemax (cứng)', 'Macro_F1': 36.98, 'F1_Supporting': 37.59, 'F1_Refuting': 32.91, 'F1_Other': 40.45},\n",
     "        {'Model': 'SITPCL-FoT + Sparsemax (cứng)', 'Macro_F1': 36.98, 'F1_Supporting': 37.59, 'F1_Refuting': 32.91, 'F1_Other': 40.45},\n" + REF_ROWS)
-json.dump(nb, open('D:/KLTN/rkf-stance-G-paper-shl.ipynb', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+json.dump(nb, open('D:/KLTN/notebooks/01_lrkf/rkf-stance-G-paper-shl.ipynb', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 print('wrote rkf-stance-G-paper-shl.ipynb')
 
 
 # ================================================================ ZS-CSD
-ZS = 'D:/KLTN/relational-knowledge-fusion-with-zscsd.ipynb'
+ZS = 'D:/KLTN/notebooks/01_lrkf/relational-knowledge-fusion-with-zscsd.ipynb'
 zbase = json.load(open(ZS, encoding='utf-8'))
 for c in zbase['cells']:
     if c['cell_type'] == 'code':
@@ -206,7 +206,7 @@ put(zc, 0, '# RKF + Paper Layers (thí nghiệm C — ZS-CSD)\n\n'
            'Port đúng thí nghiệm C (tốt nhất trên Stanceosaurus: 63.06 so với 60.89) sang ZS-CSD. Chỉ đổi 3 lớp theo công thức paper: '
            'CRL có σ ngoài cùng (3), LRL là RGCN 2 lớp (4), multi-hop theo (6)–(7). Mọi thứ khác giữ nguyên notebook gốc '
            '`relational-knowledge-fusion-with-zscsd.ipynb`.\n\n' + ZS_NOTE + '\n\n---\n\n' + get(zc, 0))
-json.dump(zc, open('D:/KLTN/rkf-zscsd-C-paperlayers.ipynb', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+json.dump(zc, open('D:/KLTN/notebooks/01_lrkf/rkf-zscsd-C-paperlayers.ipynb', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 print('wrote rkf-zscsd-C-paperlayers.ipynb')
 
 zg = copy.deepcopy(zbase)
@@ -215,5 +215,5 @@ rep(zg, 2, '"model_type": "Relational_Knowledge_Fusion",', '"model_type": "RKF_P
 put(zg, 0, '# RKF + Paper Layers + SHL (thí nghiệm G — ZS-CSD)\n\n'
            'G = C + Selective History Layer. So với `rkf-zscsd-C-paperlayers.ipynb` (chuẩn) và bản gốc.\n\n' + SHL_MD + '\n\n'
            + ZS_NOTE + '\n\n---\n\n' + get(zg, 0))
-json.dump(zg, open('D:/KLTN/rkf-zscsd-G-paper-shl.ipynb', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+json.dump(zg, open('D:/KLTN/notebooks/01_lrkf/rkf-zscsd-G-paper-shl.ipynb', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 print('wrote rkf-zscsd-G-paper-shl.ipynb')

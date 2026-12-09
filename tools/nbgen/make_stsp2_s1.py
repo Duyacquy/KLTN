@@ -44,9 +44,9 @@ def patch(src, dst, renames):
     print('wrote', dst)
 
 
-patch('D:/KLTN/stsp2-zscsd.ipynb', 'D:/KLTN/stsp2-s1-zscsd.ipynb',
+patch('D:/KLTN/notebooks/02_stsp/stsp2-zscsd.ipynb', 'D:/KLTN/notebooks/02_stsp/stsp2-s1-zscsd.ipynb',
       [('"model_type": "STSP_v2",', '"model_type": "STSP_v2_S1",')])
-patch('D:/KLTN/stsp2-stance.ipynb', 'D:/KLTN/stsp2-s1-stance.ipynb',
+patch('D:/KLTN/notebooks/02_stsp/stsp2-stance.ipynb', 'D:/KLTN/notebooks/02_stsp/stsp2-s1-stance.ipynb',
       [("best_stsp2_stanceosaurus.pt", "best_stsp2_s1_stanceosaurus.pt"),
        ("model_name = 'STSP v2 (RKF-C + Selective-Typed Stance Propagation)'", "model_name = 'STSP v2 S1 (prior quan hệ người nói)'"),
        ("stanceosaurus_stsp2_results.csv", "stanceosaurus_stsp2_s1_results.csv")])

@@ -1,6 +1,7 @@
 =============================================================================
 HƯỚNG MỚI CHO KHÓA LUẬN — TỔNG HỢP THẢO LUẬN 2026-12-08 VÀ MODULE M2
 Viết 2026-12-09. Đọc file này trước khi tiếp tục hướng mới. Lịch sử cũ (LRKF, STSP, COD, TPN, SCD): HANDOFF_STSP.txt.
+LƯU Ý 2026-12-09: repo đã sắp lại thư mục (docs/, papers/, data/, notebooks/<nhóm>/, tools/, results/). Notebook không còn ở gốc repo; xem README.md ở gốc để biết file nào ở đâu.
 =============================================================================
 
 0. QUYẾT ĐỊNH ĐÃ CHỐT

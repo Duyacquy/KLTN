@@ -3,6 +3,7 @@ BÀN GIAO TIẾN ĐỘ — KLTN: Zero-shot Conversational Stance Detection
 Cập nhật: 2026-12-07. Dùng để tiếp tục trên máy/session khác.
 ĐỌC NGAY: mục 8l (TÓM TẮT + VIỆC TIẾP THEO), rồi 8i-8k (SCD, kết quả, cải tiến giai đoạn 1).
 Mục 8a-8h: lịch sử STSP/COD/TPN (đã thất bại hoặc được thay bằng SCD). Mục 6-7 là trạng thái cũ.
+LƯU Ý 2026-12-09: repo đã sắp lại thư mục (docs/, papers/, data/, notebooks/<nhóm>/, tools/, results/). Notebook không còn ở gốc repo; xem README.md ở gốc để biết file nào ở đâu.
 =============================================================================
 
 0. CÁCH DÙNG FILE NÀY

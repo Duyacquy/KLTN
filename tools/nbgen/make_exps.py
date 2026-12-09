@@ -1,7 +1,7 @@
 """Tạo 2 notebook thí nghiệm từ notebook v1 Stanceosaurus, mỗi notebook đổi đúng MỘT thành phần."""
 import json, copy
 
-SRC = 'D:/KLTN/relational-knowledge-fusion-with-stanceosaurus.ipynb'
+SRC = 'D:/KLTN/notebooks/01_lrkf/relational-knowledge-fusion-with-stanceosaurus.ipynb'
 base = json.load(open(SRC, encoding='utf-8'))
 
 
@@ -236,6 +236,6 @@ rep(B, 5, "                Hr = self.lrl(H, rel_adjs)\n            else:\n      
 rep(B, 7, "edges=batch['edges'], relations=batch['relations'],",
     "edges=batch['edges'], relations=batch['relations'], speaker_edges=batch['speaker_edges'],", n=2)
 
-for nb, path in ((A, 'D:/KLTN/rkf-stance-A-edgetyping.ipynb'), (B, 'D:/KLTN/rkf-stance-B-sil.ipynb')):
+for nb, path in ((A, 'D:/KLTN/notebooks/01_lrkf/rkf-stance-A-edgetyping.ipynb'), (B, 'D:/KLTN/notebooks/01_lrkf/rkf-stance-B-sil.ipynb')):
     json.dump(nb, open(path, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     print('wrote', path)

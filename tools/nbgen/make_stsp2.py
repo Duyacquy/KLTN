@@ -215,7 +215,7 @@ rep(nb, 8, "        {'Model': 'SITPCL-FoT + Sparsemax (cứng)', 'Macro_F1': 36.
     "        {'Model': 'SITPCL-FoT + Sparsemax (cứng)', 'Macro_F1': 36.98, 'F1_Supporting': 37.59, 'F1_Refuting': 32.91, 'F1_Other': 40.45},\n" + REF_ROWS)
 put(nb, 0, STSP_MD + '**Dataset: Stanceosaurus.** Chuẩn so sánh: RKF-C (paper layers), Macro-F1 63.06. '
            'Mọi thứ khác giữ nguyên notebook gốc (seed 42, siêu tham số, biểu diễn, loss).\n\n---\n\n' + get(nb, 0))
-json.dump(nb, open('D:/KLTN/stsp2-stance.ipynb', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+json.dump(nb, open('D:/KLTN/notebooks/02_stsp/stsp2-stance.ipynb', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 print('wrote stsp2-stance.ipynb')
 
 # ================================================================ ZS-CSD
@@ -273,5 +273,5 @@ rep(zn, 6, "                self.print_paper_comparison_table(trues, preds, type
 put(zn, 0, STSP_MD + '**Dataset: ZS-CSD** (100% lượt trung gian có nhãn). Chuẩn so sánh: `rkf-zscsd-C-paperlayers.ipynb` '
            '(và bản gốc RKF: Macro-F1 45.15, Acc 46.87). Mọi thứ khác giữ nguyên notebook gốc. '
            'Kết quả cuối = bảng in ở lần "TÌM THẤY BEST MODEL MỚI" cuối cùng.\n\n---\n\n' + get(zn, 0))
-json.dump(zn, open('D:/KLTN/stsp2-zscsd.ipynb', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+json.dump(zn, open('D:/KLTN/notebooks/02_stsp/stsp2-zscsd.ipynb', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 print('wrote stsp2-zscsd.ipynb')

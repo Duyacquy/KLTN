@@ -83,8 +83,8 @@ def build(src, dst, renames):
     print('wrote', dst)
 
 
-build('D:/KLTN/stsp2-s1-zscsd.ipynb', 'D:/KLTN/stsp2-s3-zscsd.ipynb', [('"model_type": "STSP_v2_S1",', '"model_type": "STSP_v2_S3",')])
-build('D:/KLTN/stsp2-s1-stance.ipynb', 'D:/KLTN/stsp2-s3-stance.ipynb',
+build('D:/KLTN/notebooks/02_stsp/stsp2-s1-zscsd.ipynb', 'D:/KLTN/notebooks/02_stsp/stsp2-s3-zscsd.ipynb', [('"model_type": "STSP_v2_S1",', '"model_type": "STSP_v2_S3",')])
+build('D:/KLTN/notebooks/02_stsp/stsp2-s1-stance.ipynb', 'D:/KLTN/notebooks/02_stsp/stsp2-s3-stance.ipynb',
       [("best_stsp2_s1_stanceosaurus.pt", "best_stsp2_s3_stanceosaurus.pt"),
        ("model_name = 'STSP v2 S1 (prior quan hệ người nói)'", "model_name = 'STSP v2 S3 (lan truyền chỉ Favor/Against)'"),
        ("stanceosaurus_stsp2_s1_results.csv", "stanceosaurus_stsp2_s3_results.csv")])

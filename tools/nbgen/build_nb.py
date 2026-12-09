@@ -1,6 +1,6 @@
 import json, sys
 
-OUT = sys.argv[1] if len(sys.argv) > 1 else 'D:/KLTN/spark-pipeline.ipynb'
+OUT = sys.argv[1] if len(sys.argv) > 1 else 'D:/KLTN/notebooks/01_lrkf/spark-pipeline.ipynb'
 cells = []
 
 

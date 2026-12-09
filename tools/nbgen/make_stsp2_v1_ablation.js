@@ -5,12 +5,13 @@
 // Chạy: node tools/nbgen/make_stsp2_v1_ablation.js   (từ thư mục gốc repo; cần stsp2-v1-zscsd.ipynb)
 const fs = require('fs');
 const path = require('path');
+const { NB } = require('./paths');   // vị trí notebook trong notebooks/<nhóm>/
 const ROOT = path.resolve(__dirname, '..', '..');
 
 const toSrc = t => { const L = t.split('\n'); return L.map((l, i) => i < L.length - 1 ? l + '\n' : l); };
 const src = c => Array.isArray(c.source) ? c.source.join('') : c.source;
-const load = () => JSON.parse(fs.readFileSync(path.join(ROOT, 'stsp2-v1-zscsd.ipynb'), 'utf8'));
-const save = (f, nb) => { fs.writeFileSync(path.join(ROOT, f), JSON.stringify(nb, null, 1) + '\n'); console.log('wrote', f); };
+const load = () => JSON.parse(fs.readFileSync(NB('stsp2-v1-zscsd.ipynb'), 'utf8'));
+const save = (f, nb) => { fs.writeFileSync(NB(f), JSON.stringify(nb, null, 1) + '\n'); console.log('wrote', f); };
 
 function replaceOnce(nb, a, b) {
   let hits = 0;
