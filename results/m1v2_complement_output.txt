@@ -1,0 +1,79 @@
+======================================================================================================================
+zscsd: M1 = ctx-all (ensemble 3 seed) | ngưỡng dev LRKF 0.49, M1 0.48 | test n=2584
+  acc presence: LRKF 70.78 | M1 68.81 | cả hai đúng 61.15 | chỉ LRKF đúng 9.64 | chỉ M1 đúng 7.66 | cả hai sai 21.56
+  TRẦN chọn đúng bên mỗi bài (oracle): presence acc 78.44 ; ghép 3 lớp 51.10 (LRKF ghép ngưỡng dev 44.45)
+  (1) THEO NHÓM (test):
+    nhãn thật: có lập trường           n= 1652 LT 100.0% | acc LRKF  85.4 M1  78.0 (M1−L  -7.4) | AUC LRKF   nan M1   nan | chỉ L đúng  181 chỉ M1 đúng   59
+    nhãn thật: trung lập               n=  932 LT   0.0% | acc LRKF  44.8 M1  52.5 (M1−L  +7.6) | AUC LRKF   nan M1   nan | chỉ L đúng   68 chỉ M1 đúng  139
+    sâu 0                              n=   45 LT  97.8% | acc LRKF  97.8 M1  97.8 (M1−L  +0.0) | AUC LRKF  77.3 M1  50.0 | chỉ L đúng    0 chỉ M1 đúng    0
+    sâu 1                              n=  445 LT  85.4% | acc LRKF  84.0 M1  82.7 (M1−L  -1.3) | AUC LRKF  63.5 M1  60.5 | chỉ L đúng   19 chỉ M1 đúng   13
+    sâu 2                              n=  877 LT  67.3% | acc LRKF  68.5 M1  66.6 (M1−L  -1.9) | AUC LRKF  67.5 M1  67.2 | chỉ L đúng   79 chỉ M1 đúng   62
+    sâu ≥3                             n= 1217 LT  52.4% | acc LRKF  66.6 M1  64.3 (M1−L  -2.3) | AUC LRKF  72.1 M1  69.4 | chỉ L đúng  151 chỉ M1 đúng  123
+    tự nhắc chủ đề                     n=  699 LT  79.5% | acc LRKF  80.4 M1  76.5 (M1−L  -3.9) | AUC LRKF  70.5 M1  68.7 | chỉ L đúng   50 chỉ M1 đúng   23
+    nhắc ở 1 lượt trước                n=  559 LT  64.6% | acc LRKF  69.6 M1  68.7 (M1−L  -0.9) | AUC LRKF  72.9 M1  71.6 | chỉ L đúng   48 chỉ M1 đúng   43
+    nhắc ở 2 lượt trước                n=  432 LT  56.2% | acc LRKF  64.1 M1  62.0 (M1−L  -2.1) | AUC LRKF  66.0 M1  64.7 | chỉ L đúng   49 chỉ M1 đúng   40
+    nhắc ở ≥3 lượt trước               n=  360 LT  40.0% | acc LRKF  64.4 M1  62.8 (M1−L  -1.7) | AUC LRKF  71.2 M1  66.5 | chỉ L đúng   45 chỉ M1 đúng   39
+    cả chuỗi không nhắc                n=  534 LT  65.2% | acc LRKF  69.1 M1  68.4 (M1−L  -0.7) | AUC LRKF  71.7 M1  72.8 | chỉ L đúng   57 chỉ M1 đúng   53
+    bài ngắn (≤20)                     n=  918 LT  55.8% | acc LRKF  68.2 M1  67.1 (M1−L  -1.1) | AUC LRKF  73.6 M1  72.4 | chỉ L đúng  104 chỉ M1 đúng   94
+    bài vừa                            n=  809 LT  60.7% | acc LRKF  67.7 M1  65.5 (M1−L  -2.2) | AUC LRKF  71.3 M1  70.5 | chỉ L đúng   80 chỉ M1 đúng   62
+    bài dài (>40)                      n=  857 LT  75.7% | acc LRKF  76.4 M1  73.7 (M1−L  -2.7) | AUC LRKF  69.8 M1  67.2 | chỉ L đúng   65 chỉ M1 đúng   42
+    cha có LT (nhãn thật)              n= 2029 LT  70.8% | acc LRKF  71.8 M1  68.9 (M1−L  -2.9) | AUC LRKF  71.0 M1  68.8 | chỉ L đúng  197 chỉ M1 đúng  138
+    cha trung lập (nhãn thật)          n=  510 LT  33.5% | acc LRKF  64.5 M1  66.1 (M1−L  +1.6) | AUC LRKF  74.4 M1  73.6 | chỉ L đúng   52 chỉ M1 đúng   60
+    target cụm danh từ                 n=  967 LT  64.7% | acc LRKF  71.7 M1  69.8 (M1−L  -1.9) | AUC LRKF  73.6 M1  73.4 | chỉ L đúng  104 chỉ M1 đúng   86
+    target mệnh đề                     n= 1617 LT  63.5% | acc LRKF  70.3 M1  68.2 (M1−L  -2.0) | AUC LRKF  73.8 M1  71.9 | chỉ L đúng  145 chỉ M1 đúng  112
+  (2) KHI HAI BÊN BẤT ĐỒNG (447 bài): bên tự tin hơn (|điểm − ngưỡng|) đúng 54.4% | luôn theo LRKF đúng 55.7% | luôn theo M1 đúng 44.3%
+  (3) KẾT HỢP KHỚP TRÊN DEV (C chọn bằng CV 5 phần theo target trên dev), test:
+    phương pháp                AUC   presence-mF1  ghép 3 lớp   || Δ so LRKF (bootstrap theo target): ΔAUC | Δghép
+    LRKF                       73.73   65.72        44.45
+    M1 ctx-all                 72.38   65.50
+    blend (C=0.01)             74.09   65.49        44.57   || +0.38 [-0.68,+1.48] | +0.12 [-0.96,+1.26]
+      -> so LRKF argmax (45.61): Δghép -1.08 [-2.70,+0.54]
+    L+G (C=1.0)                75.34   67.52        46.16   || +1.64 [+0.17,+3.12] | +1.78 [-0.21,+3.84]
+      -> so LRKF argmax (45.61): Δghép +0.58 [-0.63,+1.79]
+    blend+G (C=1.0)            75.49   67.85        46.34   || +1.79 [+0.39,+3.26] | +1.96 [-0.03,+3.95]
+      -> so LRKF argmax (45.61): Δghép +0.76 [-0.59,+2.09]
+    gate (C=0.1)               74.94   67.63        45.80   || +1.24 [-0.29,+2.76] | +1.42 [-0.68,+3.38]
+      -> so LRKF argmax (45.61): Δghép +0.22 [-1.09,+1.49]
+  (4) TRỘN (blend) so với LRKF, ghép 3 lớp: 117 bài N->có LT (thật có LT 49.6%, chiều LRKF đúng trên số thật có LT 58.6%) | 113 bài có LT->N (thật N 48.7%)
+      chiều LRKF đúng trên MỌI bài thật có LT: 52.5%
+======================================================================================================================
+stance: M1 = chain (ensemble 3 seed) | ngưỡng dev LRKF 0.53, M1 0.51 | test n=2905
+  acc presence: LRKF 75.15 | M1 74.25 | cả hai đúng 65.13 | chỉ LRKF đúng 10.02 | chỉ M1 đúng 9.12 | cả hai sai 15.73
+  TRẦN chọn đúng bên mỗi bài (oracle): presence acc 84.27 ; ghép 3 lớp 69.43 (LRKF ghép ngưỡng dev 62.25)
+  (1) THEO NHÓM (test):
+    nhãn thật: có lập trường           n= 1571 LT 100.0% | acc LRKF  81.3 M1  80.1 (M1−L  -1.1) | AUC LRKF   nan M1   nan | chỉ L đúng  136 chỉ M1 đúng  118
+    nhãn thật: trung lập               n= 1334 LT   0.0% | acc LRKF  67.9 M1  67.3 (M1−L  -0.6) | AUC LRKF   nan M1   nan | chỉ L đúng  155 chỉ M1 đúng  147
+    sâu 0                              n=   99 LT  45.5% | acc LRKF  72.7 M1  69.7 (M1−L  -3.0) | AUC LRKF  81.4 M1  80.4 | chỉ L đúng   10 chỉ M1 đúng    7
+    sâu 1                              n=  801 LT  59.7% | acc LRKF  75.4 M1  73.7 (M1−L  -1.7) | AUC LRKF  81.7 M1  78.7 | chỉ L đúng   76 chỉ M1 đúng   62
+    sâu 2                              n=  666 LT  64.3% | acc LRKF  76.9 M1  75.2 (M1−L  -1.7) | AUC LRKF  82.5 M1  80.3 | chỉ L đúng   71 chỉ M1 đúng   60
+    sâu ≥3                             n= 1339 LT  46.3% | acc LRKF  74.3 M1  74.5 (M1−L  +0.1) | AUC LRKF  82.3 M1  82.7 | chỉ L đúng  134 chỉ M1 đúng  136
+    tự nhắc chủ đề                     n= 1439 LT  71.7% | acc LRKF  76.0 M1  75.1 (M1−L  -0.9) | AUC LRKF  77.4 M1  74.4 | chỉ L đúng  122 chỉ M1 đúng  109
+    nhắc ở 1 lượt trước                n=  610 LT  55.9% | acc LRKF  73.6 M1  67.0 (M1−L  -6.6) | AUC LRKF  80.2 M1  74.5 | chỉ L đúng   97 chỉ M1 đúng   57
+    nhắc ở 2 lượt trước                n=  219 LT  37.9% | acc LRKF  65.8 M1  71.2 (M1−L  +5.5) | AUC LRKF  69.7 M1  75.1 | chỉ L đúng   20 chỉ M1 đúng   32
+    nhắc ở ≥3 lượt trước               n=  207 LT  23.2% | acc LRKF  72.9 M1  77.8 (M1−L  +4.8) | AUC LRKF  70.5 M1  73.2 | chỉ L đúng   15 chỉ M1 đúng   25
+    cả chuỗi không nhắc                n=  430 LT  15.6% | acc LRKF  80.5 M1  81.6 (M1−L  +1.2) | AUC LRKF  83.0 M1  80.2 | chỉ L đúng   37 chỉ M1 đúng   42
+    bài ngắn (≤16)                     n= 1003 LT  49.1% | acc LRKF  73.9 M1  73.9 (M1−L  +0.0) | AUC LRKF  82.2 M1  81.2 | chỉ L đúng  111 chỉ M1 đúng  111
+    bài vừa                            n=  924 LT  58.4% | acc LRKF  76.6 M1  76.1 (M1−L  -0.5) | AUC LRKF  82.8 M1  83.3 | chỉ L đúng   90 chỉ M1 đúng   85
+    bài dài (>34)                      n=  978 LT  55.1% | acc LRKF  75.1 M1  72.9 (M1−L  -2.1) | AUC LRKF  82.8 M1  79.3 | chỉ L đúng   90 chỉ M1 đúng   69
+    cha có LT (nhãn thật)              n=  640 LT  75.6% | acc LRKF  75.3 M1  71.9 (M1−L  -3.4) | AUC LRKF  75.8 M1  70.2 | chỉ L đúng   79 chỉ M1 đúng   57
+    cha trung lập (nhãn thật)          n=  512 LT  36.1% | acc LRKF  77.3 M1  79.5 (M1−L  +2.1) | AUC LRKF  87.3 M1  88.1 | chỉ L đúng   45 chỉ M1 đúng   56
+    nhãn gốc: Discussing               n= 1443 LT  76.7% | acc LRKF  71.6 M1  70.3 (M1−L  -1.3) | AUC LRKF  71.2 M1  68.3 | chỉ L đúng  156 chỉ M1 đúng  137
+    nhãn gốc: Irrelevant               n=  967 LT   0.0% | acc LRKF  73.5 M1  73.8 (M1−L  +0.3) | AUC LRKF   nan M1   nan | chỉ L đúng  103 chỉ M1 đúng  106
+    nhãn gốc: Querying                 n=   31 LT   0.0% | acc LRKF  41.9 M1  48.4 (M1−L  +6.5) | AUC LRKF   nan M1   nan | chỉ L đúng    5 chỉ M1 đúng    7
+    nhãn gốc: Refuting                 n=  192 LT 100.0% | acc LRKF  93.8 M1  91.7 (M1−L  -2.1) | AUC LRKF   nan M1   nan | chỉ L đúng   10 chỉ M1 đúng    6
+    nhãn gốc: Supporting               n=  272 LT 100.0% | acc LRKF  90.4 M1  87.5 (M1−L  -2.9) | AUC LRKF   nan M1   nan | chỉ L đúng   17 chỉ M1 đúng    9
+  (2) KHI HAI BÊN BẤT ĐỒNG (556 bài): bên tự tin hơn (|điểm − ngưỡng|) đúng 58.5% | luôn theo LRKF đúng 52.3% | luôn theo M1 đúng 47.7%
+  (3) KẾT HỢP KHỚP TRÊN DEV (C chọn bằng CV 5 phần theo target trên dev), test:
+    phương pháp                AUC   presence-mF1  ghép 3 lớp   || Δ so LRKF (bootstrap theo target): ΔAUC | Δghép
+    LRKF                       82.67   74.73        62.25
+    M1 chain                   81.34   73.85
+    blend (C=1.0)              84.01   76.43        63.72   || +1.35 [+0.75,+1.96] | +1.47 [+0.62,+2.39]
+      -> so LRKF argmax (62.15): Δghép +1.58 [+0.59,+2.70]
+    L+G (C=0.01)               82.85   74.40        61.89   || +0.17 [-0.11,+0.44] | -0.36 [-0.95,+0.20]
+      -> so LRKF argmax (62.15): Δghép -0.26 [-1.19,+0.53]
+    blend+G (C=0.01)           83.81   75.86        60.73   || +1.14 [+0.46,+1.81] | -1.52 [-2.63,-0.46]
+      -> so LRKF argmax (62.15): Δghép -1.42 [-2.75,-0.06]
+    gate (C=0.01)              83.46   74.86        62.07   || +0.79 [+0.09,+1.49] | -0.19 [-1.09,+0.81]
+      -> so LRKF argmax (62.15): Δghép -0.08 [-1.15,+1.10]
+  (4) TRỘN (blend) so với LRKF, ghép 3 lớp: 116 bài N->có LT (thật có LT 54.3%, chiều LRKF đúng trên số thật có LT 82.5%) | 124 bài có LT->N (thật N 62.9%)
+      chiều LRKF đúng trên MỌI bài thật có LT: 74.0%

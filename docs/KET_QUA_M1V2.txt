@@ -1,0 +1,98 @@
+=============================================================================
+KẾT QUẢ M1 v2 BƯỚC 1 — TRÍ NHỚ ĐỌC CẢ CHUỖI (Kaggle 2026-12-09, 3 seed) + ĐỐI CHIẾU TIÊU CHÍ CHỐT TRƯỚC
+Thiết kế + tiêu chí: docs/M1V2_BUOC1.txt. Dump: results/m1v2_dump/m1v2_dump_{zscsd,stance}.json
+Phân tích (đúng lệnh đã chốt): results/m1v2_local_output.txt (node tools/m1_local.js --dump=results/m1v2_dump/m1v2_dump_)
+                              results/m1v2_pretest_output.txt (node tools/m1_pretest.js ... --variant=chain)
+H2 (chain − ctx-all) không có sẵn trong script -> tính thêm bằng Python, cùng cách (ensemble 3 seed, bootstrap theo target 2000).
+Lưu ý máy local: data/ZS-CSD là gitlink trống -> đã chép ZS-CSD/*.json vào data/ZS-CSD/ để script chạy (không commit).
+=============================================================================
+
+1. BẢNG NOTEBOOK (ngưỡng 0.5, TB ± std 3 seed)
+  ZS-CSD        Dev mF1       Dev AUC       Test mF1      Test F1-Neu   Test AUC      best epoch (/4)
+    tgt+par     63.85±0.53    68.69±0.67    62.99±0.47    51.31±0.79    68.59±0.50    [1,3,1]
+    ctx-all     64.92±0.92    71.03±0.51    64.44±1.17    54.26±1.99    71.06±1.16    [2,4,1]   <- dev chọn
+    chain       63.80±0.45    70.43±0.61    65.06±0.55    55.07±0.93    70.71±0.96    [1,2,3]
+  Stance        Dev mF1       Dev AUC       Test mF1      Test F1-Neu   Test AUC      best epoch (/8)
+    tgt+par     72.47±0.73    79.68±1.12    72.56±0.81    69.86±1.42    79.50±1.17    [5,6,4]
+    ctx-all     72.23±1.52    79.12±0.89    72.50±1.14    69.59±1.74    79.77±0.88    [3,8,6]
+    chain       73.46±0.66    79.86±0.42    72.79±0.75    69.17±1.43    80.37±0.72    [5,5,6]   <- dev chọn
+  (Stance 8 epoch: best epoch giờ ở giữa -> vấn đề "chưa train đủ" của M1 cũ đã hết.)
+
+2. ENSEMBLE 3 SEED, NGƯỠNG DEV (m1_local), AUC test | ghép vào LRKF (Macro-F1 3 lớp dev / test)
+                         ZS                          Stance
+    LRKF (ngưỡng dev)    73.73 | 42.75 / 44.45        82.67 | 58.63 / 62.25   (LRKF argmax: 45.61 / 62.15)
+    M1 cũ (chọn)         69.46 | 42.70 / 43.12        81.70 | 56.61 / 60.70
+    tgt+par              69.46 | 42.80 / 42.61        80.67 | 57.30 / 59.64
+    ctx-all              72.38 | 43.98 / 44.53        80.94 | 56.79 / 58.98
+    chain                71.60 | 43.25 / 43.91        81.34 | 57.52 / 61.72
+
+3. ĐỐI CHIẾU TIÊU CHÍ CHỐT TRƯỚC (M1V2_BUOC1 mục 4), bootstrap theo target
+  H1  chain − tgt+par, ΔAUC ZS        +2.13 [+0.85, +3.43]   -> ĐẠT
+  H1b chain − tgt+par, ΔAUC Stance    +0.65 [−0.29, +1.48]   -> ĐẠT (cận dưới > −1)
+  H2  chain − ctx-all, ΔAUC ZS        −0.78 [−2.26, +0.76]   -> TRƯỢT (Stance: +0.40 [−1.03, +1.73])
+      ctx-all − tgt+par: ZS +3.09 [+1.44, +4.60] ; Stance +0.27 [−0.94, +1.54]
+      => lợi ích đến từ THÔNG TIN (thấy thêm các lượt cũ), KHÔNG từ cấu trúc trí nhớ GRU.
+  H3  (LRKF + chain) > (LRKF + quỹ đạo thô) trên ZS: 73.51 < 75.02 -> TRƯỢT.
+      Quỹ đạo thô vẫn thêm +1.58 [+0.25, +2.89] trên nền LRKF + chain -> chain KHÔNG hấp thụ được thông tin quỹ đạo.
+      Phần tăng chain − tgt+par theo khoảng cách tới lượt nhắc chủ đề (ZS): tự nhắc +1.5, 1 lượt +1.3, 2 lượt +2.1,
+      ≥3 +0.8, không lượt nào +2.5 -> rải đều, KHÔNG dồn vào nhóm "đã trôi".
+  QUYẾT ĐỊNH THEO LUẬT ĐÃ CHỐT: H2 trượt ("ctx-all ≈ chain") -> chọn cái ĐƠN GIẢN hơn: 'ctx-all' làm nền cho bước 2.
+    (ctx-all cũng đạt điều kiện kiểu H1 trên ZS và kiểu H1b trên Stance.)
+
+4. SO VỚI LRKF (C1/C2 của M1_THIET_KE) — biến thể chọn theo dev từng dataset
+  ZS ctx-all − LRKF:  ΔAUC −1.33 [−3.39, +0.58] | ΔPresence-mF1 −0.19 | Δghép +0.05 [−1.48, +1.77]
+                      (M1 cũ: ΔAUC −4.42 có ý nghĩa -> khoảng cách thu hẹp, hết "thua có ý nghĩa")
+  St chain − LRKF:    ΔAUC −1.24 [−2.98, +0.38] | ΔPresence-mF1 −0.89 | Δghép −0.52 [−1.81, +0.75]
+  -> C1 TRƯỢT cả 2 (không hơn LRKF); C2 TRƯỢT cả 2 (ghép test 44.53 < 45.61 ; 61.72 < 62.15).
+  TRỘN với LRKF (α chọn trên dev theo AUC):
+    ZS α=0.6 : ΔAUC +0.31 [−0.88, +1.44] | ΔPresence-mF1 +0.42 | Δghép +0.58 [−0.52, +1.71] ; ghép dev 44.07 / test 45.07
+    St α=0.25: ΔAUC +1.39 [+0.74, +2.05] | ΔPresence-mF1 +1.73 [+0.78, +2.83] | Δghép −0.10 [−1.07, +1.00] ; ghép 58.27 / 62.12
+    -> Stance: trộn tách Neutral TỐT HƠN có ý nghĩa (AUC và presence mF1) nhưng Macro-F1 3 lớp cuối KHÔNG tăng.
+  Tương quan hạng M1–LRKF 0.82 (ZS) / 0.79 (St); cả hai sai 21.6% (ZS) / 15.7% (St) -> vẫn sai cùng chỗ.
+
+5. NHẬN XÉT
+  - M1 v2 tốt hơn M1 cũ trên ZS (AUC 69.46 -> 72.38) nhờ thấy thêm lượt cũ; Stance ngang M1 cũ (81.70 vs 80.94-81.34).
+  - Mô hình văn bản tốt nhất cho "có lập trường" sau 2 vòng chỉ TIỆM CẬN LRKF, không vượt; lỗi chung với LRKF vẫn lớn.
+  - Tách Neutral tốt hơn (Stance trộn) không chuyển thành Macro-F1 3 lớp -> cần kiểm: các bài được "cứu" thành có lập trường
+    có bị LRKF gán sai chiều không (giả thuyết, chưa đo).
+
+6. PHÂN TÍCH BỔ TRỢ M1 × LRKF (2026-12-09, local) — "M1 sửa được gì, làm hỏng gì, ghép có lợi không"
+  Script: python -X utf8 tools/m1v2_complement.py > results/m1v2_complement_output.txt (đọc results/scd_dump + results/m1v2_dump;
+  cần data/ZS-CSD/*.json). M1 = ensemble 3 seed của biến thể dev chọn (ZS ctx-all, Stance chain); LRKF = 1 seed (dump cũ,
+  patience 5/4). "Ghép 3 lớp" = có lập trường theo điểm vượt ngưỡng dev, chiều lấy theo LRKF (pF vs pA).
+  (1) Chỉ một bên đúng (presence, test):  ZS chỉ LRKF 9.64% / chỉ M1 7.66% ; Stance 10.02% / 9.12%.
+      Trần nếu luôn chọn đúng bên (oracle): ghép 3 lớp ZS 51.10 (LRKF ngưỡng dev 44.45), Stance 69.43 (62.25).
+  (2) Theo nhóm (accuracy presence, M1 − LRKF):
+      Stance: chủ đề nhắc lần cuối cách 2 lượt +5.5 (AUC 75.1 vs 69.7), cách ≥3 lượt +4.8, cha trung lập +2.1,
+              Querying +6.5 (n=31) | kém hơn: nhắc ở 1 lượt trước −6.6, cha có lập trường −3.4, bài dài −2.1.
+              -> M1 sửa ĐÚNG hạn chế "chủ đề trôi xa" của LRKF (thứ R2 nhắm tới).
+      ZS:     thật trung lập +7.6 nhưng thật có lập trường −7.4 (chủ yếu là lệch ngưỡng); kém hơn ở hầu hết nhóm cấu trúc,
+              chỉ hơn khi cha trung lập (+1.6). Bất đồng 447 bài: theo M1 đúng 44.3%, bên tự tin hơn 54.4% < luôn LRKF 55.7%.
+  (3) Ghép học trên dev (LogReg, C chọn bằng CV 5 phần theo target trên dev), Δ Macro-F1 3 lớp so với LRKF ARGMAX
+      (45.61 / 62.15), bootstrap theo target:
+                                         ZS                      Stance
+        blend  (LRKF + M1, 2 hệ số)      −1.08 [−2.70, +0.54]    +1.58 [+0.59, +2.70]  <- CÓ Ý NGHĨA; AUC +1.35 [+0.75, +1.96]
+        L+G    (LRKF + nhóm, KHÔNG M1)   +0.58 [−0.63, +1.79]    −0.26 [−1.19, +0.53]  <- đối chứng
+        blend+G                          +0.76 [−0.59, +2.09]    −1.42 [−2.75, −0.06]
+        gate   (trọng số theo nhóm)      +0.22 [−1.09, +1.49]    −0.08 [−1.15, +1.10]
+      Stance: L+G không tăng mà blend tăng -> phần tăng ĐẾN TỪ M1 (lần đầu M1 có lợi có ý nghĩa).
+      ZS: phần tăng của blend+G (+1.96 so với LRKF ngưỡng dev) chủ yếu do đặc trưng nhóm (L+G gần bằng), không do M1;
+          so với argmax thì không ý nghĩa.
+  (4) Vì sao ZS không ăn được phần bổ trợ: blend đổi 117 bài N -> có lập trường, chỉ 49.6% thật có lập trường, và trên số đó
+      chiều LRKF đúng 58.6% (Stance: 116 bài, 54.3% thật có LT, chiều đúng 82.5%). Chiều LRKF trên mọi bài thật có LT:
+      ZS 52.5%, Stance 74.0%. => Ở ZS, sửa đúng "có lập trường" vẫn phải đoán chiều ~tung đồng xu: NÚT THẮT ZS LÀ M4.
+  (5) THẬN TRỌNG (bắt buộc trước khi nói "M1 có ích"):
+      a. Các kiểu ghép được nghĩ ra SAU khi đã xem test ở phân tích trước -> phải xác nhận lại với tiêu chí CHỐT TRƯỚC.
+      b. M1 là ensemble 3 seed, LRKF 1 seed -> phải có đối chứng LRKF ⊕ LRKF (seed khác): M1 phải thắng đối chứng này.
+      c. Cách ghép có ngưỡng làm chính LRKF tụt ở ZS (44.45 < argmax 45.61) -> dùng cách ghép KHÔNG ngưỡng cứng:
+         thay P(Neutral) của LRKF bằng 1 − xác suất "có lập trường" đã trộn, giữ tỉ lệ pF : pA, rồi argmax.
+      d. CHƯA GIẢI THÍCH: m1_local α-blend (mục 4, Stance Δghép −0.10) khác LogReg blend (+1.47 so với LRKF ngưỡng dev).
+         Khác nhau: α trên thang xác suất chọn theo AUC dev vs hệ số + hằng số trên thang logit học trên dev. Phải đối chiếu.
+  KẾT LUẬN: M1 KHÔNG vô dụng — nó là module BÙ cho "có lập trường khi chủ đề đã trôi xa" (rõ ở Stance). Định vị lại M1:
+  không thay LRKF/mô hình nền mà GHÉP với nó bằng MỘT công thức chung cho cả 2 dataset.
+  KẾ HOẠCH KIỂM ĐỊNH (chốt trước khi có dump LRKF 3 seed patience 3):
+    HC1 Stance: LRKF ⊕ M1 > LRKF argmax, TB 3 seed LRKF, CI bootstrap theo target > 0; VÀ LRKF ⊕ M1 > LRKF ⊕ LRKF(seed khác).
+    HC2 ZS:     LRKF ⊕ M1 không thua LRKF argmax (cận dưới CI > −1); không kỳ vọng tăng.
+    Cách ghép cố định: LogReg 2 đặc trưng [logit P_LRKF(có LT), logit P_M1(có LT)] học trên dev, ghép không ngưỡng (mục 5c).
+    Đối chứng LRKF ⊕ LRKF: ghép 2 seed LRKF bằng đúng công thức trên (thay logit M1 bằng logit LRKF seed khác).
+    M1 dùng dump hiện có (3 seed, train số epoch cố định, chọn epoch theo dev — không có early stopping theo patience).

@@ -253,9 +253,10 @@ def _scd_records(raw, P=None, E=None):
 
 import re as _re
 _seed = getattr(config, 'seed', 'na')
-SCD_DUMP = f"scd_dump_{SCD_LANG}_{_re.sub(r'[^A-Za-z0-9]+', '', SCD_BASE)}_seed{_seed}.json"
+_pat = getattr(config, 'early_stop_patience', 'na')   # ghi vào tên file để không đè dump cũ (patience khác)
+SCD_DUMP = f"scd_dump_{SCD_LANG}_{_re.sub(r'[^A-Za-z0-9]+', '', SCD_BASE)}_seed{_seed}_p{_pat}.json"
 with open(SCD_DUMP, 'w', encoding='utf-8') as _f:
-    json.dump(dict(lang=SCD_LANG, base=SCD_BASE, seed=_seed, J=SCD_J, best=scd_fmt(kw),
+    json.dump(dict(lang=SCD_LANG, base=SCD_BASE, seed=_seed, patience=_pat, J=SCD_J, best=scd_fmt(kw),
                    train=_scd_records(scd_raw('train')),
                    dev=_scd_records(SCD_DEV['raw'], SCD_DEV['P'], SCD_DEV['E']),
                    test=_scd_records(SCD_TEST['raw'], SCD_TEST['P'], SCD_TEST['E'])), _f, ensure_ascii=False)

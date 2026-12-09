@@ -5,7 +5,8 @@ Code: tools/nbgen/m1_chain.py -> node tools/nbgen/make_m1v2.js -> notebooks/11_m
 Phân tích sau khi chạy (đặt m1v2_dump_*.json vào results/m1v2_dump/):
   node tools/m1_local.js --dump=results/m1v2_dump/m1v2_dump_ > results/m1v2_local_output.txt
   node tools/m1_pretest.js --dump=results/m1v2_dump/m1v2_dump_ --variant=chain > results/m1v2_pretest_output.txt
-TRẠNG THÁI: CHƯA CHẠY. Phần dữ liệu đã chạy thử thật trên máy (Python, giả lập torch); phần train chưa chạy thử được.
+TRẠNG THÁI: ĐÃ CHẠY KAGGLE 2026-12-09 -> kết quả + đối chiếu tiêu chí: docs/KET_QUA_M1V2.txt (H1, H1b đạt; H2, H3 trượt -> giữ ctx-all). Trước đó: 2026-12-09: đã chạy thử TOÀN BỘ notebook (SMOKE=True: 120 mẫu/split, 1 epoch, 1 seed, CPU, torch thật)
+  trên máy có Python + torch, cả 2 dataset, cả 3 biến thể (tgt+par, ctx-all, chain): chạy thông, assert đạt, dump được ghi.
 =============================================================================
 
 0. SỬA LẠI ĐỀ XUẤT (so với M1V2_DE_XUAT.txt mục 2)

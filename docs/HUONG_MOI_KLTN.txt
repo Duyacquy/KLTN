@@ -2,10 +2,13 @@
 HƯỚNG MỚI CHO KHÓA LUẬN — TỔNG HỢP THẢO LUẬN 2026-12-08 VÀ MODULE M2
 Viết 2026-12-09. Đọc file này trước khi tiếp tục hướng mới. Số liệu M2/M3 đầy đủ: docs/KET_QUA_M2_M3.txt (mục 8 ở cuối file này là tóm tắt). Lịch sử cũ (LRKF, STSP, COD, TPN, SCD): HANDOFF_STSP.txt.
 LƯU Ý 2026-12-09: repo đã sắp lại thư mục (docs/, papers/, data/, notebooks/<nhóm>/, tools/, results/). Notebook không còn ở gốc repo; xem README.md ở gốc để biết file nào ở đâu.
-TRẠNG THÁI HIỆN TẠI (cập nhật 2026-12-09, commit c1f1147): M2 đạt (module tốt), M3 cứng chưa có lợi, M1 cũ TRƯỢT.
-  ĐANG CHỜ người dùng chạy Kaggle: M1 v2 bước 1 (notebooks/11_m1/m1-chain-{zscsd,stance}.ipynb; thiết kế + tiêu chí chốt
-  trước: docs/M1V2_BUOC1.txt). Khi có kết quả: đặt m1v2_dump_*.json vào results/m1v2_dump/, chạy lệnh ở đầu M1V2_BUOC1.txt,
-  đối chiếu H1/H1b/H2/H3, ghi số vào docs/KET_QUA_M1V2.txt (tạo mới). Bước 2 (R1, tương phản mệnh đề) chưa thiết kế chi tiết.
+TRẠNG THÁI HIỆN TẠI (cập nhật cuối ngày 2026-12-09): M2 đạt; M3 cứng chưa có lợi; M1 cũ trượt; M1 v2 bước 1 ĐÃ CHẠY
+  (H1/H1b đạt, H2/H3 trượt, vẫn chưa vượt LRKF khi đứng một mình — docs/KET_QUA_M1V2.txt mục 1-5). Phân tích bổ trợ
+  (KET_QUA_M1V2 mục 6): M1 sửa đúng lỗi "chủ đề trôi xa" của LRKF; GHÉP LRKF ⊕ M1 tăng Stance +1.58 [+0.59, +2.70] so với
+  LRKF argmax (có ý nghĩa, phần tăng đến từ M1), ZS không tăng (nút thắt ZS là chiều = M4). Cần xác nhận lại (mục 10).
+  ĐANG CHỜ người dùng chạy Kaggle: 6 notebook LRKF v1 + SCD, 3 seed {42, 1234, 2025} × 2 dataset, early stopping patience 3
+  (notebooks/04_scd/scd-{zscsd,stance}[-seedN].ipynb). Dùng cho CẢ báo cáo môn (LRKF + SCD TB 3 seed) LẪN kiểm định M1 (mục 10).
+  Khi có kết quả: đặt 6 file scd_dump_*_p3.json vào results/scd_dump/, chạy python -X utf8 tools/scd_seeds.py, rồi làm mục 10.
 =============================================================================
 
 0. QUYẾT ĐỊNH ĐÃ CHỐT
@@ -23,6 +26,9 @@ TRẠNG THÁI HIỆN TẠI (cập nhật 2026-12-09, commit c1f1147): M2 đạt 
   - (2026-12-09) Nhiễu nhãn là chung cho mọi giải pháp -> chấp nhận, vẫn chấm trên nhãn gốc; mục tiêu là thắng ở các
     câu gán nhãn đúng. Không cần đo đồng thuận người gán trước khi thiết kế.
   - (2026-12-09) Tiêu chí giữ/bỏ chốt TRƯỚC khi chạy, không đổi sau khi xem số; so có ý nghĩa bằng bootstrap theo target.
+  - (2026-12-09, cuối ngày) Early stopping PATIENCE = 3 cho MỌI notebook từ nay (LRKF v1 gốc dùng ZS 5 / Stance 4).
+    Không lấy trung bình lẫn các lần chạy khác patience: dump SCD có hậu tố _p{patience}, tools/scd_seeds.py gom theo patience.
+  - (2026-12-09) Seed chuẩn cho mọi kết quả nhiều seed của LRKF: {42, 1234, 2025}, dùng chung cho cả 2 dataset.
   - Giới hạn kỹ thuật: BERTweet-base tối đa 128 token (130 vị trí) -> không tăng max_len cho Stance được.
 
 
@@ -177,7 +183,7 @@ TRẠNG THÁI HIỆN TẠI (cập nhật 2026-12-09, commit c1f1147): M2 đạt 
   ĐỀ XUẤT TIẾP: (a) M3 mềm: thay J hằng của SCD bằng J_uv từ M2 (thử local, chọn γ/κ trên dev);
     (b) làm M4 ngay vì là phần quyết định (trần ZS +11 F1 nếu đúng hướng); (c) chưa cần chạy thêm GPU cho M2.
 
-9. MODULE M1 (2026-12-09) — M1 CŨ ĐÃ CHẠY (TRƯỢT); M1 v2 BƯỚC 1 CHỜ CHẠY
+9. MODULE M1 (2026-12-09) — M1 CŨ ĐÃ CHẠY (TRƯỢT); M1 v2 BƯỚC 1 ĐÃ CHẠY (xem cuối mục + mục 10)
   Thứ tự đổi so với mục 4: làm M1 trước M4 vì trần M1 cao nhất (ZS 45.61 -> 68.00, Stance 62.15 -> 81.54 nếu M1 hoàn hảo).
   Đặc điểm có lập trường / trung lập: docs/M1_PHAN_TICH.txt (mục 9 = kết luận).
   Thiết kế, mốc, tiêu chí giữ/bỏ CHỐT TRƯỚC, cách chạy: docs/M1_THIET_KE.txt.
@@ -188,3 +194,22 @@ TRẠNG THÁI HIỆN TẠI (cập nhật 2026-12-09, commit c1f1147): M2 đạt 
   M1 v2 (2026-12-09): phân tích lại (M1_PHAN_TICH mục 10): LRKF và M1 cũ nhận ra "có tranh cãi/liên quan lĩnh vực", không
   nhận ra "đụng đúng mệnh đề". R1 = cãi nhưng lệch mệnh đề (báo nhầm, chủ yếu Stance); R2 = lập trường kế thừa / trôi chủ đề
   qua chuỗi (chủ yếu ZS). Bước 1 (R2, trí nhớ đọc cả chuỗi) đã code: docs/M1V2_BUOC1.txt, notebooks/11_m1/m1-chain-*.ipynb.
+  2026-12-09 (cuối ngày): ĐÃ CHẠY. Kết quả + tiêu chí: docs/KET_QUA_M1V2.txt. Phân tích bổ trợ M1 × LRKF: mục 6 của file đó.
+
+
+10. VIỆC TIẾP THEO (chốt cuối ngày 2026-12-09)
+  A. Báo cáo môn Dự án công nghệ (LRKF + SCD), song song với khóa luận:
+     - Chạy 6 notebook notebooks/04_scd/: scd-zscsd.ipynb (seed 1234), scd-zscsd-seed42, scd-zscsd-seed2025,
+       scd-stance.ipynb (seed 42), scd-stance-seed1234, scd-stance-seed2025. Chỉ khác bản cũ ở seed + patience 3
+       (sinh bằng node tools/nbgen/make_scd.js). Mỗi notebook 1 phiên Kaggle (GPU, Internet ON để tải mô hình NLI).
+     - Tải scd_dump_{zh,en}_LRKFv1_seed{N}_p3.json -> results/scd_dump/ ; python -X utf8 tools/scd_seeds.py
+       -> bảng từng seed + TB ± độ lệch chuẩn (F1 từng nhãn, Macro-F1, Acc, ZS thêm Noun/Claim) + Δ SCD có CI bootstrap.
+     - Cập nhật docs/TONG_HOP_KLTN_LRKF.txt mục 9 bằng số TB 3 seed (thay 45.61 / 62.15 một seed, patience cũ).
+     - Dump cũ (patience 5/4: scd_dump_zh_LRKFv1_seed1234.json, scd_dump_en_LRKFv1_seed42.json) GIỮ NGUYÊN: các phân tích
+       M1/M2/M3 đã ghi đều dựa trên chúng.
+  B. Kiểm định M1 như module bù (tiêu chí HC1/HC2 đã chốt ở KET_QUA_M1V2 mục 6):
+     - Sửa tools/m1v2_complement.py: đọc 3 dump LRKF p3, ghép không ngưỡng cứng (mục 6.5c), đối chứng LRKF ⊕ LRKF.
+     - Đối chiếu trước: vì sao α-blend của m1_local (Stance −0.10) khác LogReg blend (+1.47) (mục 6.5d).
+     - Lưu ý: data/ZS-CSD trên máy này là gitlink trống; script local cần chép ZS-CSD/*.json vào data/ZS-CSD/ (không commit).
+  C. Sau B: ưu tiên M4 (chiều lập trường của phe) — phân tích bổ trợ cho thấy ZS bị chặn ở chiều, không ở presence.
+     M1 v2 bước 2 (R1, tương phản mệnh đề) để sau, chỉ làm nếu HC1 đạt.
