@@ -528,3 +528,104 @@ PHẦN 12. TÓM TẮT MỘT CÂU
   Kết quả tăng nhất quán (ZS 45.61 -> 46.19, Stance 61.80 -> 63.24, TB 53.71 -> 54.72) nhưng biên
   độ còn nhỏ so với nhiễu. STSP là hướng trước đó, thất bại vì nguồn hướng ~50% và nhiễu huấn
   luyện, nhưng chính phân tích của nó dẫn tới thiết kế SCD.
+
+
+=============================================================================
+PHẦN 13. HƯỚNG MỚI — GIẢI THÍCH CODE MODULE M2 (viết 2026-12-09)
+Code: tools/nbgen/m2_pair.py (dùng chung) ; sinh notebook: node tools/nbgen/make_m2.js
+      -> m2-pair-zscsd.ipynb, m2-pair-stance.ipynb (chỉ khác DATASET = 'zscsd' | 'stance').
+Bối cảnh hướng mới: HUONG_MOI_KLTN.txt.
+=============================================================================
+
+13.0. M2 làm gì
+  Cho cặp (bình luận CHA, bình luận CON trả lời nó) của HAI NGƯỜI KHÁC NHAU, đoán hai người CÙNG PHE
+  hay KHÁC PHE đối với chủ đề. Phân loại 2 lớp: 0 = cùng phe, 1 = khác phe.
+  Giả thuyết: đọc được mà KHÔNG CẦN hiểu chủ đề ("Chuẩn luôn" / "Nói láo") -> chuyển giao zero-shot.
+  Cặp tự trả lời chính mình KHÔNG học ở M2 (M3 xử lý bằng danh tính, ~94% giữ lập trường).
+
+13.1. Cấu hình (CFG)
+  zscsd : hfl/chinese-roberta-wwm-ext, max_len 256, chars 150, bs 16, lr 2e-5, 4 epoch, seed 1234/1235/1236
+  stance: vinai/bertweet-base,         max_len 128, chars 300, bs 16, lr 2e-5, 8 epoch, seed 42/43/44
+  max_len = số token tối đa của CẢ CẶP; chars = cắt mỗi câu còn bấy nhiêu KÝ TỰ trước khi tokenize (để một câu
+  dài không chiếm hết chỗ). 3 seed -> báo cáo trung bình ± độ lệch chuẩn (khử nhiễu ~±2).
+  SMOKE = chạy thử CPU (1 epoch, 1 seed, 64 cặp). find() tìm file dữ liệu ở /kaggle/input, thư mục hiện tại, D:/KLTN.
+
+13.2. Tách cặp và nhãn cặp (load_split) — PHẦN QUAN TRỌNG NHẤT
+  Dữ liệu KHÔNG có nhãn "cùng/khác phe"; mỗi mẫu chỉ có nhãn của CÂU CUỐI. Nhưng một cây được cắt thành nhiều mẫu:
+      Cây A -> B -> C :  mẫu [A] (nhãn A), [A,B] (nhãn B), [A,B,C] (nhãn C)
+  => nhãn câu CHA của mẫu [A,B,C] = nhãn của mẫu có sentences = [A,B].
+  Code: lab = {(target, tuple(sentences)): label}; với mỗi mẫu có >= 2 câu và 2 câu cuối KHÁC người nói:
+      pl = lab[(target, sentences[:-1])]  (nhãn cha), cl = label (nhãn con)
+      y = None  nếu không tìm được nhãn cha (Stance ~36%, do cửa sổ 6 lượt) hoặc cha/con là Neutral
+      y = 0 nếu pl == cl (cùng phe), y = 1 nếu pl != cl (khác phe)
+  Mỗi cặp lưu: idx (vị trí mẫu trong JSON gốc = chỉ số trong scd_dump), id, target, parent, child,
+      gp (câu "ông" mà cha đang trả lời), y.
+  Cặp y = None vẫn giữ ở dev/test: KHÔNG chấm, nhưng vẫn DỰ ĐOÁN và dump (M3 cần mọi cạnh của cây).
+  Không rò rỉ: nhãn test chỉ tạo y để CHẤM; lúc dự đoán mô hình chỉ đọc chữ của cha và con.
+
+13.3. Ba biến thể đầu vào (text_a) — ablation, mỗi cái thêm đúng 1 thông tin
+  Mô hình nhận 2 đoạn: đoạn A (phía cha) + đoạn B (luôn là câu con).
+    pair        : A = câu cha                                -> không biết chủ đề có đọc được quan hệ?
+    pair+target : A = "话题：{chủ đề}。" / "Topic: ... " + cha  -> biết chủ đề có giúp?
+    pair+ctx    : A = câu ông (nửa độ dài) ‖ câu cha            -> biết cha đang trả lời ai có giúp?
+
+13.4. Dataset + bỏ trùng (PairDS), chỉ áp dụng cho TRAIN
+  Chỉ giữ cặp có nhãn; bỏ cặp trùng vì cặp soi gương ZS ("X" / "反对X") cho CÙNG cặp câu với CÙNG nhãn cặp
+  (đảo target thì cả 2 người cùng đổi nhãn -> quan hệ giữ nguyên = M2 bất biến với soi gương).
+  ĐÃ SỬA 2026-12-09: khoá bỏ trùng = (parent, child, gp, y), không phụ thuộc biến thể. Bản cũ dùng text_a (chứa
+  chủ đề ở pair+target) -> pair+target học ~7031 cặp, hai biến thể kia ~3739 -> so sánh lệch.
+  Notebook in "[M2] <biến thể>: N cặp train sau bỏ trùng" -> 3 số phải bằng nhau.
+
+13.5. Tokenize (collate)
+  tok(A, B, truncation='longest_first', max_length, padding=True) -> "[CLS] A [SEP] B [SEP]".
+  longest_first = vượt độ dài thì cắt đoạn dài hơn trước; padding = đệm cho cả batch dài bằng nhau.
+  input_ids (mã token), attention_mask (1 thật / 0 đệm), token_type_ids (BERT tiếng Trung: 0 = A, 1 = B).
+
+13.6. Mô hình (PairModel) = CROSS-ENCODER
+  BERT/BERTweet -> vector token [CLS] (tóm tắt cả cặp) -> Dropout 0.1 -> Linear 768 -> 2 (logit) -> softmax.
+  Cross-encoder: cha và con đi qua BERT CÙNG LÚC trong 1 chuỗi -> mọi từ của con "nhìn" mọi từ của cha
+  (cần để hiểu "Nói láo" đang trả lời câu nào). Ngược lại bi-encoder mã hoá riêng rồi so vector — yếu hơn cho quan hệ.
+  token_type_ids chỉ truyền nếu backbone có (RoBERTa/BERTweet type_vocab_size = 1 thì bỏ).
+  Không GCN/CNN/RGCN/prompt [MASK]: tối giản có chủ đích, đo riêng khả năng ĐỌC QUAN HỆ.
+
+13.7. Huấn luyện — với MỖI biến thể × MỖI seed train 1 mô hình MỚI (9 mô hình / dataset)
+  a) Trọng số lớp w = N / (2 · số mẫu mỗi lớp): ZS 80% khác phe -> lớp "cùng phe" ~2.5, "khác phe" ~0.6;
+     tránh mô hình luôn đoán lớp đông.
+  b) set_seed + DataLoader shuffle theo generator của seed.
+  c) AdamW (lr 2e-5, weight_decay 0.01); lịch lr: warmup tuyến tính 10% bước đầu (0 -> 2e-5) rồi giảm về 0
+     (đầu train lớp head còn ngẫu nhiên, lr lớn ngay sẽ phá tri thức có sẵn của BERT).
+  d) Mỗi bước: autocast (số thực 16-bit, nhanh/ít bộ nhớ) -> cross-entropy có trọng số -> GradScaler (chống
+     gradient tràn về 0 ở 16-bit) -> clip_grad_norm 1.0 (chặn bước nhảy quá lớn) -> optimizer + scheduler.
+  e) Cuối mỗi epoch: dự đoán dev, in log "epoch k: dev mF1 / acc / AUC"; nếu dev mF1 tốt nhất mới -> lưu
+     (dev mF1, epoch, xác suất dev, xác suất test CỦA EPOCH ĐÓ). Chạy đủ số epoch; test KHÔNG ảnh hưởng lựa chọn.
+  f) Hết seed: in "=> best epoch ..., TEST mF1 / acc / AUC", lưu xác suất vào DUMP['biến thể|seed'], giải phóng GPU.
+
+13.8. Dự đoán và chỉ số (chỉ trên cặp CÓ nhãn)
+  predict = softmax(logit)[:, 1] = xác suất KHÁC PHE. Ngưỡng 0.5 -> nhãn cứng.
+  mF1 = Macro-F1 2 lớp (chỉ số chọn epoch/biến thể); acc; AUC = xác suất 1 cặp khác phe ngẫu nhiên được chấm
+  điểm cao hơn 1 cặp cùng phe ngẫu nhiên (50 = đoán bừa, 100 = hoàn hảo). AUC KHÔNG phụ thuộc ngưỡng — quan trọng
+  vì M3 dùng XÁC SUẤT, không dùng nhãn cứng.
+
+13.9. Bảng cuối
+  Dòng luật đa số train (ZS: luôn "khác phe"; AUC = 50) = mốc tối thiểu.
+  Mỗi biến thể: TB ± độ lệch chuẩn 3 seed của dev mF1, test mF1, test acc, test AUC.
+  Biến thể chọn = dev mF1 TB cao nhất (chọn theo DEV).
+  Mốc LRKF v1 (tính local: suy cùng/khác phe từ dự đoán lập trường cha và con): ZS acc 48.8 / mF1 44.2 ;
+  Stance acc 56.0 / mF1 55.9. M2 phải vượt -> chứng minh "đọc quan hệ trực tiếp" tốt hơn "đoán từng câu rồi so".
+
+13.10. File dump cho M3: m2_dump_{zscsd|stance}.json
+  meta  : mỗi cặp dev/test -> idx, id, y (null nếu không có nhãn)
+  prob  : 'biến thể|seed' -> {dev: [...], test: [...]} xác suất khác phe (9 khoá)
+  results, best_variant.
+  M3 (local): xác suất khác phe của MỌI cạnh + "cùng người thì cùng phe" -> chia cây thành 2 phe
+  (phân hoạch đồ thị có dấu, giống Ising trong SCD); đo độ thuần phe và trần "M3 + hướng phe đúng".
+
+13.11. Tóm tắt
+  Tạo cặp cha–con (2 người khác nhau) từ chính các mẫu sẵn có; nhãn cặp = 2 nhãn lập trường giống/khác nhau
+  (bỏ Neutral). BERT đọc cả cặp (cross-encoder) -> [CLS] -> Linear 2 lớp. CE có trọng số lớp, AdamW + warmup,
+  mixed precision, chọn epoch theo dev mF1. 3 biến thể × 3 seed, TB ± std, so với luật đa số và mốc LRKF.
+  Lưu xác suất mọi cặp để M3 chia phe ở local.
+
+  Lưu ý khi đọc kết quả: Stance chỉ 813 cặp train / 400 cặp test có nhãn -> sai số acc ~±2.5, chênh < ~3 điểm
+  giữa biến thể khó coi là thật; cặp trong cùng cây không độc lập -> ý nghĩa thống kê nên tính bằng bootstrap
+  THEO CÂY (ZS test chỉ 45 cây), làm local từ dump.

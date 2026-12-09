@@ -120,6 +120,12 @@ Viết 2026-12-09. Đọc file này trước khi tiếp tục hướng mới. L�
     file m2_dump_{zscsd|stance}.json (xác suất 'khác phe' cho mọi cặp dev/test, mọi biến thể × seed;
     khoá 'idx' = vị trí mẫu trong file JSON gốc = chỉ số trong results/scd_dump -> ghép được với M3 local).
   Đã chạy thử local (CPU, 64 cặp, 1 epoch) cả 2 dataset: chạy thông từ đầu tới cuối.
+  SỬA 2026-12-09 (trước lần chạy Kaggle đầu tiên): khoá bỏ trùng train trong PairDS đổi từ (text_a(p, variant), child, y)
+    sang (parent, child, gp, y) — KHÔNG phụ thuộc biến thể. Lý do: với 'pair+target', text_a chứa chủ đề nên 2 bản soi gương
+    'X' / '反对X' khác khoá, không bị bỏ -> pair+target học ~7031 cặp còn pair/pair+ctx ~3739 -> so sánh biến thể bị lệch
+    (không biết lợi/hại do chủ đề hay do gấp đôi dữ liệu). Giờ cả 3 biến thể học CÙNG tập cặp; notebook in
+    "[M2] <biến thể>: N cặp train sau bỏ trùng" -> 3 số phải bằng nhau. Stance không đổi (813 cặp ở cả 2 khoá).
+    Giải thích chi tiết code M2: GIAI_THICH_GIAI_PHAP.txt, Phần 13.
   Cách chạy Kaggle: GPU T4/P100, Internet ON, gắn dataset như các notebook cũ, Run All
     (ước đoán, chưa đo: ZS ~1 giờ, Stance ~30 phút). Gửi lại bảng cuối + link file m2_dump_*.json.
   Tiêu chí: M2 vượt rõ CẢ HAI mốc (mF1 và AUC) -> làm M3 trên máy local từ dump; chỉ ngang luật -> dừng, xem lại thiết kế.

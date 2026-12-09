@@ -83,12 +83,16 @@ def text_a(p, variant):
 class PairDS(Dataset):
     def __init__(self, pairs, variant, tok, train=False):
         if train:                                   # bỏ trùng (cặp soi gương ở ZS cho cùng một cặp với cùng nhãn)
+            # Khoá KHÔNG phụ thuộc biến thể (không chứa chủ đề) -> cả 3 biến thể học CÙNG một tập cặp, chỉ khác đầu vào.
+            # (Bản cũ dùng text_a(p, variant): với 'pair+target' hai bản soi gương 'X' / '反对X' khác khoá nên không bị bỏ
+            #  -> pair+target học ~2 lần số cặp của pair/pair+ctx, so sánh biến thể bị lệch.)
             seen, uniq = set(), []
             for p in pairs:
-                k = (text_a(p, variant), p['child'], p['y'])
+                k = (p['parent'], p['child'], p['gp'], p['y'])
                 if p['y'] is not None and k not in seen:
                     seen.add(k); uniq.append(p)
             pairs = uniq
+            print(f'[M2] {variant}: {len(pairs)} cặp train sau bỏ trùng')
         self.pairs, self.variant, self.tok = pairs, variant, tok
 
     def __len__(self):
