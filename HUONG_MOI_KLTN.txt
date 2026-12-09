@@ -1,0 +1,133 @@
+=============================================================================
+HƯỚNG MỚI CHO KHÓA LUẬN — TỔNG HỢP THẢO LUẬN 2026-12-08 VÀ MODULE M2
+Viết 2026-12-09. Đọc file này trước khi tiếp tục hướng mới. Lịch sử cũ (LRKF, STSP, COD, TPN, SCD): HANDOFF_STSP.txt.
+=============================================================================
+
+0. QUYẾT ĐỊNH ĐÃ CHỐT
+  - LRKF + SCD: chỉ dùng cho BÁO CÁO TIẾN ĐỘ (đã báo cáo cô chiều 2026-12-08).
+  - KHÓA LUẬN cần một GIẢI PHÁP MỚI của riêng mình, không lấy lại LRKF.
+  - Cách làm: xây lại TỪ ĐẦU, TỪNG MODULE MỘT. Mỗi module phải:
+      (1) giải quyết một khó khăn cụ thể của bài toán;
+      (2) có giả thuyết rõ ràng;
+      (3) có CHỈ SỐ ĐO RIÊNG (không chỉ nhìn Macro-F1 tổng);
+      (4) có tiêu chí giữ/bỏ, chứng minh bằng thực nghiệm (trung bình 3 seed vì nhiễu giữa các lần chạy ~±2 F1).
+  - Ràng buộc giữ nguyên: không LLM, miễn phí (Kaggle), cùng backbone (chinese-roberta-wwm-ext cho ZS-CSD,
+    BERTweet cho Stanceosaurus), báo cáo F1 từng nhãn + Macro-F1 + Accuracy.
+
+
+1. TÊN ĐỀ TÀI (đề xuất)
+  Phát hiện lập trường trong hội thoại trên mạng xã hội theo hướng zero-shot
+  (Zero-shot Conversational Stance Detection on Social Media)
+  Biến thể: "... không sử dụng mô hình ngôn ngữ lớn". Chỉ thêm "dựa trên ..." khi đã chốt phương pháp.
+
+
+2. BÀI TOÁN
+  Đầu vào : một CHỦ ĐỀ (target, vd "Sora", "Nên cấm xe máy nội thành") + một ĐƯỜNG ĐI trong cây hội thoại
+            từ bài gốc tới bình luận cần đoán, kèm AI NÓI câu nào.
+  Đầu ra  : lập trường của BÌNH LUẬN CUỐI với chủ đề: Ủng hộ / Phản đối / Trung lập.
+  Zero-shot: chủ đề lúc kiểm tra CHƯA TỪNG xuất hiện lúc huấn luyện.
+  Dữ liệu : ZS-CSD (Weibo, tiếng Trung) và Stanceosaurus (Twitter, tiếng Anh). Thước đo chính: Macro-F1.
+
+  Bài toán thực chất là 2 câu hỏi con:
+    (a) Có lập trường hay trung lập?          -> mô hình hiện tại làm tương đối được.
+    (b) Nếu có thì ỦNG HỘ hay PHẢN ĐỐI?       -> Stance đúng ~75%, ZS-CSD chỉ ~53% (gần tung đồng xu) = NÚT THẮT.
+
+
+3. KHÓ KHĂN
+  A. Vốn có của bài toán
+    1. Lập trường thường ẨN: mỉa mai, hỏi tu từ, so sánh ngầm ("Thế người nghèo đi làm bằng gì?" = phản đối).
+    2. Phụ thuộc NGỮ CẢNH: "Đúng vậy", "Chuẩn" chỉ có nghĩa khi biết đang trả lời ai và người đó phe nào.
+    3. Hướng phụ thuộc CÁCH PHÁT BIỂU CHỦ ĐỀ: "Xe máy gây tắc đường" ủng hộ "Cấm xe máy" nhưng phản đối "Giữ xe máy".
+    4. Chủ đề mới, thiếu KIẾN THỨC NỀN (là gì, ai thích, ai ghét) — mô hình nhỏ không có, LLM thì có.
+  B. Phát hiện trong dữ liệu
+    5. CẶP SOI GƯƠNG (ZS-CSD): ~51% train là cùng hội thoại, target "X" và "phản đối X", nhãn đảo ngược
+       -> mô hình không học được hướng từ nội dung, học MẸO VỊ TRÍ (bài gốc đoán Phản đối 44/45 cây).
+    6. Dev/test ZS-CSD: mỗi chủ đề đúng 1 cây (45 cây) -> dev nhỏ, lỗi lệch hàng loạt theo cả cây.
+    7. Hai nền tảng khác nhau: Weibo trả lời người khác ~80% là cãi; Twitter gần như ngẫu nhiên.
+    8. Mất cân bằng nhãn (Stance: 1.334 Trung lập, 553 Phản đối).
+  C. Thực nghiệm
+    9. Nhiễu giữa các lần chạy ~±2 Macro-F1 (ZS có lúc ±3-4).
+   10. Không dùng LLM -> mất công cụ mạnh nhất cho khó khăn 1 và 4.
+
+
+4. Ý TƯỞNG GIẢI PHÁP MỚI: TÁCH LẬP TRƯỜNG THÀNH "TƯƠNG ĐỐI" VÀ "TUYỆT ĐỐI"
+  Nhận xét then chốt: "B cùng phe hay khác phe với A?" đọc được mà KHÔNG CẦN HIỂU CHỦ ĐỀ
+  ("Chuẩn luôn", "Nói láo" — chủ đề nào cũng vậy) -> học trên train, CHUYỂN GIAO được sang chủ đề mới.
+
+    Lập trường = [có lập trường?] × [thuộc phe nào trong cây] × [phe đó ủng hộ hay phản đối chủ đề]
+                     (M1)               (M2 + M3)                     (M4)
+
+  Phần cần hiểu chủ đề thu về MỘT quyết định cho mỗi PHE (dựa trên toàn bộ bình luận của phe),
+  thay vì một quyết định cho từng câu lẻ.
+
+  Module   Nhiệm vụ                                   Vì sao cần                                     Đo riêng bằng
+  M1       Có lập trường hay trung lập                 Câu hỏi con (a), độc lập với hướng             Presence-F1
+  M2       Cặp trả lời: cùng phe / khác phe            Không phụ thuộc chủ đề -> zero-shot           mF1/Acc/AUC trên cặp test
+  M3       Chia cây thành 2 phe (M2 + danh tính        Gộp nhiều tín hiệu yếu thành mạnh             Độ thuần của phe
+           người dùng, ~94% giữ lập trường)            (phân hoạch đồ thị có dấu)
+  M4       Phe nào ủng hộ chủ đề                       Phần duy nhất cần hiểu chủ đề                  Tỉ lệ đúng hướng theo cây
+
+  Số đo ủng hộ: chỉ cần chia phe bằng luật thô, nếu M4 đúng thì đã đạt ~75% đúng hướng (hiện tại 53%).
+  Rủi ro: M4 là phần khó cốt lõi (lần COD, "bit hướng cây" chỉ đúng 22-25/45). Khác lần này: M4 được HUẤN LUYỆN
+  để đọc cả phe so với chủ đề. Kể cả M4 không đạt, cách phân rã có đo từng phần vẫn chỉ ra chính xác nút thắt.
+  Thứ tự: M2 trước (nền của cả hướng) -> M3 (thử local từ dump) -> M4 -> M1 -> ghép pipeline.
+
+
+5. NHÃN CẶP CHO M2 LẤY Ở ĐÂU (đã kiểm tra trên dữ liệu)
+  - Dataset KHÔNG có nhãn "ai đồng tình/phản đối ai". Mỗi mẫu chỉ có MỘT nhãn = nhãn của CÂU CUỐI.
+  - Nhưng một cây hội thoại được CẮT THÀNH NHIỀU MẪU, mỗi bình luận là câu cuối của một mẫu riêng:
+        Cây: [A] -> [B] -> [C], [B] -> [D]
+        Mẫu 1: [A] (nhãn A) | Mẫu 2: [A,B] (nhãn B) | Mẫu 3: [A,B,C] (nhãn C) | Mẫu 4: [A,B,D] (nhãn D)
+    -> nhãn của câu cha = nhãn của mẫu có câu cuối là câu cha đó.
+    ZS-CSD: 100% bình luận cha có mẫu riêng (đã kiểm tra trên train). Stanceosaurus: ~64% (hội thoại dựng lại,
+    tối đa 6 lượt, một số bài gốc không được gán nhãn).
+  - Suy ra nhãn cặp: cha và con đều Ủng hộ/Phản đối: cùng nhãn -> CÙNG PHE; khác nhãn -> KHÁC PHE;
+    có Trung lập -> không có nhãn cặp.
+  - Gọi đúng tên: "cùng phe / khác phe ĐỐI VỚI CHỦ ĐỀ", không hẳn là "đồng tình với người kia".
+  - QUY TẮC DÙNG NHÃN (tránh data leak):
+      Train: nhãn cặp dùng để HỌC M2 (hợp lệ).  Dev: dùng để CHỌN epoch/biến thể.  Test: CHỈ để CHẤM M2.
+      Lúc dự đoán: M2 chỉ dùng NỘI DUNG + AI NÓI; không bao giờ dùng nhãn test (kể cả nhãn câu cha).
+      Được dùng đầu vào (nội dung, người nói) của các bình luận khác cùng cây test -> suy luận cấp hội thoại
+      (transductive), phải ghi rõ trong khóa luận.
+  - M2 được HUẤN LUYỆN RIÊNG (dữ liệu cặp riêng, mô hình riêng, đánh giá riêng) để đo đúng giá trị của nó;
+    lúc dự đoán nó là một bước trong pipeline. Gộp chung backbone (đa nhiệm) để sau cùng.
+
+
+6. MODULE M2 — ĐÃ VIẾT, CHỜ CHẠY
+  Code chung: tools/nbgen/m2_pair.py ; sinh notebook: node tools/nbgen/make_m2.js
+    -> m2-pair-zscsd.ipynb, m2-pair-stance.ipynb (cell 2 chỉ đặt DATASET = 'zscsd' | 'stance').
+  Cặp: (bình luận cha, bình luận con trả lời nó), HAI NGƯỜI KHÁC NHAU. Cặp tự trả lời mình (cùng phe ~94%)
+    không học, để M3 xử lý bằng danh tính.
+  Số cặp (trả lời người khác / có nhãn cặp / % khác phe):
+                     train                        dev                      test
+    ZS-CSD   11612 / 7031 / 80.2%          2510 / 1439 / 76.7%       2523 / 1429 / 70.1%
+    Stance    5429 /  814 / 52.3%          1747 /  324 / 45.4%       2231 /  400 / 44.8%
+    ZS: 7031 cặp train chỉ còn 3739 sau bỏ trùng — do CẶP SOI GƯƠNG: đảo target thì quan hệ cặp GIỮ NGUYÊN
+      -> M2 BẤT BIẾN với vấn đề soi gương (lập luận tốt cho module).
+    Stance: chỉ 813 cặp train -> rủi ro học yếu.
+  Mô hình: cross-encoder [cha] [SEP] [con] trên cùng backbone (ZS: hfl/chinese-roberta-wwm-ext, max_len 256, 4 epoch;
+    Stance: vinai/bertweet-base, max_len 128, 8 epoch), vector [CLS] -> 2 lớp; CE có trọng số lớp; AdamW lr 2e-5,
+    warmup 10%; chọn epoch theo Macro-F1 dev.
+  Biến thể (mỗi cái 3 seed: ZS 1234/1235/1236, Stance 42/43/44; chọn biến thể theo TB dev):
+    pair         : cha + con                         -> quan hệ đọc được KHÔNG CẦN chủ đề?
+    pair+target  : thêm chủ đề vào trước câu cha     -> biết chủ đề có giúp không?
+    pair+ctx     : thêm câu mà cha đang trả lời       -> thêm ngữ cảnh có giúp không?
+  Mốc phải vượt (cặp trả lời người khác có nhãn, TEST):
+                       Luật đa số train               Suy từ dự đoán LRKF v1
+    ZS-CSD             acc 70.1 / mF1 41.2            acc 48.8 / mF1 44.2  (thua cả luật)
+    Stance             acc 44.8 / mF1 ~31             acc 56.0 / mF1 55.9
+  Đầu ra notebook: log từng epoch, bảng TB ± độ lệch chuẩn (dev mF1, test mF1/Acc/AUC), biến thể chọn theo dev,
+    file m2_dump_{zscsd|stance}.json (xác suất 'khác phe' cho mọi cặp dev/test, mọi biến thể × seed;
+    khoá 'idx' = vị trí mẫu trong file JSON gốc = chỉ số trong results/scd_dump -> ghép được với M3 local).
+  Đã chạy thử local (CPU, 64 cặp, 1 epoch) cả 2 dataset: chạy thông từ đầu tới cuối.
+  Cách chạy Kaggle: GPU T4/P100, Internet ON, gắn dataset như các notebook cũ, Run All
+    (ước đoán, chưa đo: ZS ~1 giờ, Stance ~30 phút). Gửi lại bảng cuối + link file m2_dump_*.json.
+  Tiêu chí: M2 vượt rõ CẢ HAI mốc (mF1 và AUC) -> làm M3 trên máy local từ dump; chỉ ngang luật -> dừng, xem lại thiết kế.
+
+
+7. VIỆC TIẾP THEO
+  1. Chạy m2-pair-zscsd + m2-pair-stance trên Kaggle, tải m2_dump_*.json về results/.
+  2. Nếu M2 đạt: M3 = chia phe từ xác suất M2 + danh tính người dùng (phân hoạch đồ thị có dấu), đo độ thuần phe
+     và trần "M3 + hướng phe đúng" -> thử local, không tốn GPU.
+  3. M4: huấn luyện bộ định hướng phe (cả phe so với chủ đề). M1: bộ phát hiện có lập trường.
+  4. Ghép pipeline, so với LRKF và các baseline không LLM, 3 seed.

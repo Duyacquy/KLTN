@@ -390,3 +390,16 @@ TÓM TẮT CHIỀU 2026-12-04: S4 (luật, nguồn dự đoán), CRF lúc test (
     chiều chỉ 52.7% và lỗi tương quan (.61 vs .52; 9/45 target đúng <40%) -> không khai thác được.
   KẾT LUẬN: SCD dương nhẹ nhưng dưới mức nhiễu giữa các lần chạy; nút thắt thật = nguồn chiều trên target mới (ZS).
     Từ nay GPU chỉ cần sinh dump (nền + xác suất); mọi biến thể giải mã thử local.
+
+9. HƯỚNG MỚI CHO KHÓA LUẬN (2026-12-08) — LRKF + SCD chỉ dùng cho báo cáo tiến độ; khóa luận cần giải pháp MỚI, xây từng module,
+   mỗi module có mục tiêu + chỉ số riêng + tiêu chí giữ (TB 3 seed).
+  Ý tưởng: tách lập trường = [có lập trường?] (M1) × [phe trong cây] (M2 quan hệ cặp + M3 chia phe) × [phe nào ủng hộ] (M4).
+    M2 'cùng phe / khác phe' giữa cha–con (2 người khác nhau) KHÔNG cần hiểu chủ đề -> chuyển giao zero-shot; bất biến với
+    cặp soi gương (đảo target thì quan hệ cặp giữ nguyên: ZS 7031 cặp train -> 3739 sau bỏ trùng).
+    Nhãn cặp suy từ nhãn từng bình luận (ZS: 100% bình luận cha là câu cuối của 1 mẫu; Stance ~64%). Nhãn test chỉ để chấm.
+  Mốc M2 (cặp trả lời người khác, test): luật đa số ZS 70.1% acc / mF1 41.2, Stance 44.8% (đa số train = khác phe 52.3%);
+    suy từ dự đoán LRKF v1: ZS acc 48.8 / mF1 44.2 ; Stance acc 56.0 / mF1 55.9. Stance chỉ 813 cặp train (rủi ro).
+  M2 ĐÃ TẠO, CHỜ CHẠY: node tools/nbgen/make_m2.js -> m2-pair-zscsd.ipynb, m2-pair-stance.ipynb (code chung tools/nbgen/m2_pair.py;
+    biến thể pair / pair+target / pair+ctx × 3 seed; cross-encoder cùng backbone; CE có trọng số lớp; chọn epoch theo dev mF1;
+    xuất m2_dump_{dataset}.json: xác suất 'khác phe' dev/test, khoá 'idx' = vị trí mẫu trong file JSON = chỉ số trong scd_dump).
+  Tiêu chí: M2 vượt rõ cả 2 mốc (mF1, AUC) -> làm M3 (chia phe: M2 + danh tính người dùng) trên máy local từ dump.
