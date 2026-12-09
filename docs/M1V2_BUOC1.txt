@@ -1,0 +1,84 @@
+=============================================================================
+M1 v2 — BƯỚC 1: TRÍ NHỚ ĐỌC CẢ CHUỖI (nhắm R2) — THIẾT KẾ, CODE, TIÊU CHÍ CHỐT TRƯỚC (2026-12-09)
+Vì sao: docs/M1_PHAN_TICH.txt mục 10 (R1/R2), docs/M1V2_DE_XUAT.txt (phép thử quỹ đạo: ZS +1.95 AUC có ý nghĩa).
+Code: tools/nbgen/m1_chain.py -> node tools/nbgen/make_m1v2.js -> notebooks/11_m1/m1-chain-{zscsd,stance}.ipynb
+Phân tích sau khi chạy (đặt m1v2_dump_*.json vào results/m1v2_dump/):
+  node tools/m1_local.js --dump=results/m1v2_dump/m1v2_dump_ > results/m1v2_local_output.txt
+  node tools/m1_pretest.js --dump=results/m1v2_dump/m1v2_dump_ --variant=chain > results/m1v2_pretest_output.txt
+TRẠNG THÁI: CHƯA CHẠY. Phần dữ liệu đã chạy thử thật trên máy (Python, giả lập torch); phần train chưa chạy thử được.
+=============================================================================
+
+0. SỬA LẠI ĐỀ XUẤT (so với M1V2_DE_XUAT.txt mục 2)
+  Đề xuất cũ tách V1 "GRU, loss chỉ lượt cuối" và V2 "GRU, loss dày mọi lượt". SAI: mô hình nhân quả nên đầu ra ở lượt k
+  của 1 chuỗi dài = đầu ra khi chạy riêng mẫu kết thúc ở lượt k; và mỗi lượt có nhãn VỐN LÀ một mẫu -> "loss dày trên
+  chuỗi lá" = "loss lượt cuối trên mọi mẫu" = đúng cái M1 cũ đã làm. "Giám sát dày" không phải điểm mới.
+  Điểm mới thật sự chỉ là TRÍ NHỚ. Để biết lợi ích đến từ cấu trúc trí nhớ hay chỉ từ "thấy nhiều chữ hơn", so 3 biến thể:
+
+1. BA BIẾN THỂ (mỗi biến thể 3 seed, cùng notebook, cùng điều kiện; mỗi cái khác M1 cũ ĐÚNG 1 điểm)
+  'tgt+par' : M1 cũ. A = "话题：<chủ đề>｜回复：<cha>" (bài gốc: "｜原帖"), B = <bài cuối>. Chạy lại làm MỐC.
+  'ctx-all' : A của 'tgt+par' + "｜更早：<lượt cũ hơn cha, mới -> cũ>" (mỗi lượt ≤50 ký tự, tổng ≤100; Stance ≤100/≤200).
+              Đặt ở CUỐI A, xếp mới -> cũ: nếu quá max_len thì tokenizer cắt từ phải = bỏ lượt CŨ NHẤT trước, phần
+              chủ đề + cha giữ nguyên như 'tgt+par'.  (thêm THÔNG TIN, không thêm cấu trúc)
+  'chain'   : mỗi lượt j của chuỗi mã hoá Y HỆT 'tgt+par' (chủ đề + lượt j−1, lượt j) -> h_j ([CLS], 768 chiều);
+              GRU một chiều (384 chiều) chạy h_0..h_j -> s_j = "trí nhớ" cuộc tranh luận tới lượt j;
+              logit_j = Linear([h_j ; s_j]) (giữ h_j để mô hình luôn quay về được hành vi M1 cũ).  (thêm TRÍ NHỚ)
+              Nhân quả: lượt j chỉ thấy lượt ≤ j, đúng như lúc dự đoán.
+
+2. XỬ LÝ DỮ LIỆU (m1_chain.py mục 1)
+  (a) load_split: mỗi mẫu = {idx (vị trí trong file), target, sents (cả chuỗi), y = 1 nếu Favor/Against, 0 nếu Neutral}.
+  (b) resolve_conflicts (CHỈ train): cùng chủ đề + cùng chuỗi chữ mà nhãn có/không LT khác nhau -> lấy đa số, hoà thì bỏ.
+      Stance có 2 nhóm / 7 mẫu (vd "Mary Tyler Moore Died in 2021": cùng chữ, 3 bản trung lập + 2 bản có LT — có lẽ khâu
+      dựng lại hội thoại gộp các tweet khác nhau thành cùng chữ) -> 5 mẫu lấy đa số, 2 mẫu bị bỏ. ZS: không có.
+      Lý do: 1 lượt của 'chain' chỉ mang được 1 nhãn; áp CÙNG quy tắc cho cả 3 biến thể để chúng học cùng dữ liệu.
+  (c) dedup_samples ('tgt+par', 'ctx-all'): bỏ trùng theo (cả chuỗi câu, y) — khoá không chứa chủ đề; mỗi nhóm soi gương
+      giữ 1 bản chọn NGẪU NHIÊN (rng 0) -> chủ đề dạng phủ định vẫn có mặt. ZS 11903 -> 6358, Stance 6873 -> 6772.
+  (d) build_chains ('chain'): theo từng chủ đề, gom các mẫu thành CHUỖI LÁ (chuỗi không là tiền tố của mẫu khác).
+      Mỗi chuỗi lưu: các lượt; y[j] (nhãn nếu tiền tố tới lượt j là 1 mẫu, -1 nếu không — Stance có lượt trung gian
+      không phải mẫu, vd bài báo gốc); idx[j] (mẫu nào kết thúc ở lượt j, để trả dự đoán đúng chỗ); m[j] (có tính loss).
+      Train: (i) soi gương — 2 chuỗi cùng chữ + cùng dãy nhãn ở 2 chủ đề -> giữ 1 bản ngẫu nhiên;
+             (ii) mỗi lượt có nhãn chỉ tính loss ĐÚNG 1 LẦN dù nằm trong nhiều lá (khoá (tiền tố, y), thứ tự xáo rng 0
+                  để bản được tính không thiên về chủ đề dạng thuận); bỏ chuỗi không còn lượt nào tính loss.
+      KIỂM (assert trong code): số lượt tính loss == số mẫu train của 2 biến thể kia; mọi mẫu dev/test nằm trong 1 chuỗi.
+      Đã chạy thật:            ZS            Stance
+        mẫu train sau bỏ trùng  6358          6772
+        chuỗi lá                2993          4529
+        lượt mã hoá / epoch     12568         18189     (chain tốn ~2-2.7× M1 cũ)
+        lượt tính loss          6358 (= mẫu)  6772 (= mẫu)
+        dài TB / max            4.20 / 15     4.02 / 6
+        bước tối ưu / epoch     418 (bs16: 398)  395 (bs16: 424)
+        chủ đề dạng phủ định trong lượt tính loss (ZS, đếm thô): 2118/6358 = 33%
+  (e) chain_batches: gom chuỗi vào batch theo TỔNG SỐ LƯỢT ≤ tpb (ZS 32, Stance 48) -> số bước/epoch ≈ M1 cũ batch 16.
+      collate_chains: trải mọi lượt của các chuỗi trong batch thành 1 lô cặp (A, B) cho BERT, kèm (chuỗi số mấy, lượt số mấy)
+      để xếp lại thành tensor [số chuỗi, độ dài, 768] cho GRU. Đệm ở CUỐI chuỗi -> không ảnh hưởng lượt trước.
+
+3. HUẤN LUYỆN (m1_chain.py mục 4) — giống M1 cũ trừ chỗ ghi rõ
+  CE có trọng số lớp n/(2·n_c) tính trên mẫu train sau bỏ trùng (ZS: trung lập 1.60, có LT 0.73).
+    'chain': loss = Σ m_j·w_y·CE / Σ m_j·w_y (= CE có trọng số trung bình như M1 cũ, chỉ trên lượt được tính).
+  AdamW wd 0.01, warmup 10% + giảm tuyến tính, AMP, clip 1.0. lr encoder 2e-5; 'chain': GRU + đầu ra lr 1e-4 (tham số mới
+    khởi tạo ngẫu nhiên cần lr lớn hơn — giống gnn_lr của LRKF).
+  Epoch: ZS 4 (như cũ). Stance 5 -> 8 cho CẢ 3 biến thể (M1 cũ chọn epoch cuối 8/9 lần = chưa train đủ); vì 'tgt+par'
+    chạy lại với 8 epoch nên so sánh trong notebook vẫn công bằng.
+  Chọn epoch theo dev Presence mF1 (ngưỡng 0.5); lưu xác suất dev + test của epoch đó (test không dùng để chọn gì).
+  Dự đoán 'chain' cho dev/test: chạy trên chuỗi lá của dev/test, đọc ra xác suất tại đúng lượt của từng mẫu.
+  Dump: m1v2_dump_<ds>.json cùng định dạng M1 cũ (meta, prob['biến thể|seed'] = {dev, test}, results, best_variant).
+
+4. TIÊU CHÍ CHỐT TRƯỚC (ensemble 3 seed, ngưỡng chọn trên dev, bootstrap theo target 2000 lần, CI 95%)
+  H1 (trí nhớ giúp, chủ yếu ZS): 'chain' − 'tgt+par' ΔAUC test trên ZS > 0, CI KHÔNG chứa 0.
+  H1b (không hại Stance):         'chain' − 'tgt+par' ΔAUC test trên Stance có cận dưới > −1.
+  H2 (cấu trúc hay thông tin):    'chain' − 'ctx-all' ΔAUC trên ZS > 0, CI không chứa 0. Nếu 'ctx-all' ≈ 'chain' -> lợi
+                                  ích đến từ thông tin, không từ trí nhớ -> chọn cái ĐƠN GIẢN hơn ('ctx-all').
+  H3 (học nội dung, không chỉ vị trí): trên ZS, (LRKF + chain) trong m1_pretest phải > "LRKF + quỹ đạo thô" (75.02 test),
+                                  và phần tăng của 'chain' so với 'tgt+par' nằm ở các nhóm "1/2/≥3 lượt trước" (đã trôi),
+                                  không chỉ ở "tự nhắc".
+  QUYẾT ĐỊNH: H1 + H1b đạt -> GIỮ 'chain' làm nền cho bước 2 (R1). Chỉ 'ctx-all' đạt H1 -> giữ 'ctx-all'.
+              Không biến thể nào đạt H1 -> bước 1 thất bại; ghi lại; bước 2 làm trên 'tgt+par'.
+  Đối chiếu LRKF (C1/C2 như M1_THIET_KE mục 7) + trộn với LRKF (α trên dev) báo cáo cho biến thể được giữ.
+  Không chọn lại gì trên test; không đổi tiêu chí sau khi xem số.
+
+5. RỦI RO
+  - GRU chỉ học vị trí (như π của STSP chỉ học danh tính người nói) -> H3 kiểm.
+  - ZS M1 cũ đạt tốt nhất ở epoch 1 (quá khớp sớm); GRU thêm tham số -> theo dõi best epoch.
+  - Stance: chỉ 40% lượt trung gian có nhãn, max 6 lượt -> kỳ vọng ít lợi hơn ZS (đúng như phép thử quỹ đạo).
+  - Phần train CHƯA chạy thử được trên máy -> lỗi (nếu có) lộ ở cell 3 trên Kaggle; gửi lại traceback.
+  - Thời gian (ước lượng, chưa đo): ZS ~2.5 giờ, Stance ~2.5 giờ (8 epoch). Có thể tách VARIANTS = ['tgt+par', 'ctx-all']
+    rồi VARIANTS = ['chain'] (seed giống nhau -> gộp được).

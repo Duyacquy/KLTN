@@ -1,0 +1,22 @@
+
+[M1 = tgt+par từ results/m1_dump/m1_dump_zscsd.json]
+
+=== zscsd: khớp trên DEV (2576), chấm TEST (2584) — AUC "có lập trường"
+  LRKF                                 dev 70.66 | TEST 73.73
+  LRKF + M1                            dev 71.67 | TEST 73.21
+  LRKF + quỹ đạo chuỗi                 dev 74.20 | TEST 75.02
+  LRKF + M1 + quỹ đạo chuỗi            dev 75.01 | TEST 75.17
+  chỉ quỹ đạo chuỗi (không văn bản)    dev 71.09 | TEST 69.41
+  Δ (LRKF + quỹ đạo chuỗi) − (LRKF): 1.26 [-0.31, 2.71]  (bootstrap theo target)
+  Δ (LRKF + M1 + quỹ đạo chuỗi) − (LRKF + M1): 1.95 [0.54, 3.37]  (bootstrap theo target)
+
+[M1 = tgt+par+gp từ results/m1_dump/m1_dump_stance.json]
+
+=== stance: khớp trên DEV (2232), chấm TEST (2905) — AUC "có lập trường"
+  LRKF                                 dev 82.08 | TEST 82.67
+  LRKF + M1                            dev 83.01 | TEST 84.07
+  LRKF + quỹ đạo chuỗi                 dev 83.19 | TEST 82.24
+  LRKF + M1 + quỹ đạo chuỗi            dev 83.88 | TEST 83.27
+  chỉ quỹ đạo chuỗi (không văn bản)    dev 71.45 | TEST 74.19
+  Δ (LRKF + quỹ đạo chuỗi) − (LRKF): -0.43 [-1.23, 0.42]  (bootstrap theo target)
+  Δ (LRKF + M1 + quỹ đạo chuỗi) − (LRKF + M1): -0.80 [-1.46, -0.10]  (bootstrap theo target)

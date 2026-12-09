@@ -1,0 +1,145 @@
+=============================================================================
+M1 — THIẾT KẾ MODULE "CÓ LẬP TRƯỜNG hay TRUNG LẬP" (2026-12-09)
+Đọc kèm: docs/M1_PHAN_TICH.txt (đặc điểm dữ liệu dẫn tới thiết kế), docs/HUONG_MOI_KLTN.txt (hướng chung),
+         docs/KET_QUA_M2_M3.txt §8 (trần), results/m1_baselines_output.txt (mốc).
+Code: tools/nbgen/m1_presence.py  -> sinh notebook: node tools/nbgen/make_m1.js
+      -> notebooks/11_m1/m1-presence-zscsd.ipynb, notebooks/11_m1/m1-presence-stance.ipynb
+Phân tích sau khi chạy: đặt m1_dump_*.json vào results/m1_dump/ rồi  node tools/m1_local.js
+TRẠNG THÁI: ĐÃ CHẠY 2026-12-09 -> TRƯỢT C1/C2 ở cả 2 dataset; kết quả + chẩn đoán: docs/KET_QUA_M1.txt. Tiêu chí dưới đây chốt TRƯỚC khi chạy, không sửa.
+=============================================================================
+
+0. TÓM TẮT 1 ĐOẠN
+  M1 là bộ phân loại nhị phân: bài cuối của hội thoại CÓ đứng về một phía với chủ đề (Favor/Against = 1) hay
+  TRUNG LẬP (Neutral = 0). Mô hình: cross-encoder (cùng backbone với LRKF) đọc [chủ đề (+ bài cha, + bài ông)] [SEP] [bài cuối].
+  Ba biến thể, mỗi biến thể thêm đúng 1 nguồn ngữ cảnh, mỗi biến thể 3 seed. M1 được giữ nếu (C1) tách Neutral tốt hơn
+  LRKF có ý nghĩa thống kê và (C2) khi ghép vào LRKF (M1 quyết định Neutral, LRKF quyết định chiều) Macro-F1 3 lớp không giảm.
+
+1. VÌ SAO LÀM M1 (động lực bằng số)
+  Trần (KET_QUA_M2_M3 §8): giữ chiều Favor/Against của LRKF, chỉ thay quyết định Neutral bằng M1 HOÀN HẢO:
+                     LRKF v1    M1 hoàn hảo    (so sánh: chiều hoàn hảo, Neutral của LRKF)
+    ZS-CSD test       45.61  ->    68.00          69.43
+    Stance test       62.15  ->    81.54          75.36
+  -> Ở Stanceosaurus, Neutral là chỗ mất điểm LỚN NHẤT; ở ZS ngang với chiều. M1 là module có trần cao nhất hiện có.
+  LRKF hiện tách Neutral (gộp pF+pA so với pN):  ZS AUC 73.73, Stance AUC 82.67 (test). Còn khoảng trống lớn ở ZS,
+  ở Stance khoảng trống nhỏ hơn -> rủi ro chính (mục 9).
+
+2. ĐẶC ĐIỂM DỮ LIỆU -> QUYẾT ĐỊNH THIẾT KẾ (chi tiết + số: M1_PHAN_TICH §9)
+  Đặc điểm                                                          | Quyết định
+  ------------------------------------------------------------------+------------------------------------------------------
+  S1: lập trường trực tiếp = nói về chủ đề + đánh giá                | cần đọc chủ đề + bài cuối CÙNG LÚC (cross-encoder)
+  S2: (ZS) 63% bài có lập trường KHÔNG nhắc chủ đề; ở độ sâu ≥2,      | biến thể 'tgt+par': đưa bài cha vào cùng chủ đề
+      không nhắc chủ đề + cha có lập trường -> 63-70% là có lập trường |
+  N1: không liên quan (Stance: 81% lớp Other); trùng từ chủ đề 29%    | chủ đề luôn có trong đầu vào
+  N2: liên quan nhưng không chọn phía (hỏi, đưa tin, cân bằng)        | cần ngữ nghĩa, không luật từ khoá
+  N3: cha trung lập -> con trung lập 60-74% (cả 2 dataset)            | bài cha trong đầu vào ('tgt+par')
+  Từ khoá đồng tình/phản bác KHÔNG khác giữa 2 nhóm (ZS)              | không dùng đặc trưng thủ công làm phương pháp chính
+                                                                     | (chỉ làm mốc)
+  N4: (Stance) tính nhất quán theo người dùng 84%                     | KHÔNG đưa vào mô hình; để bước gộp local sau (mục 8),
+                                                                     | đo mức gộp trên train như J của SCD
+  LRKF dùng tín hiệu "cha trung lập" QUÁ TAY ở ZS, sai nhiều ở độ sâu ≥2 | đo M1 riêng theo độ sâu (0 / 1 / ≥2)
+  M2 (cùng/khác phe) độ tự tin KHÔNG báo hiệu có lập trường (AUC 50-56)| M1 là mô hình riêng, không suy từ M2
+
+3. BÀI TOÁN, NHÃN, DỮ LIỆU
+  Mẫu = 1 bài cuối trong file gốc (cùng chỉ số với LRKF/SCD dump -> ghép được). Nhãn y = 1 nếu label ∈ {0 favor, 1 against},
+  y = 0 nếu label = 2 neutral (data/ZS-CSD/label.json; Stance cùng quy ước). Nhãn có cho mọi mẫu, không cần gán thêm.
+  BẤT BIẾN SOI GƯƠNG (chỉ ZS TRAIN): cùng một hội thoại được gán 2 lần với 2 chủ đề trái nghĩa ('X' / '反对X', 'X不好',
+    '讨厌X', hoặc 2 mệnh đề ngược nhau). 5541/6358 hội thoại train có ≥2 bản; 3809 nhóm F<->A đảo, 1690 nhóm cả hai Neutral,
+    42 nhóm lẻ (trùng lặp/nhãn không đảo) -> nhãn có/không lập trường giống nhau 5541/5541 nhóm.
+    Dev/test KHÔNG có cặp gương (mỗi hội thoại xuất hiện 1 lần, trừ 1 nhóm trùng).
+    -> M1 không gặp tín hiệu mâu thuẫn "cùng câu, nhãn ngược" (LRKF 3 lớp thì phải học "反对/不好/讨厌" đảo chiều).
+    Bỏ trùng train bằng khoá (con, cha, ông, y) — khoá KHÔNG chứa chủ đề, không phụ thuộc biến thể.
+    SỬA 2026-12-09 (trước khi chạy): trong mỗi nhóm trùng chọn 1 bản NGẪU NHIÊN (random.Random(0), giống nhau mọi biến thể
+    và seed), KHÔNG giữ bản đầu. Lý do: file train luôn đặt dạng thuận trước -> giữ bản đầu thì chủ đề dạng phủ định chỉ
+    còn 2.0% train, trong khi dev 29% / test 36% là dạng phủ định. Chọn ngẫu nhiên -> ~42% (mô phỏng local).
+                      n gốc   sau bỏ trùng   % có lập trường
+    ZS train          11903       6358          69.1
+    ZS dev / test   2576 / 2584     (không bỏ trùng; chấm trên mọi mẫu)   64.8 / 63.9
+    Stance train       6873       6770          51.0
+    Stance dev / test 2232 / 2905                                         59.5 / 54.1
+  Lưu ý: ZS train nhiều lập trường hơn dev/test (69 vs 64%) -> ngưỡng chọn trên dev (mục 5), trọng số lớp trong loss.
+  Hệ quả bỏ trùng ở ZS: mỗi biến thể chỉ thấy chủ đề của 1 trong 2 bản gương (chủ đề không đổi nhãn nên không mất thông tin).
+
+4. MÔ HÌNH VÀ HUẤN LUYỆN (giống M2 để so sánh công bằng, chỉ đổi đầu vào + nhãn)
+  Backbone: ZS hfl/chinese-roberta-wwm-ext; Stance vinai/bertweet-base (cùng LRKF). [CLS] -> Dropout 0.1 -> Linear(2).
+  Đầu vào: A = chủ đề [+ ông] [+ cha | hoặc dấu "bài gốc"], B = bài cuối; cắt theo ký tự trước khi tokenize:
+    ZS     max_len 256, (chủ đề 40, ông 60, cha 120, con 150) ký tự
+    Stance max_len 128, (chủ đề 160, ông 100, cha 200, con 280) ký tự; truncation longest_first
+  Biến thể (mỗi bước thêm đúng 1 nguồn, khớp 1 giả thuyết):
+    'tgt'          A = 话题：chủ đề                              | đọc riêng bài cuối (S1/N1/N2)
+    'tgt+par'      A = 话题：chủ đề｜回复：cha  (hoặc ｜原帖)      | + bài cha (S2, N3)
+    'tgt+par+gp'   A = 话题：chủ đề｜上文：ông｜回复：cha          | + bài ông: luận điểm của cha có phải điểm lập trường?
+    (Stance: "Topic: … | Context: … | Replying to: … / | Original post")
+  Loss: CrossEntropy có trọng số lớp n/(2·n_c) trên train sau bỏ trùng. AdamW lr 2e-5, wd 0.01, warmup 10% tuyến tính,
+  AMP, clip 1.0, batch 16. Epoch: ZS 4, Stance 5. Seed: ZS 1234/1235/1236, Stance 42/43/44.
+  Chọn epoch: dev Presence mF1 (ngưỡng 0.5) cao nhất; lưu xác suất dev+test của epoch đó.
+  Chọn biến thể: dev Presence mF1 trung bình 3 seed (notebook in ra; m1_local chọn lại trên mọi file nếu chạy tách).
+  Báo cáo chính dùng ENSEMBLE 3 seed (TB xác suất) của biến thể chọn theo dev, kèm TB ± độ lệch các seed.
+
+5. THƯỚC ĐO (riêng của M1 + đóng góp vào bài toán cuối)
+  (a) Presence AUC (không phụ thuộc ngưỡng) — thước đo CHÍNH của M1.
+  (b) Presence Macro-F1, F1-Neutral, Accuracy với ngưỡng chọn trên DEV theo Presence mF1.
+  (c) Theo độ sâu 0 / 1 / ≥2 (nơi LRKF sai nhiều nhất là ≥2 ở ZS).
+  (d) GHÉP vào LRKF: điểm M1 ≥ ngưỡng -> lấy chiều F/A của LRKF v1 (pF vs pA), ngược lại -> Neutral.
+      Chấm Macro-F1 3 lớp + F1 từng lớp + Accuracy. Ngưỡng chọn trên DEV theo chính Macro-F1 3 lớp ghép.
+      (ZS: chiều của LRKF gần ngẫu nhiên -> cột ghép ở ZS nhiễu, đọc kèm (a).)
+  (e) Bootstrap theo TARGET (cụm, 2000 lần), Δ = M1 ensemble − LRKF v1 (ngưỡng dev), CI 95% cho ΔAUC, ΔPresence-mF1,
+      ΔMacro-F1 ghép. Tất cả có sẵn trong tools/m1_local.js.
+
+6. MỐC PHẢI VƯỢT (test; results/m1_baselines_output.txt)
+                                          Presence AUC | Presence mF1 | F1-Neu | Ghép 3 lớp (dev / test)
+    ZS   luôn có lập trường                    50.00   |    39.00     |  0.00  | 25.61 / 27.05
+    ZS   LRKF v1 argmax (= chính LRKF)         67.59   |    66.98     | 59.45  | 42.21 / 45.61
+    ZS   LRKF v1 ngưỡng dev                    73.73   |    65.72     | 52.55  | 42.75 / 44.45
+    ZS   đặc trưng thủ công + LR (14 đặc trưng) 71.68  |    65.45     | 55.71  | 43.52 / 44.47
+    St   luôn có lập trường                    50.00   |    35.10     |  0.00  | 32.27 / 33.99
+    St   LRKF v1 argmax (= chính LRKF)         74.30   |    74.36     | 71.88  | 57.99 / 62.15
+    St   LRKF v1 ngưỡng dev                    82.67   |    74.73     | 71.51  | 58.63 / 62.25
+    St   đặc trưng thủ công + LR               74.77   |    69.11     | 63.43  | 48.46 / 57.28
+  (Dòng "argmax": điểm là quyết định cứng 0/1 (argmax 3 lớp ≠ Neutral) nên AUC thấp; dòng "ngưỡng dev": điểm liên tục
+   1 − P(Neutral) -> AUC 73.73 / 82.67 là AUC thật của LRKF, dùng làm mốc cho C1.)
+
+7. GIẢ THUYẾT VÀ TIÊU CHÍ GIỮ / BỎ (CHỐT TRƯỚC KHI CHẠY)
+  H1 (M1 có giá trị riêng): bộ phân loại chuyên cho có/không lập trường tách Neutral tốt hơn LRKF 3 lớp.
+     C1 — ĐẠT nếu, trên TỪNG dataset: ensemble biến thể chọn theo dev có ΔAUC test > 0 so với LRKF v1 (ngưỡng dev)
+          với CI 95% bootstrap theo target KHÔNG chứa 0, VÀ AUC test > đặc trưng thủ công.
+  H2 (M1 có ích cho bài toán cuối): ghép M1 vào LRKF làm tăng Macro-F1 3 lớp.
+     C2 — ĐẠT nếu, trên TỪNG dataset: Macro-F1 ghép ≥ LRKF v1 trên CẢ dev (42.21 / 57.99) và test (45.61 / 62.15),
+          và CI 95% của ΔMacro-F1 ghép (so với LRKF ngưỡng dev) có cận dưới > −1 điểm (không làm hại).
+          Kết luận "cải thiện" chỉ khi cận dưới > 0.
+  H3 (bài cha giúp, đúng như S2/N3): 'tgt+par' > 'tgt' về dev AUC (TB seed) trên ZS, và phần tăng tập trung ở độ sâu ≥2.
+     Chỉ để HIỂU, không phải điều kiện giữ M1. Nếu sai -> S2 không học được từ 1 bài cha, ghi lại làm phát hiện.
+  H4 (bài ông): 'tgt+par+gp' ≥ 'tgt+par'. Nếu không -> dừng ở 2 lượt ngữ cảnh, không thử dài hơn.
+  Bảng quyết định (từng dataset riêng):
+    C1 đạt, C2 đạt   -> GIỮ M1 làm cổng Neutral trong pipeline; bước tiếp: chiều (M4) là nút thắt.
+    C1 đạt, C2 trượt -> M1 tốt nhưng phần ghép bị chiều kéo xuống; GIỮ M1, ghi rõ; kiểm lại với chiều oracle để tách nguyên nhân.
+    C1 trượt         -> M1 riêng KHÔNG hơn LRKF; không đưa vào pipeline ở dataset đó. Thử (một thay đổi) trộn điểm
+                        M1 và LRKF (mục 8b) trước khi bỏ hẳn.
+  Không chọn lại biến thể / ngưỡng trên test. Không đổi tiêu chí sau khi xem số.
+
+8. BƯỚC LOCAL SAU KHI CÓ DUMP (không train thêm, mỗi bước là 1 thay đổi, đo riêng)
+  (a) Gộp theo người dùng (chủ yếu Stance, N4): điểm bài = (1−λ)·điểm M1 + λ·TB điểm M1 các bài khác cùng người
+      trong cùng hội thoại; λ chọn trên DEV (giống J của SCD). ZS tính nhất quán yếu (64 vs 57%) -> kỳ vọng λ ≈ 0.
+  (b) Trộn M1 với LRKF: điểm = α·M1 + (1−α)·(pF+pA của LRKF), α chọn trên DEV. Hữu ích nếu hai bên sai khác chỗ
+      (LRKF thấy tới 6 lượt, M1 thấy tối đa 2 lượt trước).
+  (c) Tiên nghiệm độ sâu: ngưỡng riêng cho độ sâu 1 và ≥2, chọn trên dev (ZS: tỉ lệ trung lập tăng theo độ sâu).
+  Chỉ làm (a)-(c) SAU khi có kết luận C1/C2 cho M1 gốc.
+
+9. RỦI RO ĐÃ BIẾT
+  R1 Stance: LRKF đã đạt AUC 82.67 và nhìn ngữ cảnh dài hơn (tới 6 lượt) -> C1 có thể trượt ở Stance. Khi đó kết quả
+     vẫn có giá trị: cho thấy Neutral ở Stance chủ yếu là "không liên quan" (N1) mà LRKF đã học được.
+  R2 ZS ít dữ liệu sau bỏ trùng (6358 mẫu) và M2 trước đây chọn epoch cuối 8/9 lần (có thể chưa đủ epoch). Nếu M1 ZS
+     cũng chọn epoch cuối ở hầu hết seed -> chạy lại với 6 epoch là 1 thay đổi riêng (ghi rõ).
+  R3 Nhiễu nhãn Neutral (ranh giới N2 "liên quan nhưng không chọn phía" mờ) -> trần thực tế dưới 100.
+  R4 Ngưỡng nhạy với lệch phân phối train/dev/test (ZS 69/65/64%) -> luôn chọn ngưỡng trên dev, báo cả AUC.
+  R5 Kết quả ghép ở ZS bị chiều gần ngẫu nhiên của LRKF chi phối -> đọc C1 làm bằng chứng chính cho ZS.
+  R6 Chưa chạy thử notebook trên máy (không có Python local). Lỗi cú pháp/đường dẫn sẽ lộ ở cell đầu trên Kaggle.
+
+10. CÁCH CHẠY (Kaggle, tối đa 2 notebook song song -> chạy 2 notebook cùng lúc)
+  - notebooks/11_m1/m1-presence-zscsd.ipynb : GPU, Internet ON, thêm dataset ZS-CSD (train_data.json, dev_data.json, test_data.json).
+  - notebooks/11_m1/m1-presence-stance.ipynb: GPU, Internet ON, thêm dataset Stanceosaurus reconstructed (train/dev/test_conversations.json).
+  - Ước lượng thời gian (CHƯA ĐO): ZS ~1.5-2 giờ (9 lần train × 4 epoch, max_len 256), Stance ~1 giờ.
+    Nếu sợ quá 12 giờ / mất phiên: ở cell 2 thêm  VARIANTS = ['tgt']  (rồi lượt khác VARIANTS = ['tgt+par', 'tgt+par+gp']);
+    mỗi lượt ra 1 file m1_dump_<ds>_<biến thể>.json; m1_local.js tự gộp mọi file và chọn lại biến thể theo dev.
+  - Cần gửi lại: (1) bảng cuối notebook + dòng "Biến thể chọn theo DEV ... best epoch", (2) file m1_dump_*.json
+    -> đặt vào results/m1_dump/ -> chạy  node tools/m1_local.js > results/m1_baselines_output.txt
+    -> kết quả + kết luận C1/C2 ghi vào docs/KET_QUA_M1.txt (sẽ tạo khi có số).

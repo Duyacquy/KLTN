@@ -1,0 +1,61 @@
+=============================================================================
+M1 v2 — ĐỀ XUẤT THIẾT KẾ (2026-12-09). BƯỚC 1 ĐÃ CODE: xem docs/M1V2_BUOC1.txt
+(LƯU Ý: tách V1/V2 "loss lượt cuối / loss dày" ở mục 2 dưới đây là SAI — hai cái tương đương; đã thay bằng
+ tgt+par / ctx-all / chain, lý do ở M1V2_BUOC1.txt mục 0.)
+Dựa trên: docs/M1_PHAN_TICH.txt mục 10 (M1 để làm gì, LRKF/M1 cũ sai ở đâu), docs/KET_QUA_M1.txt.
+Thử trước: node tools/m1_pretest.js -> results/m1_pretest_output.txt
+Nguyên tắc người dùng chốt: nhiễu nhãn là chung cho mọi giải pháp -> chấp nhận; mục tiêu là thắng ở các câu gán nhãn đúng.
+=============================================================================
+
+1. THỬ TRƯỚC: thông tin "quỹ đạo cả chuỗi" có bị LRKF / M1 cũ bỏ sót không?
+  Quỹ đạo = khoảng cách tới lượt gần nhất nhắc chủ đề (0/1/2/≥3/không có), độ sâu, có cha không, điểm LRKF của cha.
+  (12 đặc trưng thô, KHÔNG đọc văn bản bài cuối.) Hồi quy logistic khớp trên DEV, chấm TEST, AUC "có lập trường":
+                                         ZS test   Stance test
+    LRKF                                  73.73      82.67
+    LRKF + M1 cũ                          73.21      84.07
+    LRKF + quỹ đạo                        75.02      82.24
+    LRKF + M1 cũ + quỹ đạo                75.17      83.27
+    chỉ quỹ đạo (không văn bản)           69.41      74.19     <- ZS: ngang M1 cũ (69.46)!
+    Δ(LRKF+M1+quỹ đạo) − (LRKF+M1)  ZS +1.95 [0.54, 3.37] (có ý nghĩa) | Stance −0.80 [−1.46, −0.10]
+  => ZS: mô hình hiện tại bỏ sót thông tin nằm ở CẢ CHUỖI (trôi chủ đề, kế thừa) — đúng R2.
+     Stance: không thiếu quỹ đạo; lỗi Stance là R1 (lĩnh vực vs mệnh đề: Discussing/Irrelevant/Querying).
+  Cấu trúc dữ liệu (train): ZS 6358 chuỗi khác nhau, 2993 chuỗi lá, dài TB 4.2 (max 15), 100% lượt có nhãn;
+    Stance 6772 chuỗi, 4528 lá, dài TB 4.0 (max 6), chỉ 40.2% lượt trên các lá có nhãn.
+
+2. ĐỀ XUẤT: 2 BƯỚC, MỖI BƯỚC 1 THAY ĐỔI, CHẠY TRÊN CẢ 2 DATASET (một phương pháp chung)
+  BƯỚC 1 — THEO DÕI TRẠNG THÁI CHUỖI (nhắm R2 + trôi chủ đề)
+    - Mã hoá từng lượt i bằng cross-encoder: [chủ đề | trả lời: lượt i−1] [SEP] [lượt i] -> h_i
+      (giống hệt M1 cũ 'tgt+par' -> phần khác nhau chỉ là tầng chuỗi + cách giám sát).
+    - GRU MỘT CHIỀU (nhân quả: lượt i chỉ thấy các lượt ≤ i, đúng như lúc dự đoán) chạy qua h_0..h_i -> s_i
+      -> Linear -> P(lượt i có lập trường).
+    - GIÁM SÁT DÀY: loss trên MỌI lượt có nhãn trong chuỗi (ZS 100%, Stance 40%), không chỉ lượt cuối.
+      Huấn luyện trên chuỗi lá; mỗi lượt chỉ tính loss 1 lần dù nằm trong nhiều lá; bỏ trùng soi gương như M1 cũ.
+    - Dự đoán bài cuối = đầu ra tại lượt cuối.
+    - Khác STSP (đã thất bại): KHÔNG lan truyền nhãn dự đoán, KHÔNG có kiểu quan hệ rời rạc phải học ngầm.
+      Trạng thái là vector, được giám sát TRỰC TIẾP ở mọi lượt; quan hệ cha–con nằm trong mã hoá cặp
+      (bài học M2: quan hệ học tốt khi có giám sát trực tiếp).
+    - Khác LRKF: LRKF nhìn 2 lượt trước, quan hệ theo luật từ nối (2-9% cạnh), giám sát lượt cuối, 3 lớp.
+    - Công trình trước (PHẢI trích, không nói "chưa ai làm"): Branch-LSTM (Kochkina et al., 2017, RumourEval) gán
+      nhãn từng tweet dọc nhánh hội thoại bằng LSTM. Điểm của ta: áp dụng cho bài toán CON "có lập trường" với giám
+      sát dày từ nhãn tiền tố + mã hoá cặp cha–con, và đo đúng chỗ (trôi, kế thừa).
+    - Biến thể (3 seed mỗi biến thể, mỗi bước thêm 1 thứ):
+        V0 = M1 cũ tgt+par (đã có số, không chạy lại)
+        V1 = + GRU qua cả chuỗi, loss CHỈ lượt cuối      -> tác dụng của "nhìn cả chuỗi"
+        V2 = + GRU, loss DÀY mọi lượt có nhãn            -> tác dụng của "giám sát dày"
+    - Mốc riêng phải vượt: "LRKF + quỹ đạo thô" (ZS 75.02). Nếu mô hình chuỗi không hơn 12 đặc trưng thô thì nó
+      chỉ học VỊ TRÍ (giống π của STSP chỉ học danh tính người nói) -> kiểm bằng AUC theo khoảng cách tới lượt nhắc chủ đề.
+  BƯỚC 2 — TƯƠNG PHẢN MỆNH ĐỀ (nhắm R1, chủ yếu Stance) — chỉ làm sau bước 1, thiết kế chi tiết sau
+    Ý tưởng: loss phụ xếp hạng s(chủ đề thật, bài) > s(chủ đề khác cùng lĩnh vực, bài) cho bài có lập trường,
+    buộc mô hình dựa vào ĐÚNG mệnh đề thay vì lĩnh vực. Cần loại chủ đề soi gương (cùng mệnh đề). Rủi ro: cặp âm nhiễu.
+  R3 (hỏi / đưa tin): Stance Querying chỉ 31 bài test -> không làm riêng.
+
+3. TÍCH HỢP + TIÊU CHÍ (giữ như M1 cũ)
+  Báo cáo M1 v2 riêng (AUC, presence mF1, theo độ sâu và theo khoảng cách tới lượt nhắc chủ đề) + TRỘN với LRKF (α trên dev)
+  + ghép vào LRKF (Macro-F1 3 lớp). C1/C2 như M1_THIET_KE mục 7; bootstrap theo target.
+
+4. RỦI RO
+  - GRU chỉ học vị trí/độ sâu -> kiểm như trên.
+  - Stance chỉ 40% lượt có nhãn -> giám sát dày yếu hơn ZS; kỳ vọng bước 1 giúp ZS nhiều hơn Stance.
+  - ZS M1 cũ đạt tốt nhất ở epoch 1 (học nhanh rồi quá khớp); GRU thêm tham số -> theo dõi best epoch.
+  - Kỳ vọng thực tế: phép thử thô chỉ cho +2 AUC trên ZS; mô hình học có thể hơn nhưng không chắc.
+  - Chi phí: ZS ~12.6k lượt/epoch (≈2× M1 cũ), Stance ~18.2k.

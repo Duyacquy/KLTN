@@ -1,0 +1,4 @@
+zscsd  dev : 45 target | độ thuần M2+M3 76.69 vs luật 78.14 | Δ -1.46 CI95 [-5.37, 2.48] | P(Δ≤0) 0.782 | target M2+M3 hơn / kém luật: 22 / 20
+zscsd  test: 45 target | độ thuần M2+M3 74.48 vs luật 75.30 | Δ -0.83 CI95 [-4.12, 2.94] | P(Δ≤0) 0.686 | target M2+M3 hơn / kém luật: 21 / 23
+stance dev : 34 target | độ thuần M2+M3 81.53 vs luật 76.82 | Δ 4.72 CI95 [1.25, 7.84] | P(Δ≤0) 0.000 | target M2+M3 hơn / kém luật: 23 / 8
+stance test: 44 target | độ thuần M2+M3 82.14 vs luật 80.67 | Δ 1.47 CI95 [-0.68, 4.02] | P(Δ≤0) 0.087 | target M2+M3 hơn / kém luật: 25 / 13

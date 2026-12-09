@@ -1,0 +1,77 @@
+
+========================================================================================================
+DATASET zscsd — biến thể M2 chọn theo dev: pair+ctx ; seed 1234/1235/1236
+========================================================================================================
+
+(1) M2 — DEV: 1439 cặp có nhãn, khác phe 76.7%, 45 target
+  Phương pháp                       | mF1            | Acc            | AUC
+  Suy từ dự đoán LRKF v1            | 39.62          | 44.13          | 37.77
+  M2 pair (TB 3 seed)               | 69.15 ± 0.32   | 77.55 ± 1.00   | 76.04 ± 0.17
+  M2 pair (ensemble 3 seed)         | 69.38          | 77.90          | 76.77
+  M2 pair+target (TB 3 seed)        | 69.71 ± 0.59   | 78.67 ± 0.50   | 75.93 ± 0.12
+  M2 pair+target (ensemble 3 seed)  | 70.52          | 79.43          | 76.69
+  M2 pair+ctx (TB 3 seed)           | 70.48 ± 0.52   | 77.85 ± 1.01   | 78.56 ± 0.29
+  M2 pair+ctx (ensemble 3 seed)     | 71.21          | 78.60          | 79.46
+
+(1) M2 — TEST: 1429 cặp có nhãn, khác phe 70.1%, 45 target
+  Phương pháp                       | mF1            | Acc            | AUC
+  Suy từ dự đoán LRKF v1            | 44.16          | 48.78          | 42.02
+  M2 pair (TB 3 seed)               | 69.58 ± 0.84   | 75.04 ± 0.51   | 79.43 ± 0.71
+  M2 pair (ensemble 3 seed)         | 71.46          | 76.56          | 80.11
+  M2 pair+target (TB 3 seed)        | 69.79 ± 0.39   | 75.11 ± 0.36   | 78.67 ± 0.92
+  M2 pair+target (ensemble 3 seed)  | 71.46          | 76.56          | 79.54
+  M2 pair+ctx (TB 3 seed)           | 70.87 ± 0.45   | 75.44 ± 0.11   | 80.52 ± 0.91
+  M2 pair+ctx (ensemble 3 seed)     | 71.30          | 75.79          | 81.08
+  Bootstrap theo target (1000 lần), M2 pair+ctx ensemble − LRKF: ΔmF1 26.83 CI95 [21.60, 31.97] ; ΔAUC 38.72 CI95 [32.64, 44.32]
+
+(2)+(3) M3 — DEV: 2576 nút, 1670 nút F/A, 45 target. LRKF v1: Macro-F1 42.21 (F 37.96 A 33.27 N 55.39), đúng chiều F/A 49.0%
+  Cạnh                                | phủ F/A | #tp ≥2 | thuần(oracle) | MF1 oracle-hướng | MF1 hướng LRKF  | MF1 LRKF+NLI  | tp đúng hướng (LRKF+NLI)
+  cấu trúc (mọi trả lời = khác phe)   | 100.0%  | 45     | 77.60         | 54.53            | 42.35           | 41.59         | 25/44
+  M2 pair+ctx                         | 100.0%  | 45     | 76.63 ± 0.71  | 53.79 ± 0.38     | 41.57 ± 0.66    | 41.43 ± 0.10  | 23/44 26/45 26/45
+  cạnh NHÃN THẬT (trần phân hoạch)    | 95.8%   | 54     | 97.81         | 63.97            | 36.36           | 41.16         | 29/54
+
+(2)+(3) M3 — TEST: 2584 nút, 1652 nút F/A, 45 target. LRKF v1: Macro-F1 45.61 (F 44.13 A 33.26 N 59.45), đúng chiều F/A 52.5%
+  Cạnh                                | phủ F/A | #tp ≥2 | thuần(oracle) | MF1 oracle-hướng | MF1 hướng LRKF  | MF1 LRKF+NLI  | tp đúng hướng (LRKF+NLI)
+  cấu trúc (mọi trả lời = khác phe)   | 100.0%  | 45     | 75.30         | 57.67            | 44.09           | 45.22         | 22/44
+  M2 pair+ctx                         | 100.0%  | 45     | 74.62 ± 0.60  | 56.80 ± 0.40     | 42.52 ± 0.75    | 48.17 ± 1.05  | 28/45 27/45 28/45
+  cạnh NHÃN THẬT (trần phân hoạch)    | 96.1%   | 52     | 97.92         | 67.65            | 46.24           | 46.81         | 28/52
+
+========================================================================================================
+DATASET stance — biến thể M2 chọn theo dev: pair+ctx ; seed 42/43/44
+========================================================================================================
+
+(1) M2 — DEV: 324 cặp có nhãn, khác phe 45.4%, 33 target
+  Phương pháp                       | mF1            | Acc            | AUC
+  Suy từ dự đoán LRKF v1            | 56.61          | 57.41          | 59.19
+  M2 pair (TB 3 seed)               | 75.40 ± 0.77   | 75.51 ± 0.81   | 81.45 ± 0.96
+  M2 pair (ensemble 3 seed)         | 74.07          | 74.07          | 82.50
+  M2 pair+target (TB 3 seed)        | 75.27 ± 1.52   | 75.31 ± 1.53   | 81.99 ± 0.10
+  M2 pair+target (ensemble 3 seed)  | 76.20          | 76.23          | 82.79
+  M2 pair+ctx (TB 3 seed)           | 77.57 ± 0.38   | 77.57 ± 0.38   | 83.66 ± 0.48
+  M2 pair+ctx (ensemble 3 seed)     | 77.16          | 77.16          | 84.39
+
+(1) M2 — TEST: 400 cặp có nhãn, khác phe 44.8%, 41 target
+  Phương pháp                       | mF1            | Acc            | AUC
+  Suy từ dự đoán LRKF v1            | 55.87          | 56.00          | 64.40
+  M2 pair (TB 3 seed)               | 76.59 ± 0.57   | 76.75 ± 0.35   | 84.04 ± 0.45
+  M2 pair (ensemble 3 seed)         | 77.98          | 78.00          | 85.26
+  M2 pair+target (TB 3 seed)        | 78.23 ± 1.23   | 78.25 ± 1.24   | 85.37 ± 0.39
+  M2 pair+target (ensemble 3 seed)  | 79.00          | 79.00          | 86.74
+  M2 pair+ctx (TB 3 seed)           | 75.10 ± 1.13   | 75.17 ± 1.12   | 82.34 ± 0.54
+  M2 pair+ctx (ensemble 3 seed)     | 76.70          | 76.75          | 84.15
+  Bootstrap theo target (1000 lần), M2 pair+ctx ensemble − LRKF: ΔmF1 20.50 CI95 [9.31, 31.75] ; ΔAUC 19.35 CI95 [7.23, 31.89]
+
+(2)+(3) M3 — DEV: 2232 nút, 1329 nút F/A, 34 target. LRKF v1: Macro-F1 57.99 (F 56.79 A 47.03 N 70.14), đúng chiều F/A 65.9%
+  Cạnh                                | phủ F/A | #tp ≥2 | thuần(oracle) | MF1 oracle-hướng | MF1 hướng LRKF  | MF1 LRKF+NLI  | tp đúng hướng (LRKF+NLI)
+  cấu trúc (mọi trả lời = khác phe)   | 94.1%   | 321    | 76.82         | 63.89            | 57.34           | 57.72         | 168/242
+  M2 pair+ctx                         | 94.1%   | 321    | 81.53 ± 0.07  | 65.44 ± 0.24     | 57.46 ± 0.14    | 57.60 ± 0.82  | 180/253 175/249 180/253
+  cạnh NHÃN THẬT (trần phân hoạch)    | 43.6%   | 146    | 95.69         | 65.52            | 59.14           | 59.79         | 107/145
+
+(2)+(3) M3 — TEST: 2905 nút, 1571 nút F/A, 44 target. LRKF v1: Macro-F1 62.15 (F 60.59 A 53.99 N 71.88), đúng chiều F/A 73.9%
+  Cạnh                                | phủ F/A | #tp ≥2 | thuần(oracle) | MF1 oracle-hướng | MF1 hướng LRKF  | MF1 LRKF+NLI  | tp đúng hướng (LRKF+NLI)
+  cấu trúc (mọi trả lời = khác phe)   | 90.9%   | 392    | 80.67         | 64.47            | 58.96           | 59.44         | 238/320
+  M2 pair+ctx                         | 90.9%   | 392    | 82.14 ± 1.45  | 65.03 ± 0.60     | 59.30 ± 0.59    | 59.75 ± 0.41  | 264/345 258/335 258/334
+  cạnh NHÃN THẬT (trần phân hoạch)    | 43.6%   | 156    | 96.79         | 67.55            | 63.67           | 63.64         | 124/156
+
+Ghi chú: "thuần(oracle)" = % nút F/A (thuộc thành phần ≥2 người) đúng chiều khi mỗi thành phần lấy hướng oracle (1 bit) = trần M3+M4;
+"MF1 oracle-hướng" = Macro-F1 3 lớp (Neutral theo LRKF) với hướng oracle; "hướng LRKF"/"LRKF+NLI" = hướng thành phần từ Σ phe × bằng chứng (hợp lệ, không nhãn).

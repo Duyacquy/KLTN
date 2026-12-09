@@ -1,0 +1,198 @@
+=============================================================================
+M1 — PHÁT HIỆN CÓ LẬP TRƯỜNG / TRUNG LẬP: PHÂN TÍCH ĐẶC ĐIỂM (2026-12-09)
+Mục đích: trả lời "bài CÓ lập trường có đặc điểm gì, bài TRUNG LẬP có đặc điểm gì" TRƯỚC khi thiết kế M1.
+Script: node tools/m1_analysis.js  -> output đầy đủ: results/m1_analysis_output.txt
+Lý do làm M1: trần M1 hoàn hảo ZS 45.61 -> 68.00, Stance 62.15 -> 81.54 (xem KET_QUA_M2_M3.txt mục 8).
+GIỚI HẠN: máy local KHÔNG có văn bản ZS-CSD (data/ZS-CSD trống) -> phần văn bản mới chỉ có Stanceosaurus;
+  phần cấu trúc cả 2 dataset lấy từ results/scd_dump (Stance: 'parent' chỉ trong cùng split nên "độ sâu 0"
+  của Stance gồm cả bài có cha nằm ngoài cửa sổ -> số theo độ sâu của Stance chỉ tham khảo).
+=============================================================================
+
+1. LỚP TRUNG LẬP THỰC CHẤT LÀ GÌ (Stanceosaurus, train, nhãn gốc 5 lớp)
+  Other (3369)      = Irrelevant 2727 (81%) + Discussing không nghiêng 545 (16%) + Querying 97 (3%)
+  Supporting (2202) = Supporting 648 + Discussing NGHIÊNG Supporting 1554 (71%)
+  Refuting  (1302)  = Refuting 302 + Discussing NGHIÊNG Refuting 1000 (77%)
+  => Trung lập chủ yếu = KHÔNG LIÊN QUAN tới claim. Có lập trường chủ yếu = BÀN LUẬN có NGHIÊNG (ngầm), không phải
+     tuyên bố thẳng. ZS-CSD chưa có nhãn chi tiết.
+
+2. ĐẶC TRƯNG VĂN BẢN (Stanceosaurus train, câu cuối; % mẫu)
+                                      Supporting  Refuting  O:Irrelevant  O:Discussing  O:Querying
+  trùng ≥1 từ nội dung với target       66.0       56.1       28.7          54.9          64.9     <- mạnh nhất
+  có dấu ?                              16.9       15.7       15.3          19.4          88.7     <- định nghĩa Querying
+  từ ngữ quan điểm/đánh giá             22.0       34.1       20.5          16.7          21.6
+  phủ định                              30.8       41.9       30.5          23.3          15.5
+  có URL                                30.2       26.1       34.4          34.7          18.6
+  độ dài trung vị (từ)                  27         24         25            20            13
+  => Irrelevant tách được phần lớn bằng ĐỘ LIÊN QUAN tới target; Discussing-không-nghiêng giống bài có lập trường về
+     độ liên quan (54.9%) nhưng ít từ đánh giá / phủ định hơn -> phần khó nhất.
+
+3. ĐẶC TRƯNG CẤU TRÚC (train | test; % Neutral)
+  ZS-CSD
+    theo độ sâu (0 = bài gốc):  0: 3.8 | 1: 17.8 | 2: 26.0 | 3: 38.0 | 4+: 39.7        (test: 2.2 | 14.6 | 32.7 | 43.2 | 51.6)
+    theo nhãn bài cha:          cha Neutral 60.5 | cha Favor 24.0 | cha Against 23.9  (test: 66.5 | 31.1 | 27.1)
+    tự trả lời / người khác:    32.1 / 31.4 (không khác)
+    loại target n / c:          32.3 / 29.7 (không khác)
+    người dùng (≥2 bài/target): 2 bài cùng loại 63.8% (ngẫu nhiên 57.3%) — YẾU; 49.6% người "lẫn"
+    số bài của người viết:      1 bài 27.5 ... 5+ bài 33.0 (yếu)
+  Stanceosaurus
+    theo nhãn bài cha:          cha Other 70.1 | cha Refuting 22.9 | cha Supporting 24.6 (test: 63.9 | 29.6 | 21.8)
+    tự trả lời / người khác:    62.6 / 45.6  (chuỗi tự trả lời của tài khoản tin tức, "(2/x)"...)
+    người dùng (≥2 bài/target): 2 bài cùng loại 83.7% (ngẫu nhiên 50.0%) — MẠNH (test 74.7 vs 50.3)
+    số bài của người viết:      1 bài 40.3 | 3: 53.7 | 4: 57.6 | 5+: 63.6  (người đăng nhiều -> hay lạc đề)
+    tác giả bài gốc:            53.2 vs người khác 44.6
+
+4. LRKF v1 ĐANG SAI Ở ĐÂU (test; Presence: lớp dương = có lập trường)
+  ZS-CSD   tất cả acc 68.7 | độ sâu 0: 97.8 | 1: 82.5 | 2: 63.7 | 3+: 66.1
+           đoán Neutral quá nhiều ở độ sâu ≥2 (40.5% vs thật 32.7%; 54.5% vs 47.6%), quá ít ở độ sâu 1 (10.1 vs 14.6)
+           LRKF ĐÃ dùng tín hiệu "cha Neutral" (đoán con Neutral 74.8% khi đoán cha Neutral, thật 66.5%) -> còn DÙNG QUÁ TAY.
+  Stance   tất cả acc 74.6; F1 Neutral khi cha F/A chỉ 50.0 (đoán Neutral 30.0% vs thật 24.4%).
+
+5. TÓM TẮT ĐẶC ĐIỂM (giả thuyết làm việc, cần kiểm chứng trên văn bản ZS)
+  TRUNG LẬP:
+    N1 KHÔNG LIÊN QUAN / LẠC ĐỀ: không nhắc tới chủ đề (Stance: 81% lớp Other; ZS: tăng dần theo độ sâu — chuỗi trả lời trôi đề).
+    N2 LIÊN QUAN NHƯNG KHÔNG BÀY TỎ: hỏi thông tin (Querying), đưa tin/link, bàn luận không nghiêng.
+    N3 TIẾP NỐI CHUỖI TRUNG LẬP: trả lời một bài trung lập (60-70% vẫn trung lập vs ~24% sau bài có lập trường).
+    Stance thêm: tính cách NGƯỜI DÙNG (tài khoản đăng nhiều, chuỗi tự trả lời -> hay trung lập).
+  CÓ LẬP TRƯỜNG:
+    S1 BÀY TỎ VỀ CHỦ ĐỀ: liên quan + có đánh giá / phủ định / khẳng định (thường NGẦM: "Discussing nghiêng").
+    S2 BÀY TỎ QUA HỘI THOẠI (giả thuyết, nhất là ZS ở độ sâu ≥2): không nhắc chủ đề nhưng đồng tình/phản bác một bài có
+       lập trường -> người gán nhãn suy ra lập trường từ ngữ cảnh. Nếu đúng: M1 cần ngữ cảnh bài cha + tín hiệu quan hệ (M2).
+  KHÁC BIỆT 2 DATASET: Stance trung lập ≈ "không liên quan" + là đặc tính người dùng; ZS trung lập phụ thuộc VỊ TRÍ
+    (độ sâu) + bài cha, gần như không phải đặc tính người dùng. => một M1 chung không được giả định cố định
+    "gộp theo người dùng"; mức gộp phải học/đo từ train (như J của SCD).
+
+6. VIỆC CẦN ĐỂ CHỐT
+  - Cần văn bản ZS-CSD (đặt {train,dev,test}_data.json vào data/ZS-CSD/) để kiểm chứng N1/N2/S2 trên tiếng Trung:
+    độ trùng từ với target theo độ sâu, câu hỏi, từ đồng tình/phản bác ngắn ("对""说得好""胡说"...) ở bài sâu.
+  - Kiểm chứng S2: ở ZS độ sâu ≥2, bài có lập trường có trùng từ target ít hơn hẳn không? M2 có tự tin (p xa 0.5) hơn ở
+    bài có lập trường so với bài trung lập không (dùng m2_dump: cặp có con Neutral vẫn có xác suất)?
+
+7. KIỂM TRA NHANH S2 BẰNG M2 (đã làm, 2026-12-09): độ tự tin |p − 0.5| của M2 (pair+ctx, TB 3 seed) có tách được con
+   CÓ lập trường vs con Neutral không? (AUC; 50 = không tách được)
+                       độ tự tin M2   1 − P(Neutral) của LRKF   kết hợp
+   ZS dev  sâu 1         56.7            57.9                    61.2
+   ZS dev  sâu ≥2        53.1            68.6                    67.8
+   ZS test sâu 1         48.6            63.9                    59.8
+   ZS test sâu ≥2        56.4            71.1                    70.1
+   St dev                49.9            82.5                    81.3
+   St test               51.3            81.7                    80.9
+   => Độ tự tin của M2 gần như KHÔNG mang tín hiệu có/không lập trường (M2 chỉ được train trên cặp F/A–F/A nên không
+      học "bài này có bày tỏ không"). Điều này KHÔNG bác bỏ S2, chỉ cho thấy M2 hiện tại không đo được S2.
+   Ghi chú: AUC tách có/không lập trường của LRKF: ZS ~64-71, Stance ~82 -> mốc M1 phải vượt (theo AUC và Presence-F1).
+
+
+8. VĂN BẢN ZS-CSD (2026-12-09, đã có data/ZS-CSD) — node tools/m1_analysis_zs.js -> results/m1_analysis_zs_output.txt
+  "Nhắc chủ đề" = câu cuối chứa ≥1 bigram của LÕI target (bỏ tiền tố 反对/支持/... như TPN; target Latin: chứa chuỗi).
+8.1. Đặc trưng bề mặt (TRAIN | TEST; % mẫu)
+                                   Favor        Against      Neutral
+  nhắc chủ đề                      36.8 | 35.6  37.2 | 31.3  17.6 | 15.3   <- trung lập nhắc chủ đề ít bằng NỬA
+  câu hỏi                          39.7 | 38.2  39.9 | 37.8  33.1 | 30.8
+  dài ≤10 ký tự                     7.4 |  7.4   7.4 |  8.7  15.4 | 14.1   <- trung lập ngắn gấp đôi
+  độ dài trung vị (ký tự)          32   | 33    32   | 32    22   | 23
+  phủ định (不/没/别/非)            68.8 | 66.9  68.8 | 69.1  56.9 | 57.6
+  cười/đùa (哈哈/笑死/[笑]/doge...) 13.5 | 13.9  13.5 | 17.0  19.9 | 19.5
+  đồng tình ngắn (对/没错/同意...)   7.2 |  7.8   7.4 |  6.8   6.9 |  5.6   <- KHÔNG khác
+  phản bác ngắn (胡说/不对/呵呵...)  4.4 |  3.2   4.4 |  3.5   4.8 |  3.3   <- KHÔNG khác
+  từ đánh giá (好/坏/垃圾/支持...)  25.7 | 26.5  25.7 | 24.9  22.9 | 21.2   <- khác ít
+  => Từ khoá đồng tình/phản bác/đánh giá gần như KHÔNG phân biệt; khác biệt nằm ở: có nhắc chủ đề, độ dài, phủ định.
+     63% bài CÓ lập trường KHÔNG nhắc chủ đề.
+
+8.2. KIỂM TRA S2 (độ sâu ≥2): nhãn theo "nhắc chủ đề" × "bài cha"     TRAIN (n)            | TEST (n)
+  nhắc chủ đề                                     Neutral 19.0% (2816)  | 24.2% (512)
+  KHÔNG nhắc chủ đề                               Neutral 40.1% (6972)  | 46.9% (1582)
+  KHÔNG nhắc chủ đề, cha CÓ lập trường            Neutral 30.3% (5249)  | 37.4% (1170)  <- 63-70% vẫn CÓ lập trường
+  KHÔNG nhắc chủ đề, cha TRUNG LẬP                Neutral 70.1% (1723)  | 74.0% (412)
+  nhắc chủ đề, cha trung lập                      Neutral 37.2% (567)   | 34.4% (90)
+  Bài không nhắc chủ đề, có lập trường, cha F/A: CÙNG chiều cha chỉ 16.1% (train) / 26.9% (test) -> phần lớn là CÃI LẠI cha.
+  => S2 ĐÚNG trên ZS: phần lớn lập trường ở bài sâu được bày tỏ QUA HỘI THOẠI (tranh luận với bài cha có lập trường),
+     không nhắc chủ đề. Người gán nhãn suy lập trường từ việc bài đó đứng về phía nào trong cuộc cãi.
+
+8.3. Đọc ví dụ (train, độ sâu ≥2; xem output):
+  - TRUNG LẬP dù cha có lập trường: đính chính chi tiết/sự kiện bên lề ("七天无理由是签收日起算七天的", "南京 无锡都开了茶颜悦色"),
+    xin thông tin ("完整版你发出来"), lạc sang chuyện khác (AI vẽ tranh, Giáng sinh) — CÓ đối thoại với cha nhưng KHÔNG về điểm
+    lập trường; có cả câu gay gắt ("你是没脑子吗") nhưng cãi về chi tiết phụ -> vẫn trung lập.
+  - CÓ lập trường không nhắc chủ đề: đáp đúng vào LUẬN ĐIỂM của cha ("谁规定城市只属于人类？" phản bác lý do giết chó hoang;
+    "我干，私信我发地址" nhận lời đổi máy -> ủng hộ 小米空调).
+  - TRUNG LẬP có nhắc chủ đề: bàn luận cân bằng/hai mặt ("中医是不可笑，可笑的是…", "不止老师，现在没有哪个工作轻松的").
+  - Nhãn có nhiễu: cùng một câu xuất hiện ở "直播带货" và "反对直播带货" đều Neutral (cặp soi gương, nhất quán).
+
+9. KẾT LUẬN ĐẶC ĐIỂM (cập nhật mục 5 với bằng chứng ZS)
+  CÓ LẬP TRƯỜNG = bài ĐỨNG VỀ MỘT PHÍA của câu hỏi chủ đề, theo 1 trong 2 cách:
+    S1 trực tiếp: nói về chủ đề kèm đánh giá (ZS ~37% bài có lập trường; Stance: 'Supporting/Refuting' + 'Discussing nghiêng').
+    S2 qua hội thoại (ZS: đa số ở độ sâu ≥2): đáp vào LUẬN ĐIỂM có lập trường của bài cha (chủ yếu phản bác) dù không nhắc chủ đề.
+  TRUNG LẬP = bài KHÔNG đứng về phía nào:
+    N1 không liên quan (Stance: 81% lớp Other; ZS: bài ngắn, đùa, lạc đề).
+    N2 liên quan nhưng không chọn phía: hỏi thông tin, đưa tin/đính chính sự kiện, bàn cân bằng hai mặt.
+    N3 trả lời bài trung lập mà không tự nêu chủ đề (ZS 70-74% trung lập; Stance cha Other -> 64-70%).
+    N4 (riêng Stance) đặc tính người dùng: tài khoản đăng nhiều / chuỗi tự trả lời -> trung lập (2 bài cùng người cùng loại 84%).
+  HỆ QUẢ CHO THIẾT KẾ M1:
+    (1) Không thể chỉ đọc câu cuối + chủ đề: ở ZS phần lớn lập trường nằm trong QUAN HỆ với bài cha (S2), và câu trả lời
+        cho "đáp vào luận điểm hay chi tiết phụ" cần đọc CẢ cha + con + chủ đề cùng lúc.
+    (2) Từ khoá bề mặt (đồng tình/phản bác/đánh giá) gần như vô dụng -> cần mô hình ngữ nghĩa (cross-encoder), không luật.
+    (3) Trạng thái của bài cha (có/không lập trường) là tín hiệu mạnh ở cả 2 dataset nhưng LRKF đã dùng QUÁ TAY ở ZS.
+    (4) Gộp theo người dùng chỉ có ích ở Stance -> nếu dùng, mức gộp phải đo trên train (giống J của SCD), không cố định.
+
+=============================================================================
+10. PHÂN TÍCH LẠI SAU KHI M1 CŨ TRƯỢT (2026-12-09) — node tools/m1_rethink.js -> results/m1_rethink_output.txt
+=============================================================================
+10.1. M1 SINH RA ĐỂ LÀM GÌ
+  Pipeline: M2 (đồng/chống giữa 2 bài) + M3 (chia người thành 2 phe) + M4 (phe nào ủng hộ chủ đề). Ba module đó mặc định
+  MỌI bài đều thuộc một phe. Trung lập = bài KHÔNG tham gia cuộc tranh luận VỀ CHỦ ĐỀ -> không thuộc phe nào.
+  => M1 quyết định bài nào được đưa vào cấu trúc phe. Đây cũng là chỗ mất điểm lớn nhất (trần Stance 62 -> 82).
+  Câu hỏi M1 phải trả lời, phát biểu lại cho chính xác từ dữ liệu (10.3):
+    "Luận điểm của bài này có đụng tới ĐÚNG mệnh đề chủ đề (ủng hộ hay bác nó) không — trực tiếp, hoặc thông qua
+     luận điểm mà nó đang đáp lại?"   (không phải: "bài có liên quan tới lĩnh vực chủ đề / có giọng tranh cãi không")
+
+10.2. MỖI NGUỒN THÔNG TIN GIẢI THÍCH ĐƯỢC BAO NHIÊU (AUC test)
+                                                      ZS      Stance
+    chỉ độ sâu                                       65.52    59.54
+    chỉ "bài cuối nhắc chủ đề"                        68.46    71.19
+    chỉ "khoảng cách tới lượt gần nhất nhắc chủ đề"     64.50    72.50
+    độ sâu + nhãn THẬT của cha (oracle)               68.16    65.48
+    NLI zero-shot |ủng hộ − phản đối| (stance/claim)  50.9/52.9  58.1/58.5   <- NLI sẵn có KHÔNG bắt được
+    M1 cũ (cross-encoder)                            69.46    81.70
+    LRKF v1                                          73.73    82.67
+  => ZS: LRKF chỉ hơn MỘT đặc trưng thô ~5 điểm AUC; M1 cũ ngang đặc trưng thô. Không mô hình nào "hiểu" sâu hơn nhiều.
+
+10.3. CẢ HAI CÙNG SAI Ở ĐÂU (test, ngưỡng dev)
+  ZS : cả hai sai 22.4% (580 bài) = 160 BỎ SÓT + 420 BÁO NHẦM (72% là báo nhầm trung lập thành có LT).
+       theo độ sâu: sâu 1 13.3% | sâu 2 24.7% | sâu ≥3 24.9%.
+  St : cả hai sai 16.0% (466 bài) = 137 bỏ sót + 329 báo nhầm (71%). Theo nhãn gốc: Querying 54.8% | Discussing
+       (không nghiêng) 38.7% | Irrelevant 18.8% | Discussing nghiêng 10-12% | Supporting/Refuting thẳng 2.6-3.3%.
+  ĐỌC VÍ DỤ (results/m1_rethink_output.txt mục D) thấy 2 kiểu:
+   (a) BÁO NHẦM = TRANH CÃI NHƯNG LỆCH MỆNH ĐỀ: giọng gay gắt, có đánh giá, nhưng luận điểm là về
+       - một điểm phụ đã trôi (chủ đề 格力 nhưng cãi về lương công nhân Midea; chủ đề 35 tuổi nhưng cãi chuyện thăng chức),
+       - người đối thoại ("你不会做人", "你先看看你自己说的", "破防了"),
+       - lĩnh vực rộng thay vì mệnh đề cụ thể (Stance: chủ đề "Masks cause bacterial pneumonia", bài chê khẩu trang nói chung
+         -> nhãn Irrelevant; chủ đề "Plant seeds can restructure their DNA", bài cãi về ADN/tiến hoá -> Discussing).
+   (b) BỎ SÓT = LẬP TRƯỜNG NGẦM QUA HỘI THOẠI: câu ngắn hưởng ứng/kể trải nghiệm/mỉa mai đáp lại bài cha CÓ lập trường
+       ("对的，我家过年一天都没关门", "我！也！是！", "Awwww YouTube university. How adorable.", "I said Surprise Outbreak!").
+  ĐO 2 CƠ CHẾ:
+   - TRÔI: % trung lập tăng theo khoảng cách tới lượt gần nhất có nhắc chủ đề (train):
+       ZS sâu ≥3: tự nhắc 19.8% | 1 lượt trước 39.2% | 2 lượt trước 53.2% | ≥3 lượt 50.7% | cả chuỗi không nhắc 41.1%
+       St sâu ≥3: tự nhắc 36.0% | 1 lượt 51.1% | 2 lượt 59.3% | ≥3 lượt 72.8% | cả chuỗi không nhắc 90.2%
+   - KẾ THỪA: cha có LT -> con có LT 76% (cả 2 dataset); cha trung lập -> 40% (ZS) / 30% (St).
+       Lời đồng tình mở đầu ("对/确实/yes/exactly") gần như KHÔNG thêm thông tin (ZS 80.8 vs 75.8; St 76.5 vs 76.0)
+       -> kế thừa không đọc được bằng từ khoá; phải hiểu bài con có đáp vào ĐÚNG luận điểm có lập trường của cha không.
+   - Stance: 2.8% bài cuối chỉ có URL (nhãn dựa vào nội dung link, không mô hình văn bản nào thấy) — trần cứng nhỏ.
+  Cùng một câu ở hội thoại khác: Stance 7/13 câu (chủ yếu "HTTPURL", ".") mang cả 2 nhãn; ZS quá ít câu lặp để kết luận.
+
+10.4. LRKF VÀ M1 CŨ CÓ GIẢI QUYẾT ĐƯỢC CÂU HỎI 10.1 KHÔNG — KHÔNG, theo thiết kế lẫn theo số:
+  LRKF: Neutral chỉ là 1 trong 3 lớp; không có thành phần nào được thiết kế cho "đụng tới mệnh đề".
+    - Luồng "quan hệ" (RGCN) dùng luật từ nối (tương phản/nhân quả/nối tiếp) chỉ gán được ~2-9% cạnh, còn lại "tóm tắt"
+      -> thực chất là GCN thứ 2. Và kể cả gán đúng 100%, loại quan hệ đó KHÔNG phải thông tin M1 cần
+      (cần: bài con có đáp vào luận điểm của cha không, luận điểm đó có đúng mệnh đề không).
+    - Mỗi luồng chỉ nhìn 2 lượt trước; không có cơ chế lần theo "đang cãi về điểm nào".
+    - Cái LRKF làm được: mã hoá từng lượt kèm chủ đề + học tiên nghiệm cấu trúc (độ sâu, cha trung lập) -> hơn đặc trưng thô ~5 AUC (ZS).
+  M1 cũ: cross-encoder thấy chủ đề + cha + ông, học end-to-end từ ~6.4k nhãn nhị phân. Về lý thuyết thấy đủ thông tin cho
+    (a),(b) nhưng không có gì buộc nó học "mệnh đề vs lĩnh vực" hay "đáp vào luận điểm nào"; thực tế học giọng tranh cãi +
+    độ liên quan bề mặt -> báo nhầm đúng những chỗ LRKF báo nhầm (tương quan hạng 0.78).
+  => Cả hai nhận diện "CÓ TRANH LUẬN / CÓ LIÊN QUAN LĨNH VỰC", không nhận diện "ĐỤNG TỚI MỆNH ĐỀ".
+
+10.5. YÊU CẦU CHO M1 MỚI (chưa phải thiết kế)
+  R1 phân biệt MỆNH ĐỀ với LĨNH VỰC/ĐIỂM PHỤ/NGƯỜI ĐỐI THOẠI (nguồn báo nhầm chính, ~70% lỗi chung).
+  R2 lần theo luận điểm dọc chuỗi: bài con kế thừa lập trường khi đáp vào luận điểm CÓ lập trường (bỏ sót chính).
+  R3 tách được "hỏi / đưa tin / bàn không nghiêng" (Stance Querying, Discussing).
+  Trước khi thiết kế: cần biết nhãn ở các ca khó có nhất quán không (một số ca đọc thấy giống nhiễu nhãn, vd ZS #2463
+  phản bác bằng phép so sánh nhưng nhãn N). Nếu người đọc cũng không đồng ý với nhãn ở các ca này thì trần thực tế thấp
+  và module mới khó vượt LRKF — phải đo trước.

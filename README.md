@@ -5,7 +5,9 @@
 Dữ liệu: **ZS-CSD** (Weibo, tiếng Trung) và **Stanceosaurus** (Twitter, tiếng Anh).
 
 **Đọc gì trước:**
-1. [docs/HUONG_MOI_KLTN.txt](docs/HUONG_MOI_KLTN.txt): hướng hiện tại của khóa luận (M1–M4, đang làm M2).
+1. [docs/HUONG_MOI_KLTN.txt](docs/HUONG_MOI_KLTN.txt): hướng hiện tại của khóa luận (M1–M4).
+   Kết quả M2 đã chạy và phân tích M3 nằm ở [docs/KET_QUA_M2_M3.txt](docs/KET_QUA_M2_M3.txt).
+   Module đang làm: **M1** (có lập trường / trung lập): phân tích [docs/M1_PHAN_TICH.txt](docs/M1_PHAN_TICH.txt), thiết kế + tiêu chí [docs/M1_THIET_KE.txt](docs/M1_THIET_KE.txt).
 2. [docs/GIAI_THICH_GIAI_PHAP.txt](docs/GIAI_THICH_GIAI_PHAP.txt): giải thích từ đầu cho người mới: bài toán, LRKF, SCD, STSP, code M2.
 3. [docs/HANDOFF_STSP.txt](docs/HANDOFF_STSP.txt): nhật ký đầy đủ mọi thí nghiệm cũ, kèm số liệu.
 
@@ -25,12 +27,16 @@ KLTN/
 │   ├── 02_stsp/               ← STSP: lan truyền lập trường giữa các lượt (đã dừng)
 │   ├── 03_cod_tpn/            ← COD (giải mã theo phe) và TPN (chuẩn hoá target) (đã dừng)
 │   ├── 04_scd/                ← LRKF + SCD: giải pháp dùng cho báo cáo tiến độ
-│   └── 10_m2/                 ← HƯỚNG MỚI: module M2 (cùng phe / khác phe)
+│   ├── 10_m2/                 ← HƯỚNG MỚI: module M2 (cùng phe / khác phe)
+│   └── 11_m1/                 ← HƯỚNG MỚI: module M1 (có lập trường / trung lập)
 ├── tools/
 │   ├── nbgen/                 ← script SINH notebook + các cell code dùng chung
+│   ├── m1_*.js, m2_local.js, m3_*.js ← phân tích local (CPU, node) từ file dump
 │   └── scd_local.py           ← thử biến thể SCD trên CPU từ file dump
 └── results/
-    └── scd_dump/              ← xác suất dự đoán xuất từ notebook SCD (dùng cho phân tích local)
+    ├── scd_dump/              ← xác suất dự đoán xuất từ notebook SCD (dùng cho phân tích local)
+    ├── m2_dump/               ← xác suất M2 + output phân tích M2/M3
+    └── m1_dump/               ← (chờ) xác suất M1 từ notebook 11_m1
 ```
 
 ---
@@ -39,8 +45,13 @@ KLTN/
 
 | File | Nội dung |
 |---|---|
+| `M1V2_DE_XUAT.txt`, `M1V2_BUOC1.txt` | M1 v2: đề xuất (R1/R2, phép thử quỹ đạo) + bước 1 (trí nhớ đọc cả chuỗi): code, dữ liệu, tiêu chí chốt trước |
+| `KET_QUA_M1.txt` | Kết quả M1 (Kaggle + local), đối chiếu tiêu chí, trộn với LRKF, chẩn đoán vì sao thua, lựa chọn tiếp |
+| `M1_THIET_KE.txt` | Thiết kế M1: động lực (trần), quyết định thiết kế từ phân tích, biến thể, mốc, **tiêu chí giữ/bỏ chốt trước**, cách chạy |
+| `M1_PHAN_TICH.txt` | Bài có lập trường / trung lập khác nhau ở đâu (cấu trúc, văn bản, theo người dùng; ZS + Stance), LRKF sai ở đâu |
+| `KET_QUA_M2_M3.txt` | Số liệu đầy đủ của M2 (Kaggle, 3 seed, từng seed), bootstrap, thử M3 chia phe và pipeline (phân tích local) |
 | `HUONG_MOI_KLTN.txt` | Hướng mới (từ 2026-12-08): khó khăn của bài toán, phân rã M1–M4, nhãn cặp cho M2, M2 đã viết / chờ chạy, việc tiếp theo |
-| `GIAI_THICH_GIAI_PHAP.txt` | Bài giảng cho người chưa biết gì: Phần 1–10 (bài toán → LRKF → SCD → kết quả → câu hỏi của cô), Phần 11 STSP, Phần 13 code M2 |
+| `GIAI_THICH_GIAI_PHAP.txt` | Bài giảng cho người chưa biết gì: Phần 1–10 (bài toán → LRKF → SCD → kết quả → câu hỏi của cô), Phần 11 STSP, Phần 13 code M2, Phần 14 cặp soi gương + code M1 |
 | `HANDOFF_STSP.txt` | Nhật ký thí nghiệm 2026-12-03 → 12-08 (mục 8l: tóm tắt LRKF+SCD; mục 9: chuyển sang hướng mới) |
 
 ## papers/
@@ -120,7 +131,13 @@ Script sinh các bản rkf-*: `make_exps.py` (A, B), `make_exp_c.py`, `make_exp_
 ### 10_m2: hướng mới, module M2
 | Notebook | Nội dung | Kết quả |
 |---|---|---|
-| `m2-pair-{zscsd,stance}` | Cross-encoder cặp cha–con: cùng phe / khác phe; 3 biến thể × 3 seed; xuất `m2_dump_*.json` | **chờ chạy**. `make_m2.js` + `m2_pair.py` |
+| `m2-pair-{zscsd,stance}` | Cross-encoder cặp cha–con: cùng phe / khác phe; 3 biến thể × 3 seed; xuất `m2_dump_*.json` | pair+ctx: cặp mF1 70.87 / 75.10, AUC 80.52 / 82.34 (vượt rõ LRKF và luật đa số). `make_m2.js` + `m2_pair.py` |
+
+### 11_m1: hướng mới, module M1
+| Notebook | Nội dung | Kết quả |
+|---|---|---|
+| `m1-chain-{zscsd,stance}` | M1 v2 bước 1: `tgt+par` (chạy lại) / `ctx-all` / `chain` (GRU đọc cả chuỗi) × 3 seed; xuất `m1v2_dump_*.json` | chưa chạy. `make_m1v2.js` + `m1_chain.py` |
+| `m1-presence-{zscsd,stance}` | Cross-encoder [chủ đề (+cha, +ông)] [SEP] [bài cuối]: có lập trường / trung lập; 3 biến thể × 3 seed; xuất `m1_dump_*.json` | AUC test (ensemble) 69.46 / 81.70 vs LRKF 73.73 / 82.67: **trượt** tiêu chí; trộn với LRKF: St AUC +1.42. Xem `docs/KET_QUA_M1.txt`. `make_m1.js` + `m1_presence.py` |
 
 ---
 
@@ -137,6 +154,8 @@ node tools/nbgen/make_m2.js        # ví dụ: sinh lại notebooks/10_m2/*
 
 | File | Dùng trong |
 |---|---|
+| `m1_presence.py` | toàn bộ code M1 |
+| `m1_chain.py` | toàn bộ code M1 v2 bước 1 |
 | `m2_pair.py` | toàn bộ code M2 |
 | `scd_cell.py`, `scd_adapter_{zscsd,stance}.py` | cell SCD (giống hệt ở mọi notebook) + phần đọc dữ liệu riêng từng dataset |
 | `cod_cell.py`, `nli_cell.py` | COD, NLI zero-shot |
@@ -144,6 +163,24 @@ node tools/nbgen/make_m2.js        # ví dụ: sinh lại notebooks/10_m2/*
 | `crf_cell_zscsd.py`, `anchor_decode_cell.py`, `diag_cell_zscsd.py`, `diag_helpers.py` | CRF, anchor, chẩn đoán STSP |
 | `wa_helpers.py`, `wa_run_block.py`, `wa_summary_cell.py` | SWA / WiSE-FT |
 | `smoke.py`, `smoke_v1.py`, `smoke_zs.py` | chạy thử notebook trên CPU với mô hình tí hon (cần Python) |
+
+### tools/m2_local.js
+Phân tích M2 + thử M3 (chia phe) và pipeline trên CPU, ghép `results/m2_dump` với `results/scd_dump`:
+```
+node tools/m2_local.js            # hoặc: node tools/m2_local.js zscsd
+```
+
+### Phân tích local khác (node, chạy từ gốc repo)
+| Script | Làm gì | Output |
+|---|---|---|
+| `m3_diag.js` | chẩn đoán M3: độ dư đồ thị, độ chính xác cạnh trước/sau, khởi tạo lại, trần gộp người dùng | `results/m2_dump/m3_diag_output.txt` |
+| `m3_damage.js [dev|test]` | lỗi cạnh theo độ sâu, người dùng bị chia sai | (in ra màn hình) |
+| `m3_bootstrap.js` | bootstrap theo target cho hiệu độ thuần M2 − luật | `results/m2_dump/m3_bootstrap_output.txt` |
+| `m1_analysis.js` | đặc điểm có lập trường / trung lập (cấu trúc 2 dataset, văn bản Stance), LRKF sai ở đâu | `results/m1_analysis_output.txt` |
+| `m1_rethink.js` | phân tích lại M1: nguồn thông tin, lỗi chung LRKF/M1, ví dụ, kế thừa/trôi chủ đề | `results/m1_rethink_output.txt` |
+| `m1_pretest.js [--dump= --variant=]` | thông tin "quỹ đạo chuỗi" có cộng thêm vào LRKF + M1 không | `results/m1_pretest_output.txt` |
+| `m1_analysis_zs.js` | đặc điểm văn bản ZS + kiểm tra S2 | `results/m1_analysis_zs_output.txt` |
+| `m1_local.js` | mốc M1 (luật, LRKF, đặc trưng thủ công); khi có `results/m1_dump/m1_dump_*.json` (gộp mọi file): M1 từng biến thể, ensemble, theo độ sâu, bootstrap, ghép vào LRKF | `results/m1_baselines_output.txt` |
 
 ### tools/scd_local.py
 Thử các biến thể SCD (SCD-Bayes, causal, bootstrap theo target) trên CPU:
@@ -155,4 +192,7 @@ python -X utf8 tools/scd_local.py results/scd_dump/scd_dump_zh_LRKFv1_seed1234.j
 | Thư mục | Nội dung |
 |---|---|
 | `scd_dump/` | `scd_dump_{zh,en}_LRKFv1_seed*.json`: xác suất 3 lớp của LRKF v1 + điểm NLI cho dev/test, kèm target/user/parent |
-| `m2_dump/` (sẽ thêm) | nơi đặt `m2_dump_{zscsd,stance}.json` sau khi chạy M2 |
+| `m1v2_dump/` | (chờ chạy) `m1v2_dump_{zscsd,stance}*.json`; phân tích: `node tools/m1_local.js --dump=results/m1v2_dump/m1v2_dump_` |
+| `m1_dump/` | `m1_dump_{zscsd,stance}*.json`: xác suất có lập trường mọi mẫu dev/test, 3 biến thể × 3 seed |
+| `m1_*_output.txt` | output của `m1_analysis.js`, `m1_analysis_zs.js`, `m1_local.js` |
+| `m2_dump/` | `m2_dump_{zscsd,stance}.json` (xác suất khác phe mọi cặp dev/test, 3 biến thể × 3 seed) + `m2_local_output.txt` (output của `node tools/m2_local.js`) |

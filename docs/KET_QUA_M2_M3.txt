@@ -1,0 +1,279 @@
+=============================================================================
+KẾT QUẢ ĐẦY ĐỦ — MODULE M2 (Kaggle) + PHÂN TÍCH LOCAL M3 / PIPELINE THỬ
+Ghi ngày 2026-12-09. Bối cảnh hướng mới: docs/HUONG_MOI_KLTN.txt (mục 4-6: thiết kế M1-M4, M2).
+Giải thích code M2 cho người mới: docs/GIAI_THICH_GIAI_PHAP.txt, Phần 13.
+=============================================================================
+
+0. FILE LIÊN QUAN VÀ CÁCH TÁI LẬP
+-----------------------------------------------------------------------------
+- Notebook M2: notebooks/10_m2/m2-pair-{zscsd,stance}.ipynb (sinh bởi node tools/nbgen/make_m2.js, code tools/nbgen/m2_pair.py).
+  Bản đã chạy: CÓ bản sửa bỏ trùng (khoá (parent, child, gp, y) — xem HUONG_MOI mục 6).
+- Dump Kaggle: results/m2_dump/m2_dump_zscsd.json, m2_dump_stance.json
+    meta[dev|test] = [{idx, id, y}] (idx = chỉ số mẫu trong JSON gốc = chỉ số trong results/scd_dump/*),
+    prob['<biến thể>|<seed>'][dev|test] = xác suất KHÁC PHE cho MỌI cặp (cả cặp không nhãn), results = số từng seed.
+- Phân tích local (không cần GPU, không cần Python): node tools/m2_local.js [zscsd|stance]  (~2 giây)
+  Ghép m2_dump với results/scd_dump (LRKF v1: ZS seed1234 nền 45.61, Stance seed42 nền 62.15 — checkpoint chạy lại).
+  Output nguyên văn lưu ở results/m2_dump/m2_local_output.txt.
+- Kiểm tra khớp dữ liệu: 100% cặp M2 tìm được nút con, parent_user trong scd_dump; nhãn cặp suy lại từ scd_dump
+  khớp 100% (ZS dev 1439/1439, test 1429/1429; Stance dev 324/324, test 400/400).
+
+
+1. DỮ LIỆU CẶP CỦA M2 (cặp cha-con, HAI NGƯỜI KHÁC NHAU)
+-----------------------------------------------------------------------------
+                 tổng cặp   có nhãn cặp   % khác phe   số target
+  ZS  train      11612      7031 (3739 sau bỏ trùng*)   80.2%      —
+  ZS  dev         2510      1439          76.7%        45
+  ZS  test        2523      1429          70.1%        45
+  St  train       5429       814 (813 sau bỏ trùng)     52.3%      —
+  St  dev         1747       324          45.4%        33 (có cặp nhãn)
+  St  test        2231       400          44.8%        41 (có cặp nhãn)
+  * con số 3739 là với khoá bỏ trùng cũ; khoá mới có thêm câu "ông" nên có thể lớn hơn chút — xem dòng
+    "[M2] <biến thể>: N cặp train sau bỏ trùng" trong log Kaggle (chưa ghi lại ở đây).
+
+
+2. M2 — KẾT QUẢ NOTEBOOK (cặp có nhãn; TB ± độ lệch chuẩn 3 seed)
+-----------------------------------------------------------------------------
+ZS-CSD (seed 1234/1235/1236, 4 epoch, chọn epoch theo dev mF1)
+  Phương pháp                     Dev mF1         Test mF1        Test Acc        Test AUC
+  Luật: luôn khác phe (đa số)     43.39           41.22           70.12           50.00
+  pair                            69.15 ± 0.32    69.58 ± 0.84    75.04 ± 0.51    79.43 ± 0.71
+  pair+target                     69.71 ± 0.59    69.79 ± 0.39    75.11 ± 0.36    78.67 ± 0.93
+  pair+ctx  (DEV CHỌN)            70.48 ± 0.52    70.87 ± 0.45    75.44 ± 0.11    80.52 ± 0.91
+
+Stanceosaurus (seed 42/43/44, 8 epoch)
+  Phương pháp                     Dev mF1         Test mF1        Test Acc        Test AUC
+  Luật: luôn khác phe (đa số)     31.21           30.92           44.75           50.00
+  pair                            75.40 ± 0.77    76.59 ± 0.57    76.75 ± 0.35    84.04 ± 0.45
+  pair+target                     75.27 ± 1.52    78.23 ± 1.23    78.25 ± 1.24    85.37 ± 0.39
+  pair+ctx  (DEV CHỌN)            77.57 ± 0.38    75.10 ± 1.13    75.17 ± 1.12    82.34 ± 0.54
+
+Từng seed (best epoch | dev mF1 acc AUC | test mF1 acc AUC):
+  ZS  pair         1234 ep4 | 68.86 76.44 76.25 | 70.69 75.37 80.40
+  ZS  pair         1235 ep4 | 68.99 77.35 75.84 | 68.64 74.32 78.70
+  ZS  pair         1236 ep4 | 69.59 78.87 76.03 | 69.42 75.44 79.19
+  ZS  pair+target  1234 ep3 | 69.46 78.46 75.97 | 69.63 75.37 79.66
+  ZS  pair+target  1235 ep4 | 69.13 78.18 75.77 | 69.42 74.60 77.43
+  ZS  pair+target  1236 ep4 | 70.52 79.36 76.05 | 70.33 75.37 78.91
+  ZS  pair+ctx     1234 ep4 | 69.78 76.51 78.16 | 71.36 75.30 80.82
+  ZS  pair+ctx     1235 ep4 | 71.03 78.94 78.83 | 70.26 75.44 79.28
+  ZS  pair+ctx     1236 ep4 | 70.64 78.11 78.71 | 70.99 75.58 81.45
+  St  pair         42   ep8 | 76.23 76.23 81.98 | 76.99 77.00 83.85
+  St  pair         43   ep3 | 75.59 75.93 82.27 | 75.79 76.25 84.66
+  St  pair         44   ep8 | 74.38 74.38 80.11 | 76.99 77.00 83.60
+  St  pair+target  42   ep6 | 74.06 74.07 82.11 | 79.00 79.00 85.85
+  St  pair+target  43   ep8 | 77.41 77.47 82.00 | 79.20 79.25 84.90
+  St  pair+target  44   ep4 | 74.34 74.38 81.86 | 76.50 76.50 85.35
+  St  pair+ctx     42   ep7 | 77.16 77.16 84.04 | 76.42 76.50 82.79
+  St  pair+ctx     43   ep8 | 77.47 77.47 83.97 | 75.22 75.25 81.59
+  St  pair+ctx     44   ep3 | 78.09 78.09 82.98 | 73.65 73.75 82.65
+  QUAN SÁT: ZS chọn epoch CUỐI (4) ở 8/9 lần, Stance chọn epoch cuối (8) ở 4/9 lần -> có thể CHƯA HỌC ĐỦ;
+  nếu chạy lại M2, nên thử tăng epoch (ZS 6-8).
+
+
+3. M2 — PHÂN TÍCH LOCAL (node tools/m2_local.js, phần (1))
+-----------------------------------------------------------------------------
+Mốc "Suy từ dự đoán LRKF v1": lấy d = pF − pA của LRKF cho cha và con; khác dấu -> khác phe; điểm AUC = −d_cha·d_con.
+Ensemble 3 seed = trung bình xác suất 3 seed.
+
+ZS-CSD                             DEV mF1 / Acc / AUC          TEST mF1 / Acc / AUC
+  Suy từ dự đoán LRKF v1           39.62 / 44.13 / 37.77        44.16 / 48.78 / 42.02
+  pair         (ensemble)          69.38 / 77.90 / 76.77        71.46 / 76.56 / 80.11
+  pair+target  (ensemble)          70.52 / 79.43 / 76.69        71.46 / 76.56 / 79.54
+  pair+ctx     (ensemble)          71.21 / 78.60 / 79.46        71.30 / 75.79 / 81.08
+Stanceosaurus
+  Suy từ dự đoán LRKF v1           56.61 / 57.41 / 59.19        55.87 / 56.00 / 64.40
+  pair         (ensemble)          74.07 / 74.07 / 82.50        77.98 / 78.00 / 85.26
+  pair+target  (ensemble)          76.20 / 76.23 / 82.79        79.00 / 79.00 / 86.74
+  pair+ctx     (ensemble)          77.16 / 77.16 / 84.39        76.70 / 76.75 / 84.15
+
+F1 / Precision / Recall TỪNG LỚP, M2 pair+ctx (TB 3 seed, ngưỡng 0.5):
+                 CÙNG phe F1 / P / R        KHÁC phe F1 / P / R
+  ZS  dev        55.7 / 52.4 / 59.7         85.2 / 87.2 / 83.4
+  ZS  test       59.4 / 58.7 / 60.1         82.4 / 82.8 / 82.0
+  St  dev        77.6 / 85.5 / 71.0         77.6 / 71.0 / 85.5
+  St  test       76.4 / 80.5 / 72.7         73.8 / 69.9 / 78.2
+  -> ZS: lớp hiếm "cùng phe" (30% cặp test) bắt được ~60%, đúng ~59% khi đoán; luật đa số bắt 0%.
+
+Bootstrap THEO TARGET (1000 lần, lấy lại cả target), M2 pair+ctx ensemble − LRKF, TEST:
+  ZS : ΔmF1 +26.83  CI95 [21.60, 31.97] ; ΔAUC +38.72 CI95 [32.64, 44.32]
+  St : ΔmF1 +20.50  CI95 [ 9.31, 31.75] ; ΔAUC +19.35 CI95 [ 7.23, 31.89]
+  -> CÓ Ý NGHĨA THỐNG KÊ ở cả 2 dataset (CI không chứa 0). Kết quả chắc chắn đầu tiên của đề tài.
+
+Đọc kết quả M2:
+  - M2 ĐẠT tiêu chí giữ (vượt rõ luật đa số và LRKF ở cả mF1 và AUC).
+  - Chủ đề KHÔNG giúp trên ZS (pair ≈ pair+target) -> ủng hộ giả thuyết "quan hệ đọc được không cần chủ đề"
+    -> chuyển giao zero-shot.
+  - ctx (câu ông) giúp ZS NHẤT QUÁN dev và test (+1.3 mF1, +1.1 AUC so với pair).
+  - Stance: dev chọn pair+ctx nhưng test pair+target tốt nhất (dev/test ngược nhau; chỉ 400 cặp test, ~±2.5 acc)
+    -> trong nhiễu; theo quy tắc báo cáo biến thể dev chọn (pair+ctx 75.10).
+  - ZS acc chỉ +5 so với đa số (75.4 vs 70.1) vì 70% cặp khác phe; giá trị nằm ở NHẬN RA CẶP CÙNG PHE (mF1, AUC).
+  - LRKF suy ra quan hệ trên ZS còn TỆ HƠN ngẫu nhiên (AUC 42) — hệ quả của việc LRKF đoán chiều theo vị trí trong cây.
+
+
+4. M3 THỬ (chia phe) — PHÂN TÍCH LOCAL, phần (2)
+-----------------------------------------------------------------------------
+Cách làm (tools/m2_local.js, hàm partition):
+  - Mỗi target: nút = NGƯỜI DÙNG (mọi bình luận cùng người coi như cùng phe — dựa trên ~94% giữ lập trường).
+  - Cạnh giữa 2 người = tổng trọng số các cặp trả lời giữa họ. 3 kiểu trọng số:
+      "cấu trúc"      : mọi cặp trả lời = −1 (khác phe) — giống phần chia phe của COD.
+      "M2 pair+ctx"   : log((1−p)/p), p = xác suất khác phe của M2 (dương = cùng phe), từng seed riêng.
+      "nhãn thật"     : ±3 theo nhãn cặp (chỉ cặp có nhãn) — TRẦN của bước phân hoạch, chỉ để chẩn đoán.
+  - Mỗi thành phần liên thông ≥ 2 người: vector riêng lớn nhất (lặp lũy thừa) -> dấu = phe, rồi tinh chỉnh cục bộ
+    (lật người nếu tăng Σ w·s_u·s_v). Người không có cạnh -> không có phe.
+  - "Độ thuần (oracle)" = % nút F/A (thuộc thành phần ≥2 người) đúng chiều khi MỖI thành phần lấy hướng ORACLE
+    (1 bit nhãn thật / thành phần) = trần M3 khi M4 hoàn hảo.
+
+                                    phủ nút F/A   số thành phần   độ thuần (oracle)
+  ZS dev   cấu trúc                 100.0%        45              77.60
+  ZS dev   M2 pair+ctx              100.0%        45              76.63 ± 0.71
+  ZS dev   nhãn thật                 95.8%        54              97.81
+  ZS test  cấu trúc                 100.0%        45              75.30
+  ZS test  M2 pair+ctx              100.0%        45              74.62 ± 0.60
+  ZS test  nhãn thật                 96.1%        52              97.92
+  St dev   cấu trúc                  94.1%       321              76.82
+  St dev   M2 pair+ctx               94.1%       321              81.53 ± 0.07
+  St dev   nhãn thật                 43.6%       146              95.69
+  St test  cấu trúc                  90.9%       392              80.67
+  St test  M2 pair+ctx               90.9%       392              82.14 ± 1.45
+  St test  nhãn thật                 43.6%       156              96.79
+
+Đọc kết quả M3:
+  - ZS: M2 KHÔNG cải thiện chia phe so với luật cấu trúc (74.6 vs 75.3). Cạnh M2 sai ~25%, luật sai ~30%; sau khi
+    gộp nhiều cạnh theo người dùng thì như nhau. Khoảng trống tới trần ~98% là do LỖI CẠNH.
+    -> M3 trên ZS chỉ có ích khi M2 chính xác hơn nhiều, hoặc khi dùng xác suất M2 một cách MỀM.
+  - Stance: M2 +1.5 (test), +4.7 (dev). Nhưng đồ thị vỡ thành ~392 thành phần nhỏ cho 44 target
+    (người dùng Twitter ít trả lời nhau) -> cần rất nhiều bit hướng; độ thuần oracle trên thành phần nhỏ dễ cao giả.
+  - Cột "nhãn thật" của Stance chỉ phủ 43.6% vì chỉ 400 cặp có nhãn.
+
+
+5. PIPELINE THỬ — PHÂN TÍCH LOCAL, phần (3)
+-----------------------------------------------------------------------------
+Quy tắc: Neutral theo LRKF v1 (argmax); nút còn lại: nếu có phe -> chiều = phe × hướng thành phần;
+  không có phe -> chiều theo LRKF (dấu pF − pA). Hướng thành phần:
+    oracle-hướng   : từ nhãn thật (TRẦN của M4, không báo cáo như kết quả)
+    hướng LRKF     : dấu Σ_{nút trong tp} phe × (pF − pA)            (hợp lệ, không nhãn)
+    hướng LRKF+NLI : dấu Σ phe × (pF − pA + 0.5·nli_stance)          (hợp lệ, không nhãn)
+  "bit đúng" = số thành phần có hướng LRKF+NLI trùng hướng oracle (thành phần có nút F/A), từng seed.
+
+Macro-F1 3 lớp:
+                         LRKF v1   oracle-hướng   hướng LRKF     hướng LRKF+NLI   bit đúng (LRKF+NLI)
+  ZS dev   cấu trúc      42.21     54.53          42.35          41.59            25/44
+  ZS dev   M2 pair+ctx   42.21     53.79 ± 0.38   41.57 ± 0.66   41.43 ± 0.10     23/44 26/45 26/45
+  ZS dev   nhãn thật     42.21     63.97          36.36          41.16            29/54
+  ZS test  cấu trúc      45.61     57.67          44.09          45.22            22/44
+  ZS test  M2 pair+ctx   45.61     56.80 ± 0.40   42.52 ± 0.75   48.17 ± 1.05     28/45 27/45 28/45
+  ZS test  nhãn thật     45.61     67.65          46.24          46.81            28/52
+  St dev   cấu trúc      57.99     63.89          57.34          57.72            168/242
+  St dev   M2 pair+ctx   57.99     65.44 ± 0.24   57.46 ± 0.14   57.60 ± 0.82     180/253 175/249 180/253
+  St dev   nhãn thật     57.99     65.52          59.14          59.79            107/145
+  St test  cấu trúc      62.15     64.47          58.96          59.44            238/320
+  St test  M2 pair+ctx   62.15     65.03 ± 0.60   59.30 ± 0.59   59.75 ± 0.41     264/345 258/335 258/334
+  St test  nhãn thật     62.15     67.55          63.67          63.64            124/156
+  (LRKF v1 chi tiết: ZS dev F 37.96 A 33.27 N 55.39, chiều F/A đúng 49.0%;
+                     ZS test F 44.13 A 33.26 N 59.45, chiều 52.5%;
+                     St dev F 56.79 A 47.03 N 70.14, chiều 65.9%; St test F 60.59 A 53.99 N 71.88, chiều 73.9%.)
+
+Đọc kết quả pipeline:
+  - TRẦN M4 (hướng oracle) trên ZS: 45.61 -> ~57 (+11) với phe từ M2 hoặc cấu trúc; -> 67.65 nếu phe hoàn hảo.
+    => M4 (đoán phe nào ủng hộ chủ đề) là phần QUYẾT ĐỊNH của cả hướng.
+  - Hướng thực tế (LRKF/NLI) trên ZS vẫn gần ngẫu nhiên (27-28/45 thành phần ~61% trên test, 23-26/45 trên dev).
+    ZS test 48.17 trông tốt nhưng DEV GIẢM (41.43 < 42.21) -> KHÔNG được báo cáo, có thể do may.
+  - Stance: quyết định cứng theo phe làm HẠI (59.75 < 62.15) vì ghi đè chiều mà LRKF vốn đúng ~74%.
+
+
+6. KẾT LUẬN VÀ VIỆC TIẾP THEO (đề xuất, người dùng chưa chọn)
+-----------------------------------------------------------------------------
+  - M2: GIỮ. Module đo riêng tốt, có ý nghĩa thống kê, ủng hộ giả thuyết "không cần chủ đề". Không cần chạy thêm GPU
+    (độ lệch chuẩn < 1.5), trừ khi muốn thử tăng epoch (best epoch thường là epoch cuối).
+  - M3 cứng: chưa tạo lợi ích (ZS ngang luật cấu trúc, Stance làm hại khi ghép pipeline).
+  - Đề xuất (a): M3 MỀM — dùng khung Ising của SCD nhưng J riêng cho từng cặp người từ M2 (thay J hằng đo trên train);
+    γ/κ chọn trên dev; thử local hoàn toàn.
+  - Đề xuất (b): làm M4 sớm (trần +11 F1 trên ZS); hiện hướng phe chỉ đúng ~61% thành phần.
+  - Mọi đánh giá pipeline dùng LRKF v1 làm tạm cho M1 (Neutral) và bằng chứng chiều; khi có M1/M4 thật thì thay vào.
+
+
+7. CHẨN ĐOÁN M3: M3 CÓ LÀM HỎNG M2 KHÔNG, HAY GIẢ ĐỊNH NÀO SAI? (2026-12-09)
+-----------------------------------------------------------------------------
+Câu hỏi của người dùng: "M2 tốt mà M3 không hơn luật thô — nhỡ M3 làm tệ đi hoặc có giả định sai?"
+Script: node tools/m3_diag.js  (output: results/m2_dump/m3_diag_output.txt) ; node tools/m3_damage.js [dev|test]
+Ngoài ra: M2 theo độ sâu (tính inline, số ở 7.4).
+
+7.1. M3 KHÔNG làm hỏng M2 — ngược lại còn sửa được cạnh (độ đúng trên cặp có nhãn, TB 3 seed):
+                     M2 thô     sau M3 (quan hệ suy ra từ phe)    M3 làm hỏng / sửa được (từng seed)
+  ZS dev             77.9       79.9                              56/87 48/75 54/85
+  ZS test            75.4       77.3                              50/79 57/76 46/76
+  St dev             77.6       78.9                              8/14 9/12 7/11
+  St test            75.2       76.6                              7/16 6/12 10/12
+  -> Gộp theo người + nhất quán chu trình sửa nhiều cạnh hơn làm hỏng. Lỗi KHÔNG nằm ở việc M3 phá M2.
+
+7.2. Thuật toán chia không phải nút thắt: 100 lần khởi tạo ngẫu nhiên + tinh chỉnh tìm được điểm Σw·s·s cao hơn
+  nghiệm phổ ở 24-33% thành phần (ZS), nhưng độ thuần của nghiệm tốt hơn đó KHÔNG cao hơn (74.4-74.8 vs 74.5).
+  Stance: 0-1% (đồ thị nhỏ, nghiệm phổ đã tối ưu).
+
+7.3. Giả định "gộp theo người dùng" ĐÚNG: nếu mỗi người lấy chiều đa số (nhãn thật) của chính họ thì đúng
+  ZS 99.4% (dev) / 99.0% (test), Stance 97.7% nút F/A.
+
+7.4. HAI GIẢ ĐỊNH SAI (nguyên nhân thật):
+  (a) "Đồ thị có dư thừa để bỏ phiếu sửa lỗi" — SAI. Đồ thị người dùng gần như CÂY (dạng sao quanh tác giả bài gốc):
+        ZS test: 1365 người, 1512 cặp người có cạnh, 45 thành phần -> chỉ 192 chu trình độc lập (4.3 / cây ~30 người);
+        63% cặp có nhãn nằm trên CẠNH CẦU (không nằm trên chu trình nào -> không cạnh nào khác "bỏ phiếu" được).
+        Stance test: 0.9 chu trình / target, 90% cặp có nhãn trên cạnh cầu.
+      -> Phe của một người ≈ tích dấu các cạnh trên ĐƯỜNG DUY NHẤT tới gốc; mỗi cạnh sai lật cả nhánh.
+  (b) "M2 tốt đều mọi nơi" — SAI. M2 YẾU NHẤT đúng ở cặp TRẢ LỜI BÀI GỐC (độ sâu 1), là cạnh quyết định phe của
+      phần lớn người dùng (tác giả bài gốc là tâm của hình sao):
+                     độ sâu 1 (trả lời bài gốc)          độ sâu 2                       độ sâu 3+
+        ZS dev       322 cặp, acc 62.6 (đa số 55.6),     518, acc 79.7 (80.7), AUC 77.0  599, acc 84.5 (84.5), AUC 78.2
+                     AUC 68.0
+        ZS test      373 cặp, acc 60.1 (đa số 54.2),     542, acc 77.5 (71.2), AUC 80.6  514, acc 84.4 (80.5), AUC 85.5
+                     AUC 65.5
+        St test      236, acc 77.0 (66.5), AUC 82.2      93, acc 68.8 (59.1), AUC 70.9   71, acc 77.5 (63.4), AUC 84.7
+      Trên cạnh giữa 2 người có phe gold (cấp người dùng, cả cạnh có bài Neutral), sau M3, ZS test, M2 seed1234:
+        cạnh sai theo độ sâu: 1: 35.8% | 2: 24.1% | 3+: 15.3%   (luật cấu trúc: 44.7% | 31.5% | 18.6%)
+        tổng cạnh sai 26.6% (luật 33.8%) nhưng NGƯỜI sai phe 27.1% (luật 28.9%), BÀI sai 24.4% (luật 24.0%).
+      -> M2 tốt hơn luật trên cạnh, nhưng người dùng phần lớn chỉ nối với tâm bằng 1 cạnh độ sâu 1, nơi M2 chỉ đúng ~64%,
+         nên phe của họ gần như do cạnh yếu nhất quyết định. Thêm: người viết ≥5 bài F/A bị sai nhiều hơn với M2
+         (test 13.9% bài vs luật 5.5%; dev ngược lại 3.9% vs 9.4%) -> dao động theo vài người nặng ký.
+  (c) Số liệu TRUNG BÌNH của M2 (AUC ~80) bị chi phối bởi cặp sâu, nơi luật đa số đã đúng 80-85% — tức M2 mạnh ở chỗ
+      M3 ít cần, yếu ở chỗ M3 cần nhất.
+
+7.5. Ý NGHĨA: giả thuyết "quan hệ phe đọc được không cần chủ đề" ĐÚNG cho tranh luận người–người (độ sâu ≥2), nhưng
+  YẾU cho trả lời bài gốc: bài gốc ZS thường là tin/bài dài, lập trường của nó cần hiểu ngữ dụng + chủ đề (chính là
+  khó khăn của hướng tuyệt đối, xem HANDOFF 8f). Trả lời bài gốc ≈ phán đoán lập trường với bài gốc ≈ gần với M4.
+  Hướng xử lý có thể (chưa làm): (1) M2 riêng cho cặp độ sâu 1 / thêm đặc trưng độ sâu; (2) M3 không tin cạnh độ sâu 1
+  (trọng số theo độ tin cậy từng độ sâu, ước lượng trên DEV); (3) nhập cặp độ sâu 1 vào M4 (đoán lập trường với bài gốc).
+  Các biến thể trọng số khác (chặn |w|, cứng ±1, hiệu chỉnh prior, bỏ cạnh LRKF-Neutral): không biến thể nào nâng độ thuần
+  test ZS rõ rệt (73.1-74.8); dev có +2 với hiệu chỉnh prior / bỏ cạnh Neutral nhưng test không theo.
+
+
+8. TRẦN TỪNG PHẦN CỦA BÀI TOÁN (2026-12-09, tính từ scd_dump LRKF v1) — để chọn module làm tiếp
+-----------------------------------------------------------------------------
+  Macro-F1 nếu MỘT phần hoàn hảo, phần còn lại giữ LRKF v1:
+                 LRKF v1   M1 hoàn hảo (có lập trường?) + chiều LRKF   Neutral LRKF + chiều F/A hoàn hảo
+  ZS dev         42.21     65.88                                      65.62
+  ZS test        45.61     68.00                                      69.43
+  St dev         57.99     76.43                                      76.30
+  St test        62.15     81.54                                      75.36
+  Lỗi tách Neutral của LRKF: ZS test 470/1652 bài F/A bị đoán Neutral, 339/932 bài Neutral bị đoán F/A;
+                             St test 347/1571 và 391/1334.
+  -> Phần "có lập trường hay không" (M1) có trần NGANG phần chiều trên ZS (+22 vs +24) và LỚN HƠN trên Stance (+19 vs +13),
+     trong khi chưa module nào nhắm vào nó. Phần chiều thì đã thử nhiều cách (đều ~50-61% trên ZS).
+  Lưu ý: trần là giới hạn trên lý thuyết, không phải mức đạt được.
+
+
+9. BOOTSTRAP THEO TARGET: ĐỘ THUẦN M2+M3 − LUẬT CẤU TRÚC (2026-12-09) — node tools/m3_bootstrap.js
+-----------------------------------------------------------------------------
+  (2000 lần lấy lại target; M2 = pair+ctx, độ thuần TB 3 seed; output: results/m2_dump/m3_bootstrap_output.txt)
+  ZS  dev : 76.69 vs 78.14 | Δ −1.46 CI95 [−5.37, +2.48] | target hơn/kém 22/20
+  ZS  test: 74.48 vs 75.30 | Δ −0.83 CI95 [−4.12, +2.94] | target hơn/kém 21/23
+  St  dev : 81.53 vs 76.82 | Δ +4.72 CI95 [+1.25, +7.84] | target hơn/kém 23/8   <- có ý nghĩa
+  St  test: 82.14 vs 80.67 | Δ +1.47 CI95 [−0.68, +4.02] | target hơn/kém 25/13  (P(Δ≤0) = 0.087)
+  KẾT LUẬN CHẶT: trên ZS, M2+M3 KHÔNG khác luật cấu trúc (CI chứa 0 ở cả dev và test; không nói được "tệ hơn").
+  Trên Stance, M2+M3 tốt hơn (có ý nghĩa ở dev, gần ý nghĩa ở test).
+  (Số độ thuần ở đây lệch ≤0.5 so với mục 4 vì chỉ tính người có cạnh trong đồ thị; cùng định nghĩa cho 2 bên.)
+
+10. LƯU Ý PHÁT HIỆN SAU (2026-12-09, khi thiết kế M1)
+  Bỏ trùng train của M2 giữ BẢN ĐẦU của mỗi nhóm soi gương. File ZS train luôn đặt chủ đề dạng thuận trước, nên sau bỏ
+  trùng gần như mọi chủ đề train là dạng thuận (ở mức mẫu M1: dạng phủ định 45% -> 2%; dev/test có 29-36% dạng phủ định).
+  Chỉ ảnh hưởng biến thể 'pair+target' (biến thể duy nhất của M2 đọc chủ đề). Kết luận "chủ đề không giúp M2 trên ZS"
+  vì vậy có thể bị yếu đi một phần do lệch này -> chỉ nên phát biểu "chủ đề không giúp trong cấu hình đã thử".
+  Biến thể được chọn (pair+ctx) không đọc chủ đề -> kết luận chính của M2 không đổi. M1 đã sửa (chọn ngẫu nhiên trong nhóm).

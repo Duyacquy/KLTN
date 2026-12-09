@@ -1,0 +1,332 @@
+
+##############################################################################################################
+# ZSCSD   (M1 = tgt+par, ensemble 3 seed; LRKF v1 = 1 − P(Neutral))
+##############################################################################################################
+
+(A) CÙNG MỘT CÂU, KHÁC NGỮ CẢNH (train, đã bỏ bản soi gương): 7 câu xuất hiện ở ≥2 hội thoại khác cha (15 bài);
+    trong đó 0 câu (0.0%) có CẢ nhãn "có lập trường" LẪN "trung lập" -> nhãn phụ thuộc ngữ cảnh, không chỉ câu chữ.
+
+(B) MỖI NGUỒN THÔNG TIN TÁCH "CÓ LẬP TRƯỜNG" ĐƯỢC BAO NHIÊU (AUC test; 50 = đoán mò)
+    chỉ độ sâu (tỉ lệ train)                         65.52
+    chỉ "bài cuối nhắc chủ đề" (+ độ sâu phá hoà)      68.46
+    độ sâu + nhãn THẬT của bài cha (oracle, bảng dev) 68.16   <- nếu biết chắc cha có LT hay không
+    LRKF v1                                          73.73
+    M1 cũ                                            69.46
+    (chỉ bài có cha trong split, n=2539) LRKF-điểm-của-CHA làm điểm cho CON: 64.32 | nhãn thật cha: 62.89
+
+(C) LỖI (ngưỡng chọn trên dev: LRKF 0.49, M1 0.46) — n=2584: cả đúng 60.7% | chỉ M1 sai 10.1% | chỉ LRKF sai 6.8% | CẢ HAI SAI 22.4%
+    cả hai sai: 580 bài = 160 bài CÓ LT bị đoán trung lập (bỏ sót) + 420 bài TRUNG LẬP bị đoán có LT (báo nhầm)
+    theo độ sâu:
+      sâu 0                          n=  45 | %LT  97.8 | cả hai sai   2.2% (bỏ sót 0, báo nhầm 1) | chỉ M1 sai 6.7% | chỉ LRKF sai 0.0%
+      sâu 1                          n= 445 | %LT  85.4 | cả hai sai  13.3% (bỏ sót 5, báo nhầm 54) | chỉ M1 sai 9.9% | chỉ LRKF sai 2.7%
+      sâu 2                          n= 877 | %LT  67.3 | cả hai sai  24.7% (bỏ sót 69, báo nhầm 148) | chỉ M1 sai 9.8% | chỉ LRKF sai 6.7%
+      sâu ≥3                         n=1217 | %LT  52.4 | cả hai sai  24.9% (bỏ sót 86, báo nhầm 217) | chỉ M1 sai 10.4% | chỉ LRKF sai 8.5%
+    theo nhãn thật bài cha:
+      cha có LT                      n=2029 | %LT  70.8 | cả hai sai  22.1% (bỏ sót 142, báo nhầm 307) | chỉ M1 sai 10.1% | chỉ LRKF sai 6.1%
+      cha trung lập                  n= 510 | %LT  33.5 | cả hai sai  25.5% (bỏ sót 18, báo nhầm 112) | chỉ M1 sai 10.2% | chỉ LRKF sai 10.0%
+      không có cha trong split       n=  45 | %LT  97.8 | cả hai sai   2.2% (bỏ sót 0, báo nhầm 1) | chỉ M1 sai 6.7% | chỉ LRKF sai 0.0%
+    theo bài cuối nhắc chủ đề:
+      có nhắc                        n= 698 | %LT  79.5 | cả hai sai  17.5% (bỏ sót 17, báo nhầm 105) | chỉ M1 sai 6.7% | chỉ LRKF sai 2.1%
+      không nhắc                     n=1886 | %LT  58.2 | cả hai sai  24.3% (bỏ sót 143, báo nhầm 315) | chỉ M1 sai 11.3% | chỉ LRKF sai 8.5%
+    theo cha nhắc chủ đề:
+      cha có nhắc                    n= 900 | %LT  70.7 | cả hai sai  20.9% (bỏ sót 36, báo nhầm 152) | chỉ M1 sai 8.4% | chỉ LRKF sai 4.7%
+      cha không nhắc                 n=1639 | %LT  59.3 | cả hai sai  23.9% (bỏ sót 124, báo nhầm 267) | chỉ M1 sai 11.0% | chỉ LRKF sai 8.1%
+      không có cha                   n=  45 | %LT  97.8 | cả hai sai   2.2% (bỏ sót 0, báo nhầm 1) | chỉ M1 sai 6.7% | chỉ LRKF sai 0.0%
+    theo độ dài bài cuối:
+      a ≤10 chữ                      n= 263 | %LT  50.2 | cả hai sai  20.9% (bỏ sót 25, báo nhầm 30) | chỉ M1 sai 18.3% | chỉ LRKF sai 6.8%
+      b 11-30                        n=1120 | %LT  58.5 | cả hai sai  25.0% (bỏ sót 89, báo nhầm 191) | chỉ M1 sai 11.4% | chỉ LRKF sai 8.8%
+      c >30                          n=1201 | %LT  72.0 | cả hai sai  20.4% (bỏ sót 46, báo nhầm 199) | chỉ M1 sai 7.0% | chỉ LRKF sai 4.9%
+
+(D) BỎ SÓT: nhãn CÓ lập trường, cả hai đoán TRUNG LẬP — 12 ví dụ ngẫu nhiên (cả LRKF và M1 cùng sai):
+  #2175 chủ đề: 反对江歌妈妈 | nhãn F | sâu 3 | cha: N | LRKF 0.32 M1 0.37
+      ông : 卖惨是门生意，她只是受害者亲属，她19年就把侮辱女儿的小黄文挂出来引流卖货
+      cha : 具体咱也不知道，反正尊重祝福吧
+      CUỐI: 那篇小黄文亲妈挂出来，下面一个店铺二维码，打赏60余次，女儿裸体任人看啊
+  #437 chủ đề: 开店 | nhãn A | sâu 4 | cha: A | LRKF 0.44 M1 0.30
+      ông : 对，我妈开店开了十来年了，全年无休这是最痛苦的。
+      cha : 我妈也是 还是自己家的门店 每年只有年初2回我外婆家才舍得关门 平常就是走开一小会 或者办点事找人看看店什么的 就算是过年外地人都关门回家 我妈妈也舍不得关 因为大家回家我们开门生意就在我家了
+      CUỐI: 对的，我家过年一天都没关门，过年是最忙的时候
+  #1075 chủ đề: 建议公务员考试取消35岁限制 | nhãn A | sâu 2 | cha: A | LRKF 0.43 M1 0.28
+      ông : 公务员考试都有年龄限制，难怪社会上有35岁焦虑症。具有一定社会经历思想更成熟才能更好的为人民服务
+      cha : 现实就是，随着无纸化办公还有各种信息技术的作用，很多40+的老油条已经直接躺平了。不是不会，而是不愿意去学。而且我是科长的话，如果今年找了一个新人然后年纪比我还大，我应该会很无奈[允悲]
+      CUỐI: 年轻人忙s，中老年人闲s[doge]
+  #1437 chủ đề: 反对学校课后服务 | nhãn A | sâu 2 | cha: A | LRKF 0.47 M1 0.40
+      ông : 还课后服务，不设不行吗？像我小学的时候，四点半上完课，一群小学生开开心心的回家，多好
+      cha : 为了防止教育向资本化倾斜 也是没办法的办法
+      CUỐI: 对，这个可能是这项规定的本意 。
+  #817 chủ đề: 公办中小学教师招聘没有编制 | nhãn A | sâu 3 | cha: A | LRKF 0.04 M1 0.31
+      ông : 同事，30来岁，家长挑刺，情绪激动，脑溢血了。学校比较大，好几个同事住过院了，感觉隔壁医院就是为了救我们的
+      cha : 我闺蜜高中老师，他们学校教师比较多，但三十多岁的年轻老师里已经有好几个患癌的了，给她吓得不轻，我村小老师，大家都有不同程度的结节
+      CUỐI: 我甲状腺乳腺结节，有时候想想都划不来
+  #836 chủ đề: 公办中小学教师招聘没有编制 | nhãn A | sâu 3 | cha: A | LRKF 0.30 M1 0.22
+      ông : 放心吧不会取消，一个国家教育是根本，很重要，这个队伍必须稳定的
+      cha : 现在敌特渗透太厉害了
+      CUỐI: 恨不得大乱
+  #2362 chủ đề: 体制内工作不好 | nhãn F | sâu 2 | cha: A | LRKF 0.23 M1 0.08
+      ông : 体制内待遇那么好，谁不爱啊
+      cha : 普通打工5000左右，体制1万+[二哈]我就是体制的
+      CUỐI: 同样是体制内，我一个月到手不到三千[跪了][泪]
+  #2233 chủ đề: 抵制病态整容娘炮审美 | nhãn F | sâu 1 | cha: A | LRKF 0.21 M1 0.39
+      cha : 倡导你们的光头审美吗？
+      CUỐI: 名都没点就急了也太心虚了[doge]
+  #1382 chủ đề: 反对丁克 | nhãn F | sâu 4 | cha: A | LRKF 0.20 M1 0.12
+      ông : 你爸妈要是跟你说后悔生你了你怎么想？
+      cha : 我是独生女 我和我爸说我不生孩子了 我爸支持 意思养我太累了[允悲]
+      CUỐI: 但你爸还是没说出后悔生你这种冰冷无情的话啊
+  #1826 chủ đề: 反对新能源电车 | nhãn F | sâu 2 | cha: F | LRKF 0.09 M1 0.43
+      ông : 我还是喜欢油车[doge]
+      cha : 坐过滴滴电动车，差点想吐，朋友的电动车也坐过，也是想吐。一加油那会太难受了。。。油车就不会这样
+      CUỐI: 我！也！是！我以为只有我自己这样[苦涩]我还一度怀疑是我太矫情[苦涩]
+  #2360 chủ đề: 体制内工作不好 | nhãn A | sâu 2 | cha: F | LRKF 0.22 M1 0.17
+      ông : 体制内待遇那么好，谁不爱啊
+      cha : 待遇并不好，只是稳定而已，稳定地拿每月三千的工资，绩效一年两万撑死了，还时常拖着不发。福利什么的，我们单位逢年过节最多一桶油加20斤大米[开学季]
+      CUỐI: 我看你挺嫌弃的 那不喜欢可以辞职让给需要的人[开学季]
+  #859 chủ đề: 谭竹 | nhãn F | sâu 3 | cha: N | LRKF 0.06 M1 0.16
+      ông : 真想知道在法律上，我对象转给我520，我给他买了700的鞋，算到最后，我是不是还要再还给他520？。。。。。
+      cha : “520“1314”这种特殊含义的数字会被认定是自愿赠予，之前看一个律师讲过
+      CUỐI: 现在不好说了[doge]外一他跳河
+
+(D) BÁO NHẦM: nhãn TRUNG LẬP, cả hai đoán CÓ lập trường — 12 ví dụ ngẫu nhiên (cả LRKF và M1 cùng sai):
+  #2046 chủ đề: 以成绩为评价学生的唯一标准的教育制度存在问题 | nhãn N | sâu 4 | cha: N | LRKF 0.84 M1 0.88
+      ông : 真的是笑死我了，怎么还有你这样的人存在[太开心]，你没事吧多吃点溜溜梅，一个思想有问题不全面的应该早点回炉重造哦哦[太开心][太开心]
+      cha : 把我整乐了[偷笑]我不回炉重造也比你强键盘侠
+      CUỐI: 要想做事先学会做人 我不知道你成绩是否优越 但看到了你不会做人
+  #284 chủ đề: 打国产新冠疫苗 | nhãn N | sâu 3 | cha: N | LRKF 0.55 M1 0.71
+      ông : 我做过手术现在甲减 前段时候又发现过敏性紫癜 免疫力还低 我现在在学校代课 学校三天两头催我们打 我那天去问大夫 大夫说不建议我打 结果当天下午我们主任就给我转了个微信小文章 说我不在禁忌症里 那我是听大夫的还是看那微信
+      cha : 还是学生的话不要跟主任说什么，直接去医院开个不能或者不建议打疫苗的证明吧，我也是甲减吃了十年优甲乐免疫力一年不如一年，医生也不建议我打。
+      CUỐI: 我也吃了小四年了 甲减本来就容易免疫力低
+  #1060 chủ đề: 建议公务员考试取消35岁限制 | nhãn N | sâu 4 | cha: N | LRKF 0.58 M1 0.47
+      ông : 你以后也会老的，你老了年轻人也想换掉你，都一样
+      cha : 不好意思我们单位就是竞争上岗，投简历博士学位起步，非升即走，被优化是我能力不够[吃瓜]
+      CUỐI: 那为什么怕放开年龄限制？不是非升即走吗？
+  #17 chủ đề: 格力 | nhãn N | sâu 3 | cha: A | LRKF 0.74 M1 0.65
+      ông : 美的也好不到哪里去 美的也是资本压榨很严重 进去就是廉价劳动力
+      cha : 美的好歹舍得发工资，对于人才还发股票。不像格力还要员工自己掏钱买，还不许卖[笑cry]
+      CUỐI: 你说的这种只针对高层和技术人才 你了解一下工厂普工的工资 有些甚至连5k都达不到 早八晚八两班倒 已经算上了夜班补贴的情况下 问就是我进去做过[doge]
+  #1155 chủ đề: 地铁不应该单独设置女性车厢 | nhãn N | sâu 2 | cha: A | LRKF 0.66 M1 0.73
+      ông : 上海地铁能挤上去就不错了，不要提不切实际的要求，我作为女性，也觉得设置女性车厢没有必要[微笑]
+      cha : 你知道作为一个孕妇，没有让座位的悲哀吗？
+      CUỐI: 作为过来人告诉你，打车
+  #2038 chủ đề: 以成绩为评价学生的唯一标准的教育制度存在问题 | nhãn N | sâu 5 | cha: N | LRKF 0.69 M1 0.56
+      ông : 我好像没说成绩不好是坏人吧[汗][汗]应试教育下不就是看成绩，难道成绩好的全是坏人，全是低能？
+      cha : 我也没说成绩好的低能啊 什么理解…[二哈]
+      CUỐI: 你先看看你自己说的[二哈]
+  #1105 chủ đề: 反对降低英语教学比重建议 | nhãn N | sâu 5 | cha: F | LRKF 0.54 M1 0.52
+      ông : 不能美国英国期刊不尊重其他语种，我们便不尊重。
+      cha : 呃可是总要学一门外语来看论文的吧，而现在显然是英语基础最好，比如大家都能说上来两句英语歌，那法语歌呢？
+      CUỐI: 是否可以成立一个机构翻译国外所有论文？
+  #1035 chủ đề: 建议公务员考试取消35岁限制 | nhãn N | sâu 4 | cha: N | LRKF 0.85 M1 0.63
+      ông : 讲得年轻的公务员不会老一样10年8年那个小姐姐也成为你口中的大爷大妈
+      cha : 干的好的，10年就升职了阿，一批一批总是新生力量
+      CUỐI: 2 3十年才退休一批，每年几乎都新招，哪有那么多岗位顶上去，大多数人都在那个岗位一辈子，尤其是女性
+  #2463 chủ đề: 春节不应禁放烟花 | nhãn N | sâu 3 | cha: F | LRKF 0.74 M1 0.95
+      ông : 支持全面禁放，大概从我15岁开始，连续十几年年，春节就没见过那种大太阳，几乎全是雾霾天，偶尔下午出来模糊的太阳，从三年前禁止燃放后，初一到初七，那种大太阳连续好几天，外地人体验不到这种失而复得的喜悦
+      cha : 现在在放烟花吗，你看看空气质量
+      CUỐI: 你现在半天没有吃饭，依然很健康，并不等于你不需要吃饭。
+  #23 chủ đề: 格力 | nhãn N | sâu 3 | cha: N | LRKF 0.66 M1 0.60
+      ông : 美的也好不到哪里去 美的也是资本压榨很严重 进去就是廉价劳动力
+      cha : 美的可不廉价，工资很高
+      CUỐI: 你是指高层还是研发人员工资高 总不是说普通工人工资高吧[doge]
+  #2495 chủ đề: 反感男性化妆 | nhãn N | sâu 3 | cha: A | LRKF 0.62 M1 0.72
+      ông : ps，说博主思想旧的，可以换位思考。虽然说现在男生化妆没什么，同性恋正常。即使你在生活中真的遇到了，你也不会觉得怎么样。如果出现在自己孩子身上，你们就不会这样想，因为之前是事不关己。
+      cha : 出现在我孩子身上我也支持他啊 他出生了就是一个独立的个体 他只要不做昧着良心、对他成长不利的事我都支持 同性恋化妆什么的很奇怪吗[疑问] 我肯定不会把我的思想强加在他身上 他开心就好 而且打si人是犯法的哦[二哈]
+      CUỐI: 真的会打死吗，父母说话不都是这样吗
+  #2447 chủ đề: 春节不应禁放烟花 | nhãn N | sâu 4 | cha: N | LRKF 0.55 M1 0.87
+      ông : 放不放烟花，雾霾该有还是有，山东这两天雾霾挺严重的吧，关键是没人放烟花哦[偷笑]那么雾霾怎么来的呢[偷笑]
+      cha : 回答你的问题很简单，你已经两个小时没吃东西，但是还很健康。所以以后都省了
+      CUỐI: 哈哈，破防了，气象败坏了，开始诅咒人死了
+
+##############################################################################################################
+# STANCE   (M1 = tgt+par+gp, ensemble 3 seed; LRKF v1 = 1 − P(Neutral))
+##############################################################################################################
+
+(A) CÙNG MỘT CÂU, KHÁC NGỮ CẢNH (train, đã bỏ bản soi gương): 13 câu xuất hiện ở ≥2 hội thoại khác cha (59 bài);
+    trong đó 7 câu (53.8%) có CẢ nhãn "có lập trường" LẪN "trung lập" -> nhãn phụ thuộc ngữ cảnh, không chỉ câu chữ.
+      "httpurl": N [chủ đề Infrared therm | cha: The Pineal Gland Diet HTTPUR] ; LT [chủ đề Life insurance | cha: Stay on top of your clients ] ; LT [chủ đề Fossil fuels a | cha: @USER Tough stance against A] ; N [chủ đề Glaxosmithklin | cha: The Coalition for Epidemic P]
+      ".": LT [chủ đề In Malaysia ma | cha: .@USER europe claimed during] ; LT [chủ đề In Malaysia ma | cha: .@USER , Time to get your fa] ; LT [chủ đề Canada has int | cha: [Article Title]: CBC News Al] ; N [chủ đề Bill Gates’ Zi | cha: [Article Title]: The emergin]
+      "httpurlhttpurl": N [chủ đề Glaxosmithklin | cha: HTTPURL] ; LT [chủ đề Luciferase is  | cha: [Article Title]: STEPHANIEMM] ; LT [chủ đề Infrared therm | cha: quote from an australian nur]
+      "the": N [chủ đề The spike prot | cha: All the members of my Adjuva] ; LT [chủ đề The false posi | cha: the department of health doe]
+      "⁦": N [chủ đề These COVID-19 | cha: [Article Title]: Access to t] ; LT [chủ đề Hydroxychloroq | cha: [Article Title]: Top Cuomo o]
+      "if": N [chủ đề Church bells r | cha: [Article Title]: Biden coron] ; LT [chủ đề Hunza people a | cha: My dad and I tried telling h]
+
+(B) MỖI NGUỒN THÔNG TIN TÁCH "CÓ LẬP TRƯỜNG" ĐƯỢC BAO NHIÊU (AUC test; 50 = đoán mò)
+    chỉ độ sâu (tỉ lệ train)                         59.54
+    chỉ "bài cuối nhắc chủ đề" (+ độ sâu phá hoà)      71.19
+    độ sâu + nhãn THẬT của bài cha (oracle, bảng dev) 65.48   <- nếu biết chắc cha có LT hay không
+    LRKF v1                                          82.67
+    M1 cũ                                            81.70
+    (chỉ bài có cha trong split, n=1152) LRKF-điểm-của-CHA làm điểm cho CON: 66.87 | nhãn thật cha: 70.02
+
+(C) LỖI (ngưỡng chọn trên dev: LRKF 0.53, M1 0.24) — n=2905: cả đúng 64.9% | chỉ M1 sai 10.3% | chỉ LRKF sai 8.8% | CẢ HAI SAI 16.0%
+    cả hai sai: 466 bài = 137 bài CÓ LT bị đoán trung lập (bỏ sót) + 329 bài TRUNG LẬP bị đoán có LT (báo nhầm)
+    theo độ sâu:
+      sâu 0                          n=  99 | %LT  45.5 | cả hai sai  22.2% (bỏ sót 5, báo nhầm 17) | chỉ M1 sai 6.1% | chỉ LRKF sai 5.1%
+      sâu 1                          n= 801 | %LT  59.7 | cả hai sai  18.1% (bỏ sót 39, báo nhầm 106) | chỉ M1 sai 9.7% | chỉ LRKF sai 6.5%
+      sâu 2                          n= 666 | %LT  64.3 | cả hai sai  14.1% (bỏ sót 23, báo nhầm 71) | chỉ M1 sai 9.8% | chỉ LRKF sai 9.0%
+      sâu ≥3                         n=1339 | %LT  46.3 | cả hai sai  15.3% (bỏ sót 70, báo nhầm 135) | chỉ M1 sai 11.2% | chỉ LRKF sai 10.4%
+    theo nhãn thật bài cha:
+      cha có LT                      n= 640 | %LT  75.6 | cả hai sai  14.7% (bỏ sót 35, báo nhầm 59) | chỉ M1 sai 9.8% | chỉ LRKF sai 10.0%
+      cha trung lập                  n= 512 | %LT  36.1 | cả hai sai  12.9% (bỏ sót 7, báo nhầm 59) | chỉ M1 sai 10.7% | chỉ LRKF sai 9.8%
+      không có cha trong split       n=1753 | %LT  51.5 | cả hai sai  17.5% (bỏ sót 95, báo nhầm 211) | chỉ M1 sai 10.3% | chỉ LRKF sai 8.1%
+    theo bài cuối nhắc chủ đề:
+      có nhắc                        n=1439 | %LT  71.7 | cả hai sai  16.3% (bỏ sót 53, báo nhầm 182) | chỉ M1 sai 7.5% | chỉ LRKF sai 7.7%
+      không nhắc                     n=1466 | %LT  36.8 | cả hai sai  15.8% (bỏ sót 84, báo nhầm 147) | chỉ M1 sai 13.0% | chỉ LRKF sai 9.9%
+    theo cha nhắc chủ đề:
+      cha có nhắc                    n=1412 | %LT  66.4 | cả hai sai  16.6% (bỏ sót 53, báo nhầm 182) | chỉ M1 sai 10.6% | chỉ LRKF sai 7.4%
+      cha không nhắc                 n=1394 | %LT  42.3 | cả hai sai  15.0% (bỏ sót 79, báo nhầm 130) | chỉ M1 sai 10.3% | chỉ LRKF sai 10.5%
+      không có cha                   n=  99 | %LT  45.5 | cả hai sai  22.2% (bỏ sót 5, báo nhầm 17) | chỉ M1 sai 6.1% | chỉ LRKF sai 5.1%
+    theo nhãn gốc chi tiết:
+      Discussing                     n= 336 | %LT   0.0 | cả hai sai  38.7% (bỏ sót 0, báo nhầm 130) | chỉ M1 sai 17.0% | chỉ LRKF sai 7.1%
+      Discussing/Refuting            n= 361 | %LT 100.0 | cả hai sai  10.0% (bỏ sót 36, báo nhầm 0) | chỉ M1 sai 5.5% | chỉ LRKF sai 13.3%
+      Discussing/Supporting          n= 746 | %LT 100.0 | cả hai sai  11.7% (bỏ sót 87, báo nhầm 0) | chỉ M1 sai 5.9% | chỉ LRKF sai 11.4%
+      Irrelevant                     n= 967 | %LT   0.0 | cả hai sai  18.8% (bỏ sót 0, báo nhầm 182) | chỉ M1 sai 15.2% | chỉ LRKF sai 7.7%
+      Querying                       n=  31 | %LT   0.0 | cả hai sai  54.8% (bỏ sót 0, báo nhầm 17) | chỉ M1 sai 22.6% | chỉ LRKF sai 3.2%
+      Refuting                       n= 192 | %LT 100.0 | cả hai sai   2.6% (bỏ sót 5, báo nhầm 0) | chỉ M1 sai 5.7% | chỉ LRKF sai 3.6%
+      Supporting                     n= 272 | %LT 100.0 | cả hai sai   3.3% (bỏ sót 9, báo nhầm 0) | chỉ M1 sai 4.8% | chỉ LRKF sai 6.3%
+    theo độ dài bài cuối:
+      a ≤8 từ                        n= 466 | %LT  39.3 | cả hai sai  18.5% (bỏ sót 23, báo nhầm 63) | chỉ M1 sai 12.0% | chỉ LRKF sai 9.2%
+      b 9-25                         n=1018 | %LT  60.0 | cả hai sai  14.4% (bỏ sót 42, báo nhầm 105) | chỉ M1 sai 9.1% | chỉ LRKF sai 9.0%
+      c >25                          n=1421 | %LT  54.7 | cả hai sai  16.4% (bỏ sót 72, báo nhầm 161) | chỉ M1 sai 10.6% | chỉ LRKF sai 8.5%
+
+(D) BỎ SÓT: nhãn CÓ lập trường, cả hai đoán TRUNG LẬP — 12 ví dụ ngẫu nhiên (cả LRKF và M1 cùng sai):
+  #1009 chủ đề: NASA added a 13th zodiac sign Ophichus | nhãn F | sâu 1 | cha: — | LRKF 0.21 M1 0.03 | gốc: Discussing/Supporting
+      cha : Stay calm, but @USER have changed your star sign! 😮 Here is what you are now apparently... ⭐️ #Horoscope #NASA #starsigns HTTPURL
+      CUỐI: @USER Wait... My birthday’s April 18th... Am I a Pisces or an Aries? Am I both? Is that a thing that can happen?
+  #42 chủ đề: Swine flu is more dangerous than COVID-19 | nhãn A | sâu 5 | cha: — | LRKF 0.26 M1 0.02 | gốc: Discussing/Refuting
+      ông : @USER Just gonna leave this here... HTTPURL
+      cha : @USER Let me remind you that was 2009-2010 and Obama stopped ALL TESTING in 2009 stating it was a waste of time and funds. We already knew i
+      CUỐI: @USER Let's do some simple math... '09 to '10 that is 12,270 deaths. Even if it continued at that pace for the next 10 YEARS (which it has not), we would have 122,000 deaths to date. Hm...what are we 
+  #597 chủ đề: Swine flu is more dangerous than COVID-19 | nhãn A | sâu 5 | cha: — | LRKF 0.30 M1 0.08 | gốc: Discussing/Refuting
+      ông : @USER No sir, 1. That virus originated in the U S, trump gets blamed for Covid, so Obama/Biden gets it for H1N
+      cha : @USER The numbers would have been worse, but they stopped counting. Imagine if trump told the CDC to stop counting. You and your radical lef
+      CUỐI: @USER Like trump just did? trump told the CDC all stats would go to him, not the CDC. Florida stopped counting. Everyone dies from pneumonia here, haven't you heard? There's not enough pretzel logic i
+  #1604 chủ đề: Swine flu is more dangerous than COVID-19 | nhãn A | sâu 2 | cha: F | LRKF 0.26 M1 0.12 | gốc: Discussing/Refuting
+      ông : @USER 150,000 dead on his watch due to lack of leadership. Nobody wants him reelected.
+      cha : @USER FYI- mores died under Obama’s watch with the Swine flu
+      CUỐI: @USER More were infected, but fewer died. That being said, Cuomo is more culpable than POTUS. Possibly 100k due to NYC mismanagement AMD spreading Covid across the US. HTTPURL
+  #805 chủ đề: NASA added a 13th zodiac sign Ophichus | nhãn F | sâu 0 | cha: — | LRKF 0.35 M1 0.12 | gốc: Discussing/Supporting
+      CUỐI: gonna ask some cunt in a nasa shirt to explain ophiuchus to me
+  #1559 chủ đề: Easter is a celebration for the Mediterranean Goddess Ishtar | nhãn F | sâu 2 | cha: A | LRKF 0.21 M1 0.10 | gốc: Discussing/Supporting
+      ông : just a reminder that easter is just another holiday that christians took from pagans. ishtar is the celebratio
+      cha : @USER yeah.......no Here is a few links debunking that claim HTTPURL HTTPURL HTTPURL
+      CUỐI: @USER Awwww YouTube university. How adorable.
+  #2083 chủ đề: Joe Biden said that white republican men are a bigger danger | nhãn A | sâu 1 | cha: — | LRKF 0.17 M1 0.07 | gốc: Discussing/Refuting
+      cha : [Article Title]: Biden’s ‘bigot’ smear vs. Trump voters: Devine
+      CUỐI: Biden’s “white supremacy” obsession is aimed at Trump voters HTTPURL
+  #772 chủ đề: Joni Ernst had a liberal fantasy island poster on the senate | nhãn F | sâu 3 | cha: F | LRKF 0.20 M1 0.01 | gốc: Discussing/Supporting
+      ông : Shrimp scampi. HTTPURL
+      cha : @USER Simply Lasagna Before it's abolished
+      CUỐI: @USER Is lasagna being abolished? Did I miss a memo?
+  #168 chủ đề: World Bank exported COVID-19 tests in 2018 or 2017 before CO | nhãn F | sâu 5 | cha: A | LRKF 0.38 M1 0.06 | gốc: Discussing/Supporting
+      ông : @USER What is the explanation for this one, then? Dr Anthony Fauci, U.S Govt's Chief Medical Officer, made a p
+      cha : @USER I think I can . a) you quote Dr. Fauci wrong . b) he says "surprise outbreak", NOT "surprise pandemic" . Different phenomena . c) sayi
+      CUỐI: @USER I said Surprise Outbreak! He said Surprise Outbreak! If Outbreak was so predictable, why did he characterise it as a 'Surprise'? Why was he so specific on the timeline of this "Surprise Outbreak
+  #1518 chủ đề: Asia has less freshwater per capita than any other continent | nhãn F | sâu 1 | cha: — | LRKF 0.19 M1 0.06 | gốc: Supporting
+      cha : [Article Title]: PolitiFact | Yes, Asia is the most water-strapped continent
+      CUỐI: yes, asia is the most water-strapped continent HTTPURL #asia
+  #2568 chủ đề: African-Americans don't use drugs at a higher level than whi | nhãn F | sâu 5 | cha: — | LRKF 0.24 M1 0.03 | gốc: Discussing/Supporting
+      ông : don’t ask us to wait, when black people are more than six times as likely as white people to languish behind b
+      cha : Don’t ask us to wait, when 1 in 1,000 Black men & boys in the #US can expect to die at the hands of police in a country where it’s rare for 
+      CUỐI: Don’t ask us to wait, when Black women in the United States are three times more likely to die of preventable pregnancy related causes than white women, and are nearly twice as likely to die from cerv
+  #44 chủ đề: Amul ice cream, Amul products, and E471 is made from pig fat | nhãn A | sâu 4 | cha: A | LRKF 0.18 M1 0.02 | gốc: Discussing/Refuting
+      ông : @USER Btw Thanks for the reply, its very much appreciated that you answered the question.
+      cha : @USER Hi Abu, Very sorry for the mix-up earlier. We no longer use any animal products in any of our loaves so the loaf you have is suitable 
+      CUỐI: @USER Thanks for the reply. Do you know when this changed? Can you provide any more information about it just to put my mind at rest? Thanks
+
+(D) BÁO NHẦM: nhãn TRUNG LẬP, cả hai đoán CÓ lập trường — 12 ví dụ ngẫu nhiên (cả LRKF và M1 cùng sai):
+  #239 chủ đề: Masks cause bacterial pneumonia | nhãn N | sâu 3 | cha: A | LRKF 0.82 M1 0.94 | gốc: Irrelevant
+      ông : @USER Masks prevent the spread. If I happen to be infected, me wearing a mask, prevents my aerosols from leavi
+      cha : @USER When implemented, the infection rate slows. Your rhetoric against mask-wearing is dangerous and careless. Epidemiologists study infect
+      CUỐI: @USER Spain has had a strict mask mandate for ages. Really seems to be working...not. And during the Spanish flu, they had little to no idea about viruses so yeah let’s follow them shall we. In fact, 
+  #897 chủ đề: Forty-seven percent of Americans pay no income tax. | nhãn N | sâu 1 | cha: — | LRKF 0.81 M1 0.32 | gốc: Irrelevant
+      cha : [Article Title]: Opinion | The Trump Tax Cut: Even Worse Than You’ve Heard - The New York Times
+      CUỐI: i am struggling to understand why krugman isn't supporting keynesian stimuli ''no money has, in fact, been brought home, and the tax cut has probably reduced national income. indeed, at least 90 perce
+  #942 chủ đề: Plant seeds can restructure their DNA and become a “super fo | nhãn N | sâu 5 | cha: — | LRKF 0.68 M1 0.87 | gốc: Discussing
+      ông : @USER We have similar DNA as plants, but they are organic materials. So of course some will match. But complet
+      cha : @USER “But they are organic materials” 💀💀💀💀 you know that we too are made from “organic materials”. 9th grade bio knowledge hittin
+      CUỐI: @USER He swear evolution don’t exist
+  #696 chủ đề: Plant seeds can restructure their DNA and become a “super fo | nhãn N | sâu 4 | cha: A | LRKF 0.91 M1 0.98 | gốc: Discussing
+      ông : @USER We’re talking about plants. Stay on subject.
+      cha : @USER Same thing, plants don’t grow off of our DNA. They grow off theirs, our DNA doesn’t effect plants, or else all the boys who have pisse
+      CUỐI: @USER Anything is possible, sometimes shit don’t make sense. But people will do this and have a placebo effect, they will swear by it.
+  #1643 chủ đề: Chemicals, chips, and plastic are in masks | nhãn N | sâu 5 | cha: — | LRKF 0.72 M1 0.81 | gốc: Irrelevant
+      ông : @USER I 100% agree with you. I think one of the reasons big corps seem to going along with war on climate chan
+      cha : @USER To TRIPLE plastic production by 2050: HTTPURL
+      CUỐI: @USER well, that was kinda obvious when we pivoted back to single use plastic for everything last spring. because "cooties."
+  #1392 chủ đề: Chemicals, chips, and plastic are in masks | nhãn N | sâu 3 | cha: N | LRKF 0.60 M1 0.36 | gốc: Irrelevant
+      ông : Why should we care? 'We found that increased levels of PFCs in plasma and seminal fluid positively correlate w
+      cha : Aside from the above there is also: - Low Infant Birth Weight - Immune System Disruption - Thyroid Disruption - Carcinogenic
+      CUỐI: They are basically in everything: HTTPURL HTTPURL
+  #1786 chủ đề: The Genocide Act of 1969 was repealed in May 2021, so genoci | nhãn N | sâu 2 | cha: A | LRKF 0.67 M1 0.93 | gốc: Discussing
+      ông : [Article Title]: Kill Me Now on Twitter: "Hubby tells me that the Genocide Act (1969) has been repealed in the
+      cha : that act was repealed sep 2001 replaced by içc & very conspicuous as implicitly rescinded uk commitment to punish responsible rulers, public
+      CUỐI: Updated 8 May 2021 HTTPURL
+  #1641 chủ đề: Masks cause bacterial pneumonia | nhãn N | sâu 4 | cha: F | LRKF 0.77 M1 0.98 | gốc: Discussing
+      ông : @USER Spanish Flu: 50 Million Dead HTTPURL
+      cha : @USER spanish flu: most of whom died of bacterial pneumonia due to breathing bacterial back from the mouth from their masks! #facts #factsma
+      CUỐI: @USER Link? There is a question if they “helped”. A 1921 study declared “the efficacy of face masks still a question. Masks were used until they were filthy, worn in ways that offered little / no prot
+  #2009 chủ đề: Hunter Biden is teaching a “Fake News” class | nhãn N | sâu 1 | cha: — | LRKF 0.99 M1 0.69 | gốc: Querying
+      cha : [Article Title]: Hunter Biden will guest teach a class on 'fake news' at Tulane University this fall | Daily Mail Online
+      CUỐI: hunter biden will guest teach class on 'fake news' at tulane this fall ⁦⁦@USER ⁩ fake news? HTTPURL
+  #1581 chủ đề: Masks cause bacterial pneumonia | nhãn N | sâu 4 | cha: N | LRKF 0.85 M1 0.91 | gốc: Discussing
+      ông : @USER In fact, there have been no flu deaths yet. It's possible that the measures such as social distancing an
+      cha : @USER OMG, HOW DELUSIONAL IS THAT TRAIN OF THOUGHT. HOW ABOUT ALL FLU DEATHS ARE BEING COUNTED AS COVID DEATHS?
+      CUỐI: @USER if you mean bacterial pneumonia rather than flu, then yes, secondary infection after covid infection or nosocomial covid infection after admission with bacterial pneumonia are both possible caus
+  #1613 chủ đề: Joni Ernst had a liberal fantasy island poster on the senate | nhãn N | sâu 2 | cha: F | LRKF 0.91 M1 0.99 | gốc: Querying
+      ông : [Article Title]: Keaton Patti on Twitter: "wtf even are some of these???????… "
+      cha : joni ernst is batshit nuts if she thinks anyone wants to abolish lasagna. but expand the court? yes please. HTTPURL
+      CUỐI: @USER What are “sex blimps” and if we want “only gay people to be able to go to restaurants”, what about the rest of us on this “liberal fantasy island”?
+  #2776 chủ đề: Canada is planning military intervention if Trump does not l | nhãn N | sâu 1 | cha: — | LRKF 0.95 M1 0.94 | gốc: Irrelevant
+      cha : [Article Title]: E. Petticrew on Twitter: "I agree. From a personal perspective, Australia has been a catastrophic failure. I live in Melbou
+      CUỐI: look at what trudeau in canada has wrought on once perfect place. he will lockdown all canada from dec 2 til spring. shuts down parliament investigating his crimes. use military to confine ppl. built 
+
+##############################################################################################################
+# (E) ZSCSD — KẾ THỪA và TRÔI CHỦ ĐỀ
+##############################################################################################################
+(E1) KẾ THỪA (train, chỉ bài có cha trong dữ liệu): % bài cuối CÓ lập trường
+     không | cha có LT                    n= 8823 | có LT 75.8%
+     không | cha trung lập                n= 2250 | có LT 40.0%
+     mở đầu ĐỒNG TÌNH | cha có LT         n=  490 | có LT 80.8%
+     mở đầu ĐỒNG TÌNH | cha trung lập     n=  130 | có LT 30.0%
+(E2) TRÔI CHỦ ĐỀ (train): % TRUNG LẬP theo "lượt gần nhất có nhắc chủ đề" × độ sâu
+     a tự nhắc (0) | sâu 0                n=  131 | trung lập 4.6%
+     a tự nhắc (0) | sâu 1                n=  740 | trung lập 14.2%
+     a tự nhắc (0) | sâu 2                n= 1158 | trung lập 17.9%
+     a tự nhắc (0) | sâu ≥3               n= 1658 | trung lập 19.8%
+     b 1 lượt trước | sâu 1               n=  688 | trung lập 21.4%
+     b 1 lượt trước | sâu 2               n=  962 | trung lập 28.6%
+     b 1 lượt trước | sâu ≥3              n= 1102 | trung lập 39.2%
+     b 2 lượt trước | sâu 2               n=  921 | trung lập 32.0%
+     b 2 lượt trước | sâu ≥3              n=  908 | trung lập 53.2%
+     c ≥3 lượt trước | sâu ≥3             n= 1430 | trung lập 50.7%
+     z cả chuỗi không nhắc | sâu 0        n=   79 | trung lập 2.5%
+     z cả chuỗi không nhắc | sâu 1        n=  477 | trung lập 18.4%
+     z cả chuỗi không nhắc | sâu 2        n=  691 | trung lập 27.9%
+     z cả chuỗi không nhắc | sâu ≥3       n=  958 | trung lập 41.1%
+     AUC test chỉ dùng "khoảng cách tới lượt nhắc chủ đề": 64.50
+
+##############################################################################################################
+# (E) STANCE — KẾ THỪA và TRÔI CHỦ ĐỀ
+##############################################################################################################
+(E1) KẾ THỪA (train, chỉ bài có cha trong dữ liệu): % bài cuối CÓ lập trường
+     không | cha có LT                    n= 1203 | có LT 76.0%
+     không | cha trung lập                n= 1240 | có LT 29.8%
+     mở đầu ĐỒNG TÌNH | cha có LT         n=   68 | có LT 76.5%
+     mở đầu ĐỒNG TÌNH | cha trung lập     n=   55 | có LT 30.9%
+(E2) TRÔI CHỦ ĐỀ (train): % TRUNG LẬP theo "lượt gần nhất có nhắc chủ đề" × độ sâu
+     a tự nhắc (0) | sâu 0                n=  195 | trung lập 52.3%
+     a tự nhắc (0) | sâu 1                n= 1305 | trung lập 34.9%
+     a tự nhắc (0) | sâu 2                n=  687 | trung lập 25.8%
+     a tự nhắc (0) | sâu ≥3               n= 1146 | trung lập 36.0%
+     b 1 lượt trước | sâu 1               n=  378 | trung lập 42.9%
+     b 1 lượt trước | sâu 2               n=  526 | trung lập 41.1%
+     b 1 lượt trước | sâu ≥3              n=  616 | trung lập 51.1%
+     b 2 lượt trước | sâu 2               n=  190 | trung lập 58.4%
+     b 2 lượt trước | sâu ≥3              n=  396 | trung lập 59.3%
+     c ≥3 lượt trước | sâu ≥3             n=  515 | trung lập 72.8%
+     z cả chuỗi không nhắc | sâu 0        n=   42 | trung lập 81.0%
+     z cả chuỗi không nhắc | sâu 1        n=  212 | trung lập 86.8%
+     z cả chuỗi không nhắc | sâu 2        n=  174 | trung lập 83.9%
+     z cả chuỗi không nhắc | sâu ≥3       n=  491 | trung lập 90.2%
+     AUC test chỉ dùng "khoảng cách tới lượt nhắc chủ đề": 72.50
+(E3) Bài cuối CHỈ có URL/@/ký hiệu (không có chữ): 82/2905 test (2.8%), % có LT 26.8% -> nhãn dựa vào nội dung link, mô hình không thấy

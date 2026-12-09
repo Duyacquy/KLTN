@@ -1,0 +1,97 @@
+
+==============================================================================================================
+M1 — zscsd: dev 2576 mẫu (có lập trường 64.83%), test 2584 (63.93%)
+==============================================================================================================
+(A) MỐC
+  Phương pháp                                   | dev mF1 | dev AUC || test mF1 | F1-Neu | Acc   | AUC   || GHÉP vào LRKF: Macro-F1 3 lớp dev / test
+  Luật: luôn có lập trường                      |   39.33 |   50.00 ||    39.00 |   0.00 | 63.93 | 50.00 || 25.61 / 27.05
+  LRKF v1 (argmax)                              |   63.08 |   64.15 ||    66.98 |  59.45 | 68.69 | 67.59 || 42.21 / 45.61
+  LRKF v1 (ngưỡng dev 0.49) [ghép: ngưỡng 0.49] |   64.89 |   70.66 ||    65.72 |  52.55 | 70.78 | 73.73 || 42.75 / 44.45
+  Đặc trưng thủ công + LR (ngưỡng dev 0.44) [ghép: ngưỡng 0.44]|   65.56 |   71.25 ||    65.45 |  55.71 | 68.19 | 71.68 || 43.52 / 44.47
+  (dòng "LRKF v1 (argmax)" phần ghép = chính LRKF v1: 45.61 trên test)
+  theo độ sâu, LRKF v1 (ngưỡng dev)        : sâu 0 (45): mF1 49.44 AUC 77.27 | sâu 1 (445): mF1 49.53 AUC 63.46 | sâu ≥2 (2094): mF1 64.66 AUC 71.17
+  theo độ sâu, đặc trưng thủ công          : sâu 0 (45): mF1 49.44 AUC 50.00 | sâu 1 (445): mF1 48.31 AUC 57.23 | sâu ≥2 (2094): mF1 63.36 AUC 68.50
+
+(B) đọc m1_dump_zscsd.json
+
+(B) M1 — results/m1_dump/m1_dump_zscsd*.json (biến thể chọn theo dev mF1 TB seed, trên mọi file: tgt+par)
+  M1 (ngưỡng chọn trên dev)                                   | dev mF1 | dev AUC || test mF1 | F1-Neu | Acc   | AUC   || GHÉP vào LRKF: Macro-F1 3 lớp dev / test
+  tgt (TB 3 seed)                               | 62.35±0.57 | 66.25±0.52 || 62.58±0.48 | 52.16±1.60 | 65.51±0.14 | 67.74±0.85 || 41.66±0.57 / 42.74±0.39
+  tgt (ensemble 3 seed)                         |   62.69 |   66.90 ||    63.83 |  54.31 | 66.33 | 69.01 || 41.95 / 43.32
+  theo độ sâu, M1 tgt ensemble             : sâu 0 (45): mF1 45.78 AUC 40.91 | sâu 1 (445): mF1 57.01 AUC 64.42 | sâu ≥2 (2094): mF1 63.63 AUC 68.64
+  tgt+par (TB 3 seed)                           | 64.42±0.56 | 68.85±0.52 || 62.05±0.81 | 49.48±2.77 | 66.32±1.02 | 68.62±0.45 || 42.71±0.40 / 42.31±0.55
+  tgt+par (ensemble 3 seed)                     |   64.85 |   69.82 ||    62.75 |  49.46 | 67.49 | 69.46 || 42.70 / 43.12
+  theo độ sâu, M1 tgt+par ensemble         : sâu 0 (45): mF1 47.67 AUC 50.00 | sâu 1 (445): mF1 51.42 AUC 58.11 | sâu ≥2 (2094): mF1 62.31 AUC 68.66
+  tgt+par+gp (TB 3 seed)                        | 64.80±0.40 | 70.50±0.33 || 63.23±1.55 | 51.29±2.94 | 67.18±1.50 | 69.91±0.64 || 42.93±0.38 / 43.08±0.98
+  tgt+par+gp (ensemble 3 seed)                  |   65.48 |   71.51 ||    63.55 |  49.50 | 68.96 | 70.97 || 43.30 / 43.60
+  theo độ sâu, M1 tgt+par+gp ensemble      : sâu 0 (45): mF1 49.44 AUC 61.36 | sâu 1 (445): mF1 53.77 AUC 63.02 | sâu ≥2 (2094): mF1 62.33 AUC 69.00
+  Bootstrap theo target (2000 lần), M1 tgt+par ensemble − LRKF v1 (ngưỡng dev): ΔAUC -4.42 [-6.90, -1.95] | ΔPresence-mF1 -3.14 [-5.19, -0.87] | ΔMacro-F1 3 lớp khi ghép -1.46 [-3.60, 0.90]
+  Bootstrap theo target, tgt − tgt+par (ensemble): ΔAUC -0.41 [-2.28, 1.30] | ΔPresence-mF1 1.22 [-1.06, 3.95]
+  Bootstrap theo target, tgt+par+gp − tgt+par (ensemble): ΔAUC 1.59 [0.28, 2.96] | ΔPresence-mF1 0.85 [-0.59, 2.28]
+  AUC test theo khoảng cách tới lượt nhắc chủ đề:
+    tự nhắc        (n= 699, 79.54% LT): LRKF 70.53 | tgt 63.75 | tgt+par 64.52 | tgt+par+gp 65.36
+    1 lượt trước   (n= 559, 64.58% LT): LRKF 72.91 | tgt 69.55 | tgt+par 65.69 | tgt+par+gp 69.16
+    2 lượt trước   (n= 432, 56.25% LT): LRKF 66.03 | tgt 62.38 | tgt+par 62.26 | tgt+par+gp 62.38
+    ≥3 lượt        (n= 360, 40.00% LT): LRKF 71.18 | tgt 66.54 | tgt+par 66.76 | tgt+par+gp 65.72
+    không lượt nào (n= 534, 65.17% LT): LRKF 71.65 | tgt 70.91 | tgt+par 71.88 | tgt+par+gp 74.28
+
+(C) TRỘN M1 tgt+par (ensemble) với LRKF, α chọn trên DEV theo AUC: α = 0.45  (dev AUC theo α: 0:70.66 0.2:71.38 0.4:71.67 0.6:71.45 0.8:70.81 1:69.82)
+  Trộn (ngưỡng chọn trên dev)                                   | dev mF1 | dev AUC || test mF1 | F1-Neu | Acc   | AUC   || GHÉP vào LRKF: Macro-F1 3 lớp dev / test
+  trộn α=0.45                                   |   66.31 |   71.67 ||    65.38 |  51.81 | 70.70 | 73.02 || 44.00 / 44.80
+  Bootstrap theo target, trộn − LRKF v1 (ngưỡng dev): ΔAUC -0.77 [-1.93, 0.44] | ΔPresence-mF1 -0.47 [-2.06, 1.19] | ΔMacro-F1 3 lớp khi ghép 0.27 [-0.74, 1.50]
+  Tương quan hạng (Spearman) điểm M1–LRKF trên test: 0.78 | lỗi: cả hai sai 22.45%, chỉ M1 sai 10.06%, chỉ LRKF sai 6.77%
+  AUC test theo độ sâu:
+    sâu 0 (45, 97.78% LT): LRKF 77.27 | M1 50.00 | trộn 59.09
+    sâu 1 (445, 85.39% LT): LRKF 63.46 | M1 58.11 | trộn 61.14
+    sâu 2 (877, 67.27% LT): LRKF 67.49 | M1 66.02 | trộn 67.91
+    sâu ≥3 (1217, 52.42% LT): LRKF 72.07 | M1 69.81 | trộn 72.13
+
+==============================================================================================================
+M1 — stance: dev 2232 mẫu (có lập trường 59.54%), test 2905 (54.08%)
+==============================================================================================================
+(A) MỐC
+  Phương pháp                                   | dev mF1 | dev AUC || test mF1 | F1-Neu | Acc   | AUC   || GHÉP vào LRKF: Macro-F1 3 lớp dev / test
+  Luật: luôn có lập trường                      |   37.32 |   50.00 ||    35.10 |   0.00 | 54.08 | 50.00 || 32.27 / 33.99
+  LRKF v1 (argmax)                              |   74.74 |   74.83 ||    74.36 |  71.88 | 74.60 | 74.30 || 57.99 / 62.15
+  LRKF v1 (ngưỡng dev 0.53) [ghép: ngưỡng 0.53] |   75.52 |   82.08 ||    74.73 |  71.51 | 75.15 | 82.67 || 58.63 / 62.25
+  Đặc trưng thủ công + LR (ngưỡng dev 0.42) [ghép: ngưỡng 0.42]|   62.23 |   65.55 ||    69.11 |  63.43 | 70.15 | 74.77 || 48.46 / 57.28
+  (dòng "LRKF v1 (argmax)" phần ghép = chính LRKF v1: 62.15 trên test)
+  theo độ sâu, LRKF v1 (ngưỡng dev)        : sâu 0 (99): mF1 72.63 AUC 81.44 | sâu 1 (801): mF1 73.70 AUC 81.75 | sâu ≥2 (2005): mF1 75.00 AUC 83.05
+  theo độ sâu, đặc trưng thủ công          : sâu 0 (99): mF1 58.52 AUC 67.14 | sâu 1 (801): mF1 64.60 AUC 70.37 | sâu ≥2 (2005): mF1 70.35 AUC 75.84
+
+(B) đọc m1_dump_stance.json
+
+(B) M1 — results/m1_dump/m1_dump_stance*.json (biến thể chọn theo dev mF1 TB seed, trên mọi file: tgt+par+gp)
+  M1 (ngưỡng chọn trên dev)                                   | dev mF1 | dev AUC || test mF1 | F1-Neu | Acc   | AUC   || GHÉP vào LRKF: Macro-F1 3 lớp dev / test
+  tgt (TB 3 seed)                               | 68.56±0.71 | 74.64±0.55 || 68.78±0.21 | 65.15±0.49 | 69.21±0.37 | 75.65±0.85 || 53.40±0.49 / 57.56±0.25
+  tgt (ensemble 3 seed)                         |   68.87 |   75.70 ||    68.99 |  63.95 | 69.81 | 76.95 || 54.06 / 56.29
+  theo độ sâu, M1 tgt ensemble             : sâu 0 (99): mF1 67.11 AUC 81.28 | sâu 1 (801): mF1 70.49 AUC 76.97 | sâu ≥2 (2005): mF1 68.34 AUC 76.71
+  tgt+par (TB 3 seed)                           | 72.55±0.10 | 79.01±0.22 || 71.91±0.36 | 68.44±0.59 | 72.34±0.31 | 79.37±0.33 || 56.15±0.31 / 59.70±0.41
+  tgt+par (ensemble 3 seed)                     |   73.40 |   79.81 ||    71.88 |  67.48 | 72.56 | 80.33 || 56.84 / 59.68
+  theo độ sâu, M1 tgt+par ensemble         : sâu 0 (99): mF1 71.71 AUC 79.75 | sâu 1 (801): mF1 69.27 AUC 79.06 | sâu ≥2 (2005): mF1 72.58 AUC 80.74
+  tgt+par+gp (TB 3 seed)                        | 72.69±0.45 | 79.25±0.87 || 72.43±0.53 | 67.91±1.71 | 73.22±0.28 | 80.55±0.43 || 56.00±0.39 / 60.22±0.20
+  tgt+par+gp (ensemble 3 seed)                  |   73.65 |   80.25 ||    72.68 |  67.49 | 73.67 | 81.70 || 56.61 / 60.70
+  theo độ sâu, M1 tgt+par+gp ensemble      : sâu 0 (99): mF1 71.64 AUC 82.76 | sâu 1 (801): mF1 69.31 AUC 78.94 | sâu ≥2 (2005): mF1 73.76 AUC 82.51
+  Bootstrap theo target (2000 lần), M1 tgt+par+gp ensemble − LRKF v1 (ngưỡng dev): ΔAUC -0.93 [-2.80, 0.91] | ΔPresence-mF1 -2.04 [-3.46, -0.63] | ΔMacro-F1 3 lớp khi ghép -1.57 [-2.99, -0.31]
+  Bootstrap theo target, tgt − tgt+par (ensemble): ΔAUC -3.47 [-4.95, -1.93] | ΔPresence-mF1 -2.93 [-5.16, -0.70]
+  Bootstrap theo target, tgt+par+gp − tgt+par (ensemble): ΔAUC 1.33 [0.30, 2.42] | ΔPresence-mF1 0.78 [-0.57, 2.22]
+  AUC test theo khoảng cách tới lượt nhắc chủ đề:
+    tự nhắc        (n=1439, 71.72% LT): LRKF 77.39 | tgt 72.85 | tgt+par 74.46 | tgt+par+gp 75.25
+    1 lượt trước   (n= 610, 55.90% LT): LRKF 80.23 | tgt 72.23 | tgt+par 72.99 | tgt+par+gp 74.51
+    2 lượt trước   (n= 219, 37.90% LT): LRKF 69.72 | tgt 66.00 | tgt+par 72.54 | tgt+par+gp 72.11
+    ≥3 lượt        (n= 207, 23.19% LT): LRKF 70.49 | tgt 68.75 | tgt+par 73.13 | tgt+par+gp 74.33
+    không lượt nào (n= 430, 15.58% LT): LRKF 82.99 | tgt 72.73 | tgt+par 79.74 | tgt+par+gp 83.60
+
+(C) TRỘN M1 tgt+par+gp (ensemble) với LRKF, α chọn trên DEV theo AUC: α = 0.25  (dev AUC theo α: 0:82.08 0.2:82.97 0.4:82.81 0.6:82.18 0.8:81.32 1:80.25)
+  Trộn (ngưỡng chọn trên dev)                                   | dev mF1 | dev AUC || test mF1 | F1-Neu | Acc   | AUC   || GHÉP vào LRKF: Macro-F1 3 lớp dev / test
+  trộn α=0.25                                   |   75.85 |   83.01 ||    75.42 |  71.09 | 76.18 | 84.06 || 58.55 / 62.79
+  Bootstrap theo target, trộn − LRKF v1 (ngưỡng dev): ΔAUC 1.42 [0.77, 2.09] | ΔPresence-mF1 0.75 [-0.46, 1.82] | ΔMacro-F1 3 lớp khi ghép 0.60 [-0.48, 1.71]
+  Tương quan hạng (Spearman) điểm M1–LRKF trên test: 0.79 | lỗi: cả hai sai 16.04%, chỉ M1 sai 10.29%, chỉ LRKF sai 8.81%
+  AUC test theo độ sâu:
+    sâu 0 (99, 45.45% LT): LRKF 81.44 | M1 82.76 | trộn 84.24
+    sâu 1 (801, 59.68% LT): LRKF 81.75 | M1 78.94 | trộn 82.33
+    sâu 2 (666, 64.26% LT): LRKF 82.49 | M1 80.66 | trộn 83.83
+    sâu ≥3 (1339, 46.30% LT): LRKF 82.34 | M1 82.53 | trộn 84.36
+
+Ghi chú: "GHÉP vào LRKF" = bài được chấm có lập trường (điểm ≥ ngưỡng) lấy chiều Favor/Against theo LRKF v1 (pF vs pA),
+còn lại Neutral -> Macro-F1 3 lớp (thước đo cuối của bài toán). Ngưỡng chọn trên DEV: theo Presence mF1 cho chỉ số riêng của M1, theo Macro-F1 3 lớp (ghép) cho cột GHÉP.

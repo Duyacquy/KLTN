@@ -1,0 +1,90 @@
+=============================================================================
+KẾT QUẢ M1 — CÓ LẬP TRƯỜNG vs TRUNG LẬP (Kaggle 2026-12-09, 3 seed) + PHÂN TÍCH LOCAL
+Thiết kế + tiêu chí chốt trước: docs/M1_THIET_KE.txt. Dump: results/m1_dump/m1_dump_{zscsd,stance}.json
+Phân tích: node tools/m1_local.js > results/m1_baselines_output.txt (mục A mốc, B M1, C trộn + chẩn đoán)
+Phân tích lại (M1 để làm gì, LRKF/M1 cũ sai ở đâu): docs/M1_PHAN_TICH.txt mục 10, node tools/m1_rethink.js
+=============================================================================
+
+1. BẢNG TỪ NOTEBOOK (ngưỡng 0.5, TB ± std 3 seed)
+  ZS-CSD               Dev mF1        Test mF1       Test F1-Neu    Test Acc       Test AUC
+    luôn có LT          39.33          39.00           0.00          63.93          50.00
+    tgt              62.29±0.54     62.51±0.42     51.65±1.46     65.67±0.17     67.74±0.85
+    tgt+par          64.08±0.30     62.81±0.64     50.98±0.97     66.60±1.17     68.62±0.45   <- chọn theo dev
+    tgt+par+gp       63.53±0.40     63.61±1.03     54.52±0.72     65.89±1.27     69.91±0.64
+    best epoch (/4): tgt [1,4,3], tgt+par [1,3,1], tgt+par+gp [1,4,2]
+  Stanceosaurus
+    luôn có LT          37.32          35.10           0.00          54.08          50.00
+    tgt              67.08±1.01     69.68±0.44     68.74±0.61     69.74±0.51     75.65±0.85
+    tgt+par          70.75±0.25     72.39±0.47     71.35±0.52     72.43±0.47     79.37±0.33
+    tgt+par+gp       71.49±1.03     73.03±0.38     71.19±0.65     73.17±0.43     80.55±0.43   <- chọn theo dev
+    best epoch (/5): tgt [3,4,5], tgt+par [5,5,5], tgt+par+gp [5,5,4]   <- epoch cuối 8/9 lần: CHƯA TRAIN ĐỦ
+
+2. LOCAL: ngưỡng chọn trên dev, ensemble 3 seed, ghép vào LRKF (Macro-F1 3 lớp)
+                                    dev AUC | test mF1 | F1-Neu | test AUC || ghép 3 lớp dev / test
+  ZS  LRKF v1 argmax (= LRKF)          —    |  66.98   | 59.45  |  67.59*  || 42.21 / 45.61
+  ZS  LRKF v1 ngưỡng dev             70.66  |  65.72   | 52.55  |  73.73   || 42.75 / 44.45
+  ZS  đặc trưng thủ công + LR        71.25  |  65.45   | 55.71  |  71.68   || 43.52 / 44.47
+  ZS  M1 tgt ens                     66.90  |  63.83   | 54.31  |  69.01   || 41.95 / 43.32
+  ZS  M1 tgt+par ens (chọn)          69.82  |  62.75   | 49.46  |  69.46   || 42.70 / 43.12
+  ZS  M1 tgt+par+gp ens              71.51  |  63.55   | 49.50  |  70.97   || 43.30 / 43.60
+  St  LRKF v1 argmax (= LRKF)          —    |  74.36   | 71.88  |  74.30*  || 57.99 / 62.15
+  St  LRKF v1 ngưỡng dev             82.08  |  74.73   | 71.51  |  82.67   || 58.63 / 62.25
+  St  đặc trưng thủ công + LR        65.55  |  69.11   | 63.43  |  74.77   || 48.46 / 57.28
+  St  M1 tgt ens                     75.70  |  68.99   | 63.95  |  76.95   || 54.06 / 56.29
+  St  M1 tgt+par ens                 79.81  |  71.88   | 67.48  |  80.33   || 56.84 / 59.68
+  St  M1 tgt+par+gp ens (chọn)       80.25  |  72.68   | 67.49  |  81.70   || 56.61 / 60.70
+  (* AUC của quyết định cứng 0/1, không phải điểm liên tục)
+  Bootstrap theo target (2000), M1 chọn (ensemble) − LRKF (ngưỡng dev):
+    ZS : ΔAUC −4.42 [−6.90, −1.95] | ΔPresence-mF1 −3.14 [−5.19, −0.87] | Δghép 3 lớp −1.46 [−3.60, 0.90]
+    St : ΔAUC −0.92 [−2.79, 0.95]  | ΔPresence-mF1 −2.05 [−3.44, −0.68] | Δghép 3 lớp −1.57 [−2.99, −0.28]
+  Lưu ý công bằng: LRKF chỉ có 1 seed (scd_dump), M1 là ensemble 3 seed -> phép so ĐANG NGHIÊNG VỀ M1, M1 vẫn thua.
+
+3. ĐỐI CHIẾU TIÊU CHÍ CHỐT TRƯỚC (M1_THIET_KE mục 7)
+  C1 (AUC M1 > LRKF, CI không chứa 0, và > thủ công):  ZS TRƯỢT (kém hơn có ý nghĩa; còn dưới cả thủ công 71.68)
+                                                      St TRƯỢT (−0.92, CI chứa 0; hơn thủ công)
+  C2 (ghép ≥ LRKF trên dev & test, cận dưới Δ > −1):  ZS TRƯỢT (test 43.12 < 45.61)
+                                                      St TRƯỢT (dev 56.61 < 57.99; cận dưới −2.99)
+  H3 (bài cha giúp, dồn ở độ sâu ≥2 trên ZS): bài cha giúp (dev AUC ZS 66.25 -> 68.85 TB seed; St 74.64 -> 79.01)
+      nhưng ở ZS phần tăng KHÔNG dồn vào độ sâu ≥2 (test ≥2: tgt 68.64 vs tgt+par 68.66) -> H3 đúng một nửa.
+  H4 (bài ông giúp): ZS dev 68.85 -> 70.50 có; St 79.01 -> 79.25 ≈ (nhưng 56% mẫu bị cắt, mục 5).
+  => Theo bảng quyết định: M1 riêng KHÔNG vào pipeline ở cả 2 dataset; thử trộn (8b) một lần (mục 4).
+
+4. BƯỚC 8b (đã chốt trước): TRỘN điểm = sigmoid(α·logit M1 + (1−α)·logit(1 − P_LRKF(N))), α chọn trên dev theo AUC
+                     α     dev AUC | test mF1 | F1-Neu | test AUC || ghép dev / test
+    ZS trộn         0.45    71.67  |  65.38   | 51.81  |  73.02   || 44.00 / 44.80
+    St trộn         0.25    83.01  |  75.42   | 71.09  |  84.06   || 58.55 / 62.79
+  Bootstrap trộn − LRKF (ngưỡng dev):
+    ZS : ΔAUC −0.77 [−1.89, 0.44] | ΔPresence-mF1 −0.47 [−2.02, 1.24] | Δghép +0.28 [−0.71, 1.54]   -> không có ích
+    St : ΔAUC +1.42 [0.76, 2.08]  | ΔPresence-mF1 +0.75 [−0.47, 1.83] | Δghép +0.60 [−0.50, 1.72]   -> AUC tăng THẬT,
+         Macro-F1 cuối tăng nhỏ chưa có ý nghĩa. Theo C2: "không làm hại" (dev 58.55 ≥ 57.99, test 62.79 ≥ 62.15,
+         cận dưới > −1) nhưng CHƯA được gọi là "cải thiện" (cận dưới < 0).
+
+5. CHẨN ĐOÁN: VÌ SAO M1 THUA LRKF
+  (a) KHÔNG phải do LRKF nhìn nhiều lượt hơn (rủi ro R1 dự đoán sai). AUC test theo độ sâu (LRKF | M1 chọn | trộn):
+        ZS  sâu 0 (45):   77.27 | 50.00 | 59.09        St  sâu 0 (99):   81.44 | 82.76 | 84.24
+            sâu 1 (445):  63.46 | 58.11 | 61.14            sâu 1 (801):  81.75 | 78.94 | 82.33
+            sâu 2 (877):  67.49 | 66.02 | 67.91            sâu 2 (666):  82.49 | 80.66 | 83.83
+            sâu ≥3 (1217):72.07 | 69.81 | 72.13            sâu ≥3 (1339):82.34 | 82.53 | 84.36
+      Khoảng cách lớn nhất ở độ sâu 1 (M1 đã thấy TOÀN BỘ hội thoại); ở Stance M1 ≥ LRKF tại độ sâu ≥3.
+  (b) Stance: cấu hình M1 BẤT LỢI, sửa được:
+      - cắt chữ: M1 dồn chủ đề+ông+cha+con vào 128 token; ước lượng vượt 128: tgt 0.8%, tgt+par 38%, tgt+par+gp 56%
+        (chủ đề Stance là câu dài, vd "Asymptomatic transmission is a concept invented in 2020 for the COVID-19 pandemic").
+        LRKF mã hoá MỖI lượt riêng 128 token.
+      - thiếu epoch: best epoch = epoch cuối 8/9 lần; LRKF train tới 25 epoch có dừng sớm (patience 4).
+  (c) ZS: không bị cắt (≤2.3%), best epoch thường là 1 -> M1 học xong rất sớm rồi không khá hơn.
+      M1 và LRKF sai CÙNG CHỖ: tương quan hạng 0.78; test: cả hai sai 22.45%, chỉ M1 sai 10.06%, chỉ LRKF sai 6.77%.
+      -> phần khó của Neutral ZS là CHUNG cho mọi mô hình đọc văn bản (nghi ranh giới N2 mờ / nhiễu nhãn, R3);
+         M1 không mang thông tin mới so với LRKF.
+  (Stance tương tự: cả hai sai 16.04%, chỉ M1 10.29%, chỉ LRKF 8.81% — bổ sung nhau nhiều hơn ZS -> trộn có ích hơn.)
+
+6. KẾT LUẬN + LỰA CHỌN (sửa cách phát biểu 2026-12-09 sau góp ý: phương pháp là MỘT, dùng chung cho cả 2 dataset;
+   quyết định giữ/bỏ là cho MODULE trong phương pháp, không chọn module riêng theo dataset. 2 dataset là 2 nơi kiểm chứng.)
+  - Dạng "M1 THAY quyết định Neutral của LRKF": TRƯỢT ở cả 2 dataset -> BỎ dạng này khỏi phương pháp.
+  - Dạng "TRỘN M1 với LRKF" là MỘT công thức chung; α là siêu tham số chọn trên dev từng dataset (như ngưỡng, lr), α = 0
+    nghĩa là quay về LRKF. Kết quả: ZS α=0.45, không giúp không hại; Stance α=0.25, AUC +1.42 có ý nghĩa; Macro-F1 cuối
+    tăng nhỏ chưa có ý nghĩa ở CẢ HAI. -> chưa đủ để nói M1 cải thiện phương pháp.
+  - Khác nhau giữa 2 dataset là BẰNG CHỨNG về module (ZS: lỗi Neutral là chung cho mọi mô hình đọc văn bản;
+    Stance: M1 có thông tin bổ sung nhưng bị cấu hình kìm), không phải lý do dùng module khác nhau cho từng dataset.
+  - ĐÍNH CHÍNH đề xuất cũ "max_len 256 cho Stance": KHÔNG làm được — BERTweet-base chỉ có 130 vị trí (tối đa 128 token).
+    Muốn giảm cắt chữ phải chia lại "suất" ký tự (chủ đề Stance dài tới ~160 ký tự) hoặc mã hoá từng lượt riêng như LRKF.
+  - Nếu chạy lại: 1 thay đổi, áp dụng GIỐNG NHAU cho cả 2 dataset (vd tăng epoch + chọn epoch theo dev); tiêu chí C1/C2 giữ nguyên.

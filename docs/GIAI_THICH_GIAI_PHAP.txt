@@ -629,3 +629,148 @@ Bối cảnh hướng mới: HUONG_MOI_KLTN.txt.
   Lưu ý khi đọc kết quả: Stance chỉ 813 cặp train / 400 cặp test có nhãn -> sai số acc ~±2.5, chênh < ~3 điểm
   giữa biến thể khó coi là thật; cặp trong cùng cây không độc lập -> ý nghĩa thống kê nên tính bằng bootstrap
   THEO CÂY (ZS test chỉ 45 cây), làm local từ dump.
+
+
+=============================================================================
+PHẦN 14. HƯỚNG MỚI — CẶP SOI GƯƠNG VÀ GIẢI THÍCH CODE MODULE M1 (viết 2026-12-09)
+Code: tools/nbgen/m1_presence.py (sinh notebook: node tools/nbgen/make_m1.js). Thiết kế + tiêu chí: docs/M1_THIET_KE.txt.
+=============================================================================
+
+14.1. CẶP SOI GƯƠNG LÀ GÌ
+  Trong ZS-CSD TRAIN, mỗi hội thoại thường được gán nhãn HAI LẦN, với hai chủ đề trái nghĩa nhau:
+    'X'  và  '反对X' (phản đối X) / 'X不好' (X không tốt) / '讨厌X' (ghét X) / hai mệnh đề ngược nhau
+    (vd 'Sora' và 'sora没什么用处' = Sora chẳng có tác dụng gì).
+  Ví dụ thật (train, độ sâu 2):
+    bài gốc : "Sora一出，甩中国Ai届不止一个等级…新的工业革命已经开始。"  (Sora ra đời, bỏ xa AI Trung Quốc… cách mạng mới)
+    bài cha : "配合数字孪生和工业互联网，可能以后工业产品的生产方式要重塑"   (kết hợp digital twin… sản xuất sẽ đổi)
+    bài cuối: "的确是的，瓶颈不存在了"                                  (đúng thế, nút thắt không còn nữa)
+    -> chủ đề 'Sora'            : nhãn 0 Favor    (ủng hộ Sora)
+    -> chủ đề 'sora没什么用处'   : nhãn 1 Against  (phản đối mệnh đề "Sora vô dụng")
+  CÙNG một câu, nhãn NGƯỢC nhau, chỉ vì chủ đề được viết theo chiều ngược lại. Đó là "cặp soi gương".
+  Số liệu (node, data/ZS-CSD):
+    train 11903 dòng nhưng chỉ 6358 hội thoại khác nhau; 5541 hội thoại có ≥2 bản:
+      3809 nhóm: Favor <-> Against đảo nhau (đúng như logic)
+      1690 nhóm: cả hai bản đều Neutral
+        42 nhóm lẻ: trùng lặp nguyên bản, hoặc nhãn không đảo như lẽ ra (nhiễu nhãn)
+    dev/test: KHÔNG có cặp gương (mỗi hội thoại 1 lần; mỗi file chỉ 1 nhóm trùng). Chủ đề test là chủ đề MỚI,
+    khoảng 29% (dev) / 36% (test) chủ đề viết ở dạng phủ định ('反对丁克', '不喜欢王楚钦', '讨厌李佳琦'...).
+  Logic đằng sau: ủng hộ X ⟺ phản đối "không X"; còn TRUNG LẬP với X ⟺ trung lập với "không X".
+
+14.2. VÌ SAO M1 KHÔNG BỊ ẢNH HƯỞNG BỞI CẶP SOI GƯƠNG
+  Nhãn của M1 là "có lập trường hay không" = (Favor hoặc Against) vs Neutral. Khi chủ đề đổi chiều:
+    Favor  -> Against : vẫn "có lập trường"   (y = 1 cả hai)
+    Against-> Favor   : vẫn "có lập trường"
+    Neutral-> Neutral : vẫn "trung lập"       (y = 0 cả hai)
+  -> Trong 5541/5541 nhóm, hai bản gương có CÙNG nhãn M1.
+     Kiểm tra trực tiếp "có trường hợp cùng câu mà một bản F/A, bản kia Neutral không?" (câu hỏi 2026-12-09):
+       khoá so khớp                          train (nhóm ≥2 / nhóm lẫn F-A với N)   dev     test
+       cả hội thoại giống hệt                    5541 / 0                             1 / 0   1 / 0
+       khoá bỏ trùng M1 (con, cha, ông)          5541 / 0                             1 / 0   1 / 0
+       chỉ câu cuối giống (lỏng nhất)            5536 / 0                             3 / 0   2 / 0
+     -> KHÔNG có trường hợp nào. Nhiễu nhãn của 42 nhóm lẻ chỉ ở mức F/A (vd 周琦:A và 反对周琦:A — lẽ ra phải
+        đảo), tức ảnh hưởng mô hình 3 lớp, không ảnh hưởng nhãn M1. Nếu dữ liệu khác (Stance, data mới) có trường hợp
+        lẫn F/A với N thì khẳng định "bất biến" phải kiểm lại, không được mặc định.
+  Hệ quả:
+  (a) Với mô hình 3 lớp (LRKF): cùng một câu được dạy 2 nhãn ngược nhau; cách duy nhất để không mâu thuẫn là đọc
+      hiểu chữ "反对/不好/讨厌" trong chủ đề và đảo chiều. Đây là gánh nặng thêm, và ở test chủ đề mới viết theo đủ kiểu.
+  (b) Với M1: hai bản gương chỉ là HAI BẢN SAO cùng nhãn -> không có tín hiệu mâu thuẫn, ta bỏ trùng còn 1 bản.
+      Câu hỏi M1 trả lời ("bài này có chọn phía không?") không phụ thuộc chủ đề viết chiều nào.
+  Phải nói cho đúng mức: "bất biến" là tính chất của NHÃN (của bài toán), không phải mô hình được đảm bảo cho ra
+  cùng điểm với 2 cách viết chủ đề. Mô hình vẫn đọc chữ chủ đề, nên ta phải cho nó thấy CẢ HAI kiểu viết khi học
+  để nó học được rằng chiều viết không quan trọng -> xem lỗi đã sửa ở 14.4.
+  (M2 cũng bất biến vì lý do tương tự: "cùng phe / khác phe" không đổi khi chủ đề đổi chiều. Riêng chiều Favor/Against
+  — tức M4 — thì KHÔNG bất biến: đó là chỗ duy nhất phải hiểu chiều của chủ đề.)
+
+14.3. CODE M1 TỪNG PHẦN (m1_presence.py)
+  (0) Cấu hình. Cell 2 của notebook đặt DATASET = 'zscsd' hoặc 'stance'. CFG chọn theo DATASET:
+        ZS    : hfl/chinese-roberta-wwm-ext, max_len 256, cắt ký tự (chủ đề 40, ông 60, cha 120, con 150), 4 epoch, seed 1234-1236
+        Stance: vinai/bertweet-base,         max_len 128, cắt ký tự (160, 100, 200, 280),               5 epoch, seed 42-44
+        chung : batch 16, lr 2e-5.
+      VARIANTS (mặc định 3 biến thể) và SEEDS có thể ghi đè ở cell 2 để chạy từng phần. SMOKE = chạy thử nhỏ.
+      find(name): tìm file dữ liệu trong /kaggle/input (đệ quy) -> không phải sửa đường dẫn.
+
+  (1) load_split: mỗi dòng JSON -> 1 mẫu:
+        target, child = câu CUỐI (sentences[-1]), parent = câu áp chót (rỗng nếu là bài gốc), gp = câu trước nữa,
+        depth = số câu − 1 (0 = bài gốc, 1 = trả lời bài gốc, ≥2 = sâu hơn), idx = vị trí trong file,
+        y = 1 nếu label ∈ {0 Favor, 1 Against}, 0 nếu label = 2 Neutral (data/ZS-CSD/label.json).
+      idx giữ đúng thứ tự file gốc -> local ghép được với xác suất LRKF trong scd_dump (cùng chỉ số).
+      In ra: số mẫu, % có lập trường, số mẫu theo độ sâu.
+
+  (2) text_a(e, variant): dựng ĐOẠN A (ngữ cảnh); ĐOẠN B luôn là bài cuối (cắt còn 150/280 ký tự).
+        'tgt'        : A = "话题：Sora"
+        'tgt+par'    : A = "话题：Sora｜回复：你懂这么多，说说这玩意在工业上咋应用？"   (bài gốc thì "话题：…｜原帖")
+        'tgt+par+gp' : A = "话题：Sora｜上文：<ông>｜回复：<cha>"
+        (Stance: "Topic: … | Context: … | Replying to: … / | Original post")
+      Cắt theo KÝ TỰ trước khi tokenize để mỗi phần có "suất" riêng: bài cha dài không chiếm hết chỗ của bài cuối.
+      Tiếng Trung: 1 chữ ≈ 1 token nên 40+60+120+150 + nhãn chữ ≈ vừa 256.
+
+  (3) DS (Dataset): train thì BỎ TRÙNG; dev/test giữ nguyên mọi mẫu (chấm trên đúng tập gốc).
+        khoá = (con, cha, ông, y) — không chứa chủ đề -> hai bản gương trùng khoá -> gom thành 1 nhóm;
+        trong mỗi nhóm chọn NGẪU NHIÊN 1 bản (random.Random(0)) -> chủ đề còn lại khi thì 'X' khi thì '反对X'.
+        Khoá không phụ thuộc biến thể và rng cố định -> 3 biến thể × 3 seed học CÙNG một tập 6358 mẫu (ZS) / 6770 (Stance).
+        (Bài học từ lỗi M2 trước: khoá chứa chủ đề làm biến thể có chủ đề học gấp đôi dữ liệu -> so sánh lệch.)
+      __getitem__ trả (đoạn A, đoạn B, y).
+
+  (4) collate: tokenizer mã hoá CẶP (A, B):
+        [CLS] 话 题 ： S o r a ｜ 回 复 ： … [SEP] 知 道 什 么 叫 某 种 意 义 吗 ？ [SEP]
+        token_type_ids = 0 cho A, 1 cho B (RoBERTa-wwm-ext dùng; BERTweet có type_vocab_size = 1 nên bỏ qua).
+        truncation='longest_first': nếu vẫn quá max_len thì cắt dần phần đang dài hơn. padding theo câu dài nhất trong batch.
+
+  (5) Model: encoder (BERT) đọc cả cặp CÙNG LÚC (cross-encoder: mọi chữ của bài cuối "nhìn" được mọi chữ của chủ đề và
+      bài cha qua attention) -> vector [CLS] 768 chiều -> Dropout 0.1 -> Linear(768, 2) -> 2 điểm (trung lập, có lập trường).
+      Vì sao cross-encoder: lập trường qua hội thoại (S2) chính là QUAN HỆ giữa bài cuối với bài cha và chủ đề
+      ("phản bác luận điểm của cha về chủ đề"); mã hoá riêng từng câu rồi ghép thì mất quan hệ này.
+
+  (6) Huấn luyện (mỗi biến thể × mỗi seed, mô hình mới từ đầu):
+      - Trọng số lớp w_c = n / (2·n_c) trong CrossEntropy để lớp ít không bị lấn át:
+          ZS    : 4368 có LT, 1990 trung lập -> w(trung lập) 1.60, w(có LT) 0.73
+          Stance: 3433 / 3337                -> ≈ 1.01 / 0.99 (gần cân bằng)
+      - AdamW lr 2e-5, weight decay 0.01; lr tăng tuyến tính 10% bước đầu (warmup) rồi giảm tuyến tính về 0.
+        ZS: 398 bước/epoch × 4 = 1592 bước; Stance: 424 × 5 = 2120 bước.
+      - AMP (autocast + GradScaler): tính nửa chính xác trên GPU cho nhanh; clip gradient 1.0 cho ổn định.
+      - set_seed + Generator riêng cho DataLoader -> thứ tự trộn dữ liệu lặp lại được theo seed.
+      - Sau MỖI epoch: dự đoán dev -> Presence mF1 (ngưỡng 0.5). Nếu tốt nhất đến giờ: lưu xác suất dev và dự đoán
+        luôn test ở epoch đó. Test KHÔNG dùng để chọn gì cả — dự đoán sẵn chỉ để khỏi phải lưu lại trọng số mô hình.
+      - In: "best epoch e/4: dev mF1 | TEST mF1, F1-Neu, acc, AUC". Nếu best epoch luôn là epoch cuối -> có thể thiếu epoch.
+
+  (7) metrics: mF1 = trung bình F1 của 2 lớp; f1N = F1 lớp trung lập; acc; AUC = xác suất mô hình chấm một bài có
+      lập trường cao hơn một bài trung lập (không phụ thuộc ngưỡng, 50 = đoán mò).
+
+  (8) Bảng cuối: dòng "luôn có lập trường" + mỗi biến thể TB ± độ lệch 3 seed; chọn biến thể theo DEV mF1 TB;
+      in best epoch từng lần chạy và mốc LRKF để so ngay.
+
+  (9) Dump m1_dump_<ds>.json: meta (idx, y, depth mọi mẫu dev/test) + prob['biến thể|seed'] = {dev, test} xác suất
+      có lập trường + results + best_variant. Mọi phân tích sâu làm LOCAL (node tools/m1_local.js):
+      - ensemble 3 seed (TB xác suất), ngưỡng chọn trên DEV (không dùng 0.5 cứng vì ZS train 69% có LT, dev/test 64%);
+      - kết quả theo độ sâu 0 / 1 / ≥2;
+      - GHÉP vào LRKF: M1 nói "có lập trường" -> lấy Favor/Against theo LRKF (pF vs pA); M1 nói "không" -> Neutral;
+        chấm Macro-F1 3 lớp — thước đo cuối của bài toán;
+      - bootstrap theo target so với LRKF (CI 95%) -> quyết định giữ/bỏ theo C1, C2 (M1_THIET_KE.txt mục 7).
+
+14.4. LỖI ĐÃ BẮT TRƯỚC KHI CHẠY: BỎ TRÙNG "GIỮ BẢN ĐẦU" LÀM MẤT CHỦ ĐỀ DẠNG PHỦ ĐỊNH
+  File train luôn đặt bản chủ đề dạng thuận ('Sora', '中医'...) TRƯỚC bản phủ định. Nếu bỏ trùng bằng cách giữ bản đầu:
+    chủ đề dạng phủ định:   train gốc 45.2%  ->  sau bỏ trùng 2.0%   (dev 29.2%, test 35.6%)
+  -> mô hình gần như chưa bao giờ thấy chủ đề kiểu '反对X' khi học, nhưng test có hơn 1/3 như vậy (lệch phân phối).
+  Sửa: chọn NGẪU NHIÊN 1 bản trong nhóm (rng cố định) -> ~42% dạng phủ định, số mẫu không đổi (6358).
+  M2 đã chạy với cách "giữ bản đầu": chỉ ảnh hưởng biến thể pair+target (biến thể chọn pair+ctx không đọc chủ đề) —
+  ghi chú ở KET_QUA_M2_M3.txt mục 10.
+
+14.5. TÓM TẮT
+  M1 = BERT đọc [chủ đề (+cha, +ông)] [SEP] [bài cuối] -> có lập trường / trung lập. Nhãn này không đổi khi chủ đề
+  bị viết ngược chiều (cặp soi gương) -> bỏ trùng train (11903 -> 6358 ở ZS) mà không mất thông tin, không có tín
+  hiệu mâu thuẫn như mô hình 3 lớp. 3 biến thể (mỗi bước thêm 1 câu ngữ cảnh) × 3 seed; chọn epoch/biến thể/ngưỡng
+  trên dev; test chỉ để chấm; so với LRKF bằng AUC + ghép vào LRKF để ra Macro-F1 3 lớp.
+
+14.6. R1 VÀ R2 NÓI ĐƠN GIẢN (2026-12-09; chi tiết: M1_PHAN_TICH mục 10, M1V2_DE_XUAT.txt)
+  M1 phải trả lời: "bài này có ủng hộ hay phản đối ĐÚNG mệnh đề chủ đề không?". Mô hình hiện tại sai theo 2 kiểu ngược nhau.
+  R1 — CÃI NHAU NHƯNG KHÔNG CÃI VỀ CHỦ ĐỀ (mô hình đoán "có lập trường", thật ra trung lập; ~70% lỗi chung):
+    chủ đề "格力": bố cãi "lương công nhân Midea thấp" -> đang cãi về Midea, không nói gì về 格力.
+    chủ đề "Masks cause bacterial pneumonia": bài chê khẩu trang nói chung -> không nói gì về viêm phổi -> Irrelevant.
+    "你不会做人" -> chửi người đối thoại, không nói gì về chủ đề.
+    Mô hình thấy giọng gay gắt + từ ngữ cùng lĩnh vực -> tưởng có lập trường. Cần: phân biệt MỆNH ĐỀ với LĨNH VỰC / điểm phụ / con người.
+  R2 — KHÔNG NHẮC CHỦ ĐỀ NHƯNG VẪN CÓ LẬP TRƯỜNG NHỜ HỘI THOẠI (mô hình đoán "trung lập", thật ra có lập trường):
+    chủ đề "反对新能源电车", cha: "ngồi xe điện muốn nôn, xe xăng thì không" -> con: "我！也！是！" (tôi cũng vậy!)
+    -> con không nhắc xe điện nhưng đồng ý với cha -> cũng phản đối xe điện.
+    Ngược lại, khi cuộc cãi TRÔI dần sang chuyện khác qua nhiều lượt thì bài sau trung lập dù vẫn cãi.
+    Cần: lần theo cả chuỗi xem bài đang đáp vào luận điểm nào và luận điểm đó còn bám chủ đề không.
+  Số liệu: ZS thiếu chủ yếu R2 (thêm thông tin cả chuỗi giúp +1.95 AUC); Stance thiếu chủ yếu R1.

@@ -1,0 +1,140 @@
+
+====================================================================================================
+(1) CẤU TRÚC — ZS-CSD (nhãn Favor/Against/Neutral)
+====================================================================================================
+
+ [train] 11903 bài, Neutral 30.9%
+  % Neutral theo ĐỘ SÂU (0 = bài gốc): 0: 3.8% (210) | 1: 17.8% (1905) | 2: 26.0% (3732) | 3: 38.0% (2548) | 4+: 39.7% (3508)
+  % Neutral theo NHÃN BÀI CHA: Against: 23.9% (4707) | Favor: 24.0% (4606) | không có cha: 3.8% (210) | Neutral: 60.5% (2380)
+  % Neutral: TỰ TRẢ LỜI chính mình?: trả lời người khác: 31.4% (11612) | tự trả lời: 32.1% (81)
+  % Neutral theo LOẠI TARGET (n = cụm danh từ, c = mệnh đề): c: 29.7% (6299) | n: 32.3% (5604)
+  NGƯỜI DÙNG (≥2 bài cùng target, 2498 người): toàn Neutral 9.2% | toàn có lập trường 41.2% | lẫn 49.6% ; 2 bài bất kỳ cùng người cùng loại (Neutral/không) 63.8% (ngẫu nhiên 57.3%)
+  % Neutral theo SỐ BÀI của người viết trong target: 1: 27.5% (2653) | 2: 30.8% (2480) | 3: 30.3% (1359) | 4: 31.9% (928) | 5+: 33.0% (4483)
+  % Neutral: người viết có phải TÁC GIẢ BÀI GỐC?: người khác: 31.3% (11225) | tác giả gốc: 33.1% (468)
+
+ [test] 2584 bài, Neutral 36.1%
+  % Neutral theo ĐỘ SÂU (0 = bài gốc): 0: 2.2% (45) | 1: 14.6% (445) | 2: 32.7% (877) | 3: 43.2% (585) | 4+: 51.6% (632)
+  % Neutral theo NHÃN BÀI CHA: Against: 27.1% (991) | Favor: 31.1% (1038) | không có cha: 2.2% (45) | Neutral: 66.5% (510)
+  % Neutral: TỰ TRẢ LỜI chính mình?: trả lời người khác: 36.7% (2523) | tự trả lời: 37.5% (16)
+  % Neutral theo LOẠI TARGET (n = cụm danh từ, c = mệnh đề): c: 36.5% (1617) | n: 35.3% (967)
+  NGƯỜI DÙNG (≥2 bài cùng target, 570 người): toàn Neutral 17.2% | toàn có lập trường 39.8% | lẫn 43.0% ; 2 bài bất kỳ cùng người cùng loại (Neutral/không) 62.1% (ngẫu nhiên 53.9%)
+  % Neutral theo SỐ BÀI của người viết trong target: 1: 29.3% (795) | 2: 36.4% (678) | 3: 41.0% (288) | 4: 37.2% (196) | 5+: 41.6% (627)
+  % Neutral: người viết có phải TÁC GIẢ BÀI GỐC?: người khác: 36.6% (2461) | tác giả gốc: 39.7% (78)
+
+====================================================================================================
+(1) CẤU TRÚC — Stanceosaurus (nhãn Supporting/Refuting/Other)
+====================================================================================================
+
+ [train] 6873 bài, Neutral 49.0%
+  % Neutral theo ĐỘ SÂU (0 = bài gốc): 0: 50.1% (4307) | 1: 44.6% (1232) | 2: 47.3% (674) | 3: 53.3% (465) | 4+: 49.2% (195)
+  % Neutral theo NHÃN BÀI CHA: không có cha: 50.1% (4307) | Other: 70.1% (1295) | Refuting: 22.9% (455) | Supporting: 24.6% (816)
+  % Neutral: TỰ TRẢ LỜI chính mình?: trả lời người khác: 45.6% (5429) | tự trả lời: 62.6% (1207)
+  % Neutral theo LOẠI TARGET (n = cụm danh từ, c = mệnh đề): c: 49.0% (6873)
+  NGƯỜI DÙNG (≥2 bài cùng target, 971 người): toàn Neutral 26.6% | toàn có lập trường 28.5% | lẫn 44.9% ; 2 bài bất kỳ cùng người cùng loại (Neutral/không) 83.7% (ngẫu nhiên 50.0%)
+  % Neutral theo SỐ BÀI của người viết trong target: 1: 40.3% (3103) | 2: 42.3% (872) | 3: 53.7% (633) | 4: 57.6% (536) | 5+: 63.6% (1729)
+  % Neutral: người viết có phải TÁC GIẢ BÀI GỐC?: người khác: 44.6% (1779) | tác giả gốc: 53.2% (787)
+
+ [test] 2905 bài, Neutral 45.9%
+  % Neutral theo ĐỘ SÂU (0 = bài gốc): 0: 48.5% (1753) | 1: 36.7% (591) | 2: 43.5% (294) | 3: 51.6% (182) | 4+: 51.8% (85)
+  % Neutral theo NHÃN BÀI CHA: không có cha: 48.5% (1753) | Other: 63.9% (512) | Refuting: 29.6% (213) | Supporting: 21.8% (427)
+  % Neutral: TỰ TRẢ LỜI chính mình?: trả lời người khác: 42.0% (2231) | tự trả lời: 59.7% (575)
+  % Neutral theo LOẠI TARGET (n = cụm danh từ, c = mệnh đề): c: 45.9% (2905)
+  NGƯỜI DÙNG (≥2 bài cùng target, 411 người): toàn Neutral 24.8% | toàn có lập trường 28.7% | lẫn 46.5% ; 2 bài bất kỳ cùng người cùng loại (Neutral/không) 74.7% (ngẫu nhiên 50.3%)
+  % Neutral theo SỐ BÀI của người viết trong target: 1: 36.7% (1307) | 2: 46.8% (380) | 3: 53.3% (240) | 4: 56.6% (228) | 5+: 55.9% (750)
+  % Neutral: người viết có phải TÁC GIẢ BÀI GỐC?: người khác: 39.0% (792) | tác giả gốc: 48.3% (360)
+
+====================================================================================================
+(2) VĂN BẢN — Stanceosaurus TRAIN (6873 mẫu; bài cần đoán = câu CUỐI)
+====================================================================================================
+ Thành phần nhãn gốc chi tiết (Stanceosaurus có 5 nhãn: Supporting/Refuting/Discussing/Querying/Irrelevant):
+     545  Other <- Discussing
+    2727  Other <- Irrelevant
+      97  Other <- Querying
+    1000  Refuting <- Discussing (nghiêng Refuting)
+     302  Refuting <- Refuting
+    1554  Supporting <- Discussing (nghiêng Supporting)
+     648  Supporting <- Supporting
+
+ Đặc trưng bề mặt của câu cuối (% mẫu có đặc trưng):
+   đặc trưng                                       Supporting          Refuting  Other:Irrelevant  Other:Discussing    Other:Querying
+   độ dài (từ, trung vị)                                   27                24                25                20                13
+   có dấu ?                                             16.9%             15.7%             15.3%             19.4%             88.7%
+   có dấu !                                             11.9%              8.9%              9.4%              6.2%              4.1%
+   có URL                                               30.2%             26.1%             34.4%             34.7%             18.6%
+   có hashtag                                            8.7%              7.5%              6.6%              7.5%              4.1%
+   ngôi thứ nhất (I/my/me/we)                           32.2%             33.4%             35.8%             32.1%             23.7%
+   từ ngữ quan điểm/đánh giá                            22.0%             34.1%             20.5%             16.7%             21.6%
+   phủ định (not/no/n't/never)                          30.8%             41.9%             30.5%             23.3%             15.5%
+   trùng ≥1 từ nội dung với target                      66.0%             56.1%             28.7%             54.9%             64.9%
+   chỉ toàn @mention/URL/emoji (≤3 từ)                   5.4%              7.8%             11.1%             10.6%              9.3%
+   số mẫu                                                2202              1302              2727               545                97
+   độ sâu = 0 (câu cuối là bài gốc)                      3.1%              2.5%              4.2%              2.6%              7.2%
+
+ Ví dụ ngẫu nhiên (cố định) mỗi nhóm:
+  [S]
+     target: Mustard and Mustard Oil cures COVID-19
+       -> it sounds illogical & unbelievable, but a week ago i saw a dream that corona virus can be cured by mustard oil (sarso ka tel) & clove oil (long ka tel). i don't know how, but try india can give covid-
+     target: The app Muslim Pro is selling user data to the US military
+       -> Ok let’s do this. Good bye @USER . So what should we install now? HTTPURL
+     target: British voters "under 50, especially millennials, overwhelmingly voted
+       -> Young people in the US are the only generation where a majority voted for Hillary Clinton in the 2016 presidential election. (2/x)
+     target: Joe Biden is a wanted felon in Ukraine
+       -> @USER Biden as VP flew to Ukraine with Hunter to extort prosecutor investigating Hunter for 1 billion US taxpayers money. Hunter app for gun permit hid his dishonorable discharge for coke that’s a fel
+  [R]
+     target: Low Flu cases this year prove that the pandemic is fake
+       -> @USER Standard reply. Already bored
+     target: Inhaling Camphor and Ajwain helps with increasing Oxygen levels in the
+       -> * Maintain a Check of the PULSE, O2 SATURATION, and TEMP every 6 hours. * Check O2 saturation while sitting and after exercising for 1 minute each * If saturation > 94% (No need for hospitalization) *
+     target: Glaxosmithkline is linked to the Wuhan lab that “released” COVID-19
+       -> @USER Then back up your claim that Gates gave Whitty £31million, or whatever it was
+     target: Fetal cells are in the COVID-19 vaccine
+       -> @USER No it proves that we’re desperate to end this pandemic
+  [O_irr]
+     target: Morgellon’s is a real physical disease and it is caused by nanotechnol
+       -> @USER And here’s a great example of #bigpsych collaborating with MSM to disseminate a harmful and inaccurate narrative, of course saying the answer is more funding. They chose to not interview any pat
+     target: There is a new COVID-19 variant in Singapore that is extremely dangero
+       -> he month of May arrived and I cant say enough that I am blessed and I loved to be born in that month. After 2 years (due to studies) I finally passed my driving test and I am now street legal. Then, I
+     target: Mustard and Mustard Oil cures COVID-19
+       -> @USER Ab baba hi Corona ki Divya dawayi lane wale hai 😂 😂 #lol #fakenews
+     target: Bharat Biotech’s Covaxin has been approved for usage for children abov
+       -> MORE | US allocates $742mln in COVID-19-related aid to homeowners in 42 states, Treasury says #SputnikUpdates @USER #COVID19 HTTPURL
+  [O_disc]
+     target: These COVID-19 testing trucks have the logo Anubis, the Egyptian God o
+       -> @USER Or a horse
+     target: The spike protein in the COVID-19 vaccine is dangerous
+       -> Importantly, our collaborators on this study, @USER and @USER , @USER , in partnership with @USER and @USER , are advancing a similar AH:CpG-RBD vaccine approach, now in phase 3 human efficacy trial. 
+     target: Killed-virus vaccines are superior to mRNA and have always been perfec
+       -> @USER good step though. just need to stop the one vaccine. they making three other good ones though from old style killed virus. they banned his english account by the way when he announced it, for ac
+     target: Mary Tyler Moore Died in 2021
+       -> @USER I had no idea. I clicked on the article & saw people recently commenting “check the date”. So I did. Otherwise I would not have noticed!!!
+  [O_query]
+     target: Covid vaccine cause blood clot
+       -> (result by NIH) emerge another question: 1) are AZ cheat test with 'another sampel' for european regulator on november but when European test again in february, get a result about blood clot? 2) what 
+     target: Low Flu cases this year prove that the pandemic is fake
+       -> @USER but there hasn't been a case on the flu in the uk this year. what about that????? lol.
+     target: Canada’s elections are suspended indefinitely
+       -> @USER hey, did canada suspend elections last week until the pandemic is over? or am i reading this wrong? HTTPURL
+     target: Canada’s elections are suspended indefinitely
+       -> @USER hey, did canada suspend elections last week until the pandemic is over? or am i reading this wrong? HTTPURL
+
+====================================================================================================
+(3) LRKF v1 tách "có lập trường / Neutral" sai ở đâu? (TEST, Presence = có lập trường là lớp dương)
+====================================================================================================
+ ZS-CSD:
+   tất cả             n=2584 | Neutral thật  36.1% | LRKF đoán Neutral  41.1% | F1 Neutral  59.4 | F1 có-lập-trường  74.5 | acc 68.7%
+   độ sâu 0           n=  45 | Neutral thật   2.2% | LRKF đoán Neutral   0.0% | F1 Neutral   0.0 | F1 có-lập-trường  98.9 | acc 97.8%
+   độ sâu 1           n= 445 | Neutral thật  14.6% | LRKF đoán Neutral  10.1% | F1 Neutral  29.1 | F1 có-lập-trường  90.0 | acc 82.5%
+   độ sâu 2           n= 877 | Neutral thật  32.7% | LRKF đoán Neutral  40.5% | F1 Neutral  50.5 | F1 có-lập-trường  71.4 | acc 63.7%
+   độ sâu 3+          n=1217 | Neutral thật  47.6% | LRKF đoán Neutral  54.5% | F1 Neutral  66.8 | F1 có-lập-trường  65.4 | acc 66.1%
+   cha gold Neutral   n= 510 | Neutral thật  66.5% | LRKF đoán Neutral  58.4% | F1 Neutral  74.7 | F1 có-lập-trường  58.0 | acc 68.4%
+   cha gold F/A       n=2029 | Neutral thật  29.2% | LRKF đoán Neutral  37.7% | F1 Neutral  52.3 | F1 có-lập-trường  76.0 | acc 68.1%
+   LRKF đoán Neutral khi LRKF đoán cha Neutral: 74.8% | khi cha không Neutral: 31.0%  (thật: cha Neutral -> con Neutral 66.5%)
+ Stanceosaurus:
+   tất cả             n=2905 | Neutral thật  45.9% | LRKF đoán Neutral  44.4% | F1 Neutral  71.9 | F1 có-lập-trường  76.8 | acc 74.6%
+   độ sâu 0           n=1753 | Neutral thật  48.5% | LRKF đoán Neutral  46.3% | F1 Neutral  72.8 | F1 có-lập-trường  75.4 | acc 74.2%
+   độ sâu 1           n= 591 | Neutral thật  36.7% | LRKF đoán Neutral  36.2% | F1 Neutral  67.3 | F1 có-lập-trường  81.2 | acc 76.1%
+   độ sâu 2           n= 294 | Neutral thật  43.5% | LRKF đoán Neutral  45.2% | F1 Neutral  72.0 | F1 có-lập-trường  77.7 | acc 75.2%
+   độ sâu 3+          n= 267 | Neutral thật  51.7% | LRKF đoán Neutral  49.1% | F1 Neutral  73.6 | F1 có-lập-trường  73.2 | acc 73.4%
+   cha gold Neutral   n= 512 | Neutral thật  63.9% | LRKF đoán Neutral  55.9% | F1 Neutral  81.9 | F1 có-lập-trường  73.0 | acc 78.3%
+   cha gold F/A       n= 640 | Neutral thật  24.4% | LRKF đoán Neutral  30.0% | F1 Neutral  50.0 | F1 có-lập-trường  81.3 | acc 72.8%
+   LRKF đoán Neutral khi LRKF đoán cha Neutral: 58.6% | khi cha không Neutral: 27.5%  (thật: cha Neutral -> con Neutral 63.9%)

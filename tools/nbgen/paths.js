@@ -4,6 +4,7 @@ const path = require('path');
 const ROOT = path.resolve(__dirname, '..', '..');
 const RULES = [
   [/^m2-/, '10_m2'],
+  [/^m1-/, '11_m1'],
   [/^scd-/, '04_scd'],
   [/^(cod|tpn)-/, '03_cod_tpn'],
   [/^stsp/, '02_stsp'],
