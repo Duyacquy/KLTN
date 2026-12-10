@@ -186,6 +186,13 @@ docs/KET_QUA_*.txt, data/Stanceosaurus_reconstructed_dialogues/RECONSTRUCTION_ME
       Roberta 42.79/38.71 | Branch-BERT 44.48/38.96 | GLAN 45.04/39.83 | SITPCL 47.54/41.47
     (LLM trong bài: zero-shot prompting. SITPCL train: batch 16, 20 epoch, AdamW lr 1e-5, wd 1e-6.)
   Ghi chú: SITPCL chạy lại của đề tài (39.64) thấp hơn số công bố (43.81); phải nêu cả hai.
+  CẬP NHẬT 2026-12-10: chạy lại SITPCL GIỮ Y NGUYÊN code gốc repo ZS-CSD (20 epoch, không early stopping, batch 16,
+    lr 1e-5, CE + TPCL, chọn epoch theo dev) — không cấu hình lại theo dataset, để tránh bị bắt bẻ "chạy sai baseline".
+    Stance chỉ đổi phần bắt buộc: backbone vinai/bertweet-base, prompt dịch tiếng Anh cùng cấu trúc, cắt câu để ≤ 128 token;
+    KHÔNG xử lý lệch nhãn (CE thuần, trong khi LRKF Stance dùng focal) — ghi rõ khi so.
+    3 seed {42, 1234, 2025}: notebooks/00_baselines/sitpcl-{zscsd,stance}-seed*.ipynb ; tổng hợp: node tools/sitpcl_seeds.js.
+    Đã có: Stance seed 42 = Supporting 48.95 | Refuting 48.62 | Other 70.53 | Macro-F1 56.03 | Acc 59.31 (epoch 17/20).
+    Khi đủ 3 seed: thay các số SITPCL 1 seed (39.64 / 43.14) trong bảng 6.1 và 9.1 bằng TB ± độ lệch chuẩn.
 
 
 7. PHƯƠNG PHÁP CHÍNH — LRKF (Lightweight Relational Knowledge Fusion)

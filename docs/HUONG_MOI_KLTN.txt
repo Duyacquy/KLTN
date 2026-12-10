@@ -205,6 +205,9 @@ TRẠNG THÁI HIỆN TẠI (cập nhật cuối ngày 2026-12-09): M2 đạt; M3
      - Tải scd_dump_{zh,en}_LRKFv1_seed{N}_p3.json -> results/scd_dump/ ; python -X utf8 tools/scd_seeds.py
        -> bảng từng seed + TB ± độ lệch chuẩn (F1 từng nhãn, Macro-F1, Acc, ZS thêm Noun/Claim) + Δ SCD có CI bootstrap.
      - Cập nhật docs/TONG_HOP_KLTN_LRKF.txt mục 9 bằng số TB 3 seed (thay 45.61 / 62.15 một seed, patience cũ).
+     - (2026-12-10) Baseline SITPCL chạy lại đúng code gốc, 3 seed: notebooks/00_baselines/sitpcl-{zscsd,stance}-seed{42,1234,2025}
+       (20 epoch không early stopping theo code gốc — ngoại lệ của quy ước patience 3). Stance seed 42 xong: 56.03.
+       Tải sitpcl_dump_*.json -> results/sitpcl_dump/ ; node tools/sitpcl_seeds.js -> TB ± ĐLC.
      - Dump cũ (patience 5/4: scd_dump_zh_LRKFv1_seed1234.json, scd_dump_en_LRKFv1_seed42.json) GIỮ NGUYÊN: các phân tích
        M1/M2/M3 đã ghi đều dựa trên chúng.
   B. Kiểm định M1 như module bù (tiêu chí HC1/HC2 đã chốt ở KET_QUA_M1V2 mục 6):

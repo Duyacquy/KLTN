@@ -88,7 +88,8 @@ Số là Macro-F1 trên test, dạng **ZS-CSD / Stanceosaurus**. "Sinh bởi" l�
 | Notebook | Nội dung | Kết quả |
 |---|---|---|
 | `bertweet-with-stanceosaurus` | Baseline BERTweet của Stanceosaurus | 42.14 / 57.25 (dòng "Stanceosaurus baseline" trong bảng chính) |
-| `sitpcl-with-stanceosaurus` | SITPCL (baseline của ZS-CSD) | 39.64 / 43.14 |
+| `sitpcl-{zscsd,stance}-seed{42,1234,2025}` | SITPCL tái hiện ĐÚNG code gốc repo ZS-CSD (20 epoch, không early stopping, CE; Stance chỉ đổi backbone BERTweet + prompt dịch + cắt 128); xuất `sitpcl_dump_*.json` -> `results/sitpcl_dump/`, tổng hợp `node tools/sitpcl_seeds.js`. Bản seed 1234/2025 sinh từ seed 42 bằng `tools/nbgen/make_sitpcl_seeds.py` | Stance seed 42: 56.03; còn lại chờ chạy |
+| `sitpcl-with-stanceosaurus` | SITPCL bản cũ (cấu hình theo dataset; thay bằng dòng trên) | 39.64 / 43.14 |
 | `sitpcl-fot-sparsemax-with-{zscsd,stanceosaurus}` | SITPCL + FoT + Sparsemax | 44.71 / 36.98 |
 | `sitpcl-fot-entmax-evidence-with-stanceosaurus` | Biến thể entmax + evidence | – |
 
