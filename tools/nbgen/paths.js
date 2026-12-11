@@ -9,7 +9,7 @@ const RULES = [
   [/^(cod|tpn)-/, '03_cod_tpn'],
   [/^stsp/, '02_stsp'],
   [/^(relational-knowledge-fusion|rkf-|lrkf-|spark-)/, '01_lrkf'],
-  [/^(sitpcl|bertweet)/, '00_baselines'],
+  [/^(sitpcl|bertweet|stbase)/, '00_baselines'],
 ];
 function NB(f) {
   for (const [re, d] of RULES) if (re.test(f)) return path.join(ROOT, 'notebooks', d, f);

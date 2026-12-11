@@ -87,8 +87,9 @@ Số là Macro-F1 trên test, dạng **ZS-CSD / Stanceosaurus**. "Sinh bởi" l�
 ### 00_baselines: mốc so sánh
 | Notebook | Nội dung | Kết quả |
 |---|---|---|
-| `bertweet-with-stanceosaurus` | Baseline BERTweet của Stanceosaurus | 42.14 / 57.25 (dòng "Stanceosaurus baseline" trong bảng chính) |
-| `sitpcl-{zscsd,stance}-seed{42,1234,2025}` | SITPCL tái hiện ĐÚNG code gốc repo ZS-CSD (20 epoch, không early stopping, CE; Stance chỉ đổi backbone BERTweet + prompt dịch + cắt 128); xuất `sitpcl_dump_*.json` -> `results/sitpcl_dump/`, tổng hợp `node tools/sitpcl_seeds.js`. Bản seed 1234/2025 sinh từ seed 42 bằng `tools/nbgen/make_sitpcl_seeds.py` | Stance seed 42: 56.03; còn lại chờ chạy |
+| `stbase-{zscsd,stance}-seed{42,1234,2025}` | Baseline Stanceosaurus tái hiện THEO BÀI BÁO (cặp câu claim / bài + bài cha + tiêu đề, CB focal loss, 10 epoch, Adam, batch 8; Stance bertweet-base 128, ZS chinese-roberta 256). Siêu tham số cố định, không chỉnh: LR 3e-5 (Stanceosaurus 2.0), β 0.9999, γ 1.0 (code Baheti/ToxiChat). Code chung `tools/nbgen/stbase_cell.py`, sinh bằng `tools/nbgen/make_stbase.py`; tổng hợp `node tools/baseline_seeds.js results/stbase_dump` | Stance (3 seed): **56.64 ± 0.98** (`results/stbase_seeds_output.txt`); ZS chờ chạy |
+| `bertweet-with-stanceosaurus` | Baseline BERTweet bản cũ (cấu hình theo dataset: focal có trọng số, LR 2e-5, batch 32, patience 4; thay bằng `stbase-*`) | 42.14 / 57.25 (dòng "Stanceosaurus baseline" trong bảng chính) |
+| `sitpcl-{zscsd,stance}-seed{42,1234,2025}` | SITPCL tái hiện ĐÚNG code gốc repo ZS-CSD (20 epoch, không early stopping, CE; Stance chỉ đổi backbone BERTweet + prompt dịch + cắt 128); xuất `sitpcl_dump_*.json` -> `results/sitpcl_dump/`, tổng hợp `node tools/baseline_seeds.js` (= `tools/sitpcl_seeds.js`). Bản seed 1234/2025 sinh từ seed 42 bằng `tools/nbgen/make_sitpcl_seeds.py` | Stance seed 42: 56.03; còn lại chờ chạy |
 | `sitpcl-with-stanceosaurus` | SITPCL bản cũ (cấu hình theo dataset; thay bằng dòng trên) | 39.64 / 43.14 |
 | `sitpcl-fot-sparsemax-with-{zscsd,stanceosaurus}` | SITPCL + FoT + Sparsemax | 44.71 / 36.98 |
 | `sitpcl-fot-entmax-evidence-with-stanceosaurus` | Biến thể entmax + evidence | – |

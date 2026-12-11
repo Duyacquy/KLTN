@@ -208,6 +208,12 @@ TRẠNG THÁI HIỆN TẠI (cập nhật cuối ngày 2026-12-09): M2 đạt; M3
      - (2026-12-10) Baseline SITPCL chạy lại đúng code gốc, 3 seed: notebooks/00_baselines/sitpcl-{zscsd,stance}-seed{42,1234,2025}
        (20 epoch không early stopping theo code gốc — ngoại lệ của quy ước patience 3). Stance seed 42 xong: 56.03.
        Tải sitpcl_dump_*.json -> results/sitpcl_dump/ ; node tools/sitpcl_seeds.js -> TB ± ĐLC.
+     - (2026-12-10) Baseline Stanceosaurus chạy lại THEO BÀI BÁO (TONG_HOP_KLTN_LRKF mục 6.1 ghi chi tiết): 6 notebook
+       stbase-{zscsd,stance}-seed{42,1234,2025}, siêu tham số CỐ ĐỊNH (LR 3e-5, β 0.9999, γ 1.0 — không chỉnh, vì bài không
+       công bố giá trị chọn và chỉnh lại trên dev của mình là căn chỉnh theo dataset; bỏ phương án chỉnh 13 lần chạy vì
+       không kịp GPU). Tải stbase_dump_*.json -> results/stbase_dump/ ; node tools/baseline_seeds.js results/stbase_dump.
+       10 epoch không early stopping theo bài (ngoại lệ patience 3).
+       2026-12-11: Stance XONG 3 seed: Macro-F1 56.64 ± 0.98 (Acc 59.40). CÒN: 3 notebook stbase-zscsd-seed*.
      - Dump cũ (patience 5/4: scd_dump_zh_LRKFv1_seed1234.json, scd_dump_en_LRKFv1_seed42.json) GIỮ NGUYÊN: các phân tích
        M1/M2/M3 đã ghi đều dựa trên chúng.
   B. Kiểm định M1 như module bù (tiêu chí HC1/HC2 đã chốt ở KET_QUA_M1V2 mục 6):

@@ -173,6 +173,28 @@ docs/KET_QUA_*.txt, data/Stanceosaurus_reconstructed_dialogues/RECONSTRUCTION_ME
     SITPCL + Sparsemax + FoT (biến thể)    44.71 (45.12)    36.98 (36.97)
   (Notebook: notebooks/00_baselines/. "Baseline Stanceosaurus" = mô hình fine-tune PLM theo bài Stanceosaurus; kiểm lại
    notebook bertweet-with-stanceosaurus.ipynb để mô tả đúng cấu hình khi viết.)
+  CẬP NHẬT 2026-12-10: số "Baseline Stanceosaurus" ở trên là bản CŨ, cấu hình theo dataset (focal có trọng số căn bậc
+    hai, LR 2e-5, batch 32, 25 epoch + patience 4) — KHÔNG phải cấu hình của bài báo. Đang chạy lại THEO ĐÚNG BÀI BÁO
+    (Zheng et al. 2022, §4.1–4.3): cặp câu "[CLS] claim [SEP] text" (text = bài cần đoán + bài cha + tiêu đề URL),
+    @tên/URL -> @USER/HTTPURL, class-balanced focal loss (Cui et al. 2019; cài đặt theo code nhóm tác giả ToxiChat:
+    sigmoid, trọng số (1−β)/(1−β^n) không chuẩn hoá, cộng qua batch), 10 epoch, Adam (AdamW wd 0, eps 1e-8, lịch tuyến
+    tính không warmup, clip 1.0), batch 8, chọn checkpoint theo dev Macro-F1. Backbone: Stance vinai/bertweet-base
+    max_len 128 (cấu hình bài có báo cáo, Table 5: BERTweet-base + CBfoc 53.5 trên 5 lớp); ZS-CSD hfl/chinese-roberta-wwm-ext
+    max_len 256 ("as in BERT"). Siêu tham số CỐ ĐỊNH, không chỉnh trên dữ liệu của đề tài (bài gốc chỉ nêu lưới tìm
+    LR ∈ {1e-5..9e-5}, β ∈ [0.1,1), γ ∈ [0.1,1.1], không công bố giá trị chọn): LR = 3e-5 theo Stanceosaurus 2.0 (cùng
+    nhóm, arXiv 2402.03642, phụ lục E: "chosen based off of best performing hyper parameters in the original
+    Stanceosaurus model"); β = 0.9999, γ = 1.0 = giá trị viết cứng trong code CB focal của Baheti (đồng tác giả).
+    3 seed {42, 1234, 2025}. Tỉ lệ mẫu train bị cắt: Stance 19.2% (ở 128), ZS 0.5% (ở 256).
+    KẾT QUẢ Stance (2026-12-11, 3 seed, results/stbase_dump/, results/stbase_seeds_output.txt), test:
+      seed    epoch  dev mF1  Supporting  Refuting  Other   Macro-F1  Acc
+      42        5    57.31    56.70       43.72     67.00   55.81     58.45
+      1234      4    57.02    60.10       45.00     68.08   57.73     60.76
+      2025      8    56.78    57.17       45.74     66.28   56.40     59.00
+      TB ± ĐLC       57.03    57.99±1.84  44.82±1.02 67.12±0.91 56.64±0.98 59.40±1.21
+    (bản cũ cấu hình theo dataset: 57.25, 1 seed). ZS-CSD: chờ chạy.
+    Notebook: notebooks/00_baselines/stbase-*.ipynb ; tổng hợp: node tools/baseline_seeds.js results/stbase_dump.
+    Phải ghi khi viết: bài gốc báo cáo 5 lớp trên dữ liệu gốc, mô hình tốt nhất là BERTweet-large; đề tài dùng base cho
+    cùng backbone với các phương pháp khác, dữ liệu 3 lớp dạng hội thoại dựng lại -> không so trực tiếp với số của bài.
 
 6.2. Số CÔNG BỐ trong bài ZS-CSD (Table 4, TB 5 seed), test, F1: Favor / Against / Neutral / Macro-F1
     Mixed targets:
@@ -190,7 +212,7 @@ docs/KET_QUA_*.txt, data/Stanceosaurus_reconstructed_dialogues/RECONSTRUCTION_ME
     lr 1e-5, CE + TPCL, chọn epoch theo dev) — không cấu hình lại theo dataset, để tránh bị bắt bẻ "chạy sai baseline".
     Stance chỉ đổi phần bắt buộc: backbone vinai/bertweet-base, prompt dịch tiếng Anh cùng cấu trúc, cắt câu để ≤ 128 token;
     KHÔNG xử lý lệch nhãn (CE thuần, trong khi LRKF Stance dùng focal) — ghi rõ khi so.
-    3 seed {42, 1234, 2025}: notebooks/00_baselines/sitpcl-{zscsd,stance}-seed*.ipynb ; tổng hợp: node tools/sitpcl_seeds.js.
+    3 seed {42, 1234, 2025}: notebooks/00_baselines/sitpcl-{zscsd,stance}-seed*.ipynb ; tổng hợp: node tools/baseline_seeds.js (hoặc tools/sitpcl_seeds.js).
     Đã có: Stance seed 42 = Supporting 48.95 | Refuting 48.62 | Other 70.53 | Macro-F1 56.03 | Acc 59.31 (epoch 17/20).
     Khi đủ 3 seed: thay các số SITPCL 1 seed (39.64 / 43.14) trong bảng 6.1 và 9.1 bằng TB ± độ lệch chuẩn.
 
