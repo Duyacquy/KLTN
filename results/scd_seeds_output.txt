@@ -1,0 +1,58 @@
+========================================================================================================================
+Stanceosaurus | LRKF unified | early stopping patience = 3 — 3 seed: 42, 1234, 2025
+  seed / mô hình             Supporting   Refuting      Other   Macro-F1        Acc   | dev mF1 | cấu hình SCD chọn trên dev
+  42  LRKF unified                55.85      49.31      71.76      58.98      61.51   |  58.71
+  42  LRKF unified + SCD          59.33      51.73      71.76      60.94      63.24   |  61.06 | gamma=2.0 kappa=100.0 mu=2.0 nli=stance
+  1234  LRKF unified              58.31      48.26      69.46      58.67      61.41   |  54.93
+  1234  LRKF unified + SCD        57.46      48.52      69.46      58.48      61.17   |  57.66 | gamma=2.0 kappa=2.0 mu=1.0 nli=stance
+  2025  LRKF unified              52.88      48.91      70.14      57.31      61.14   |  55.38
+  2025  LRKF unified + SCD        52.01      48.94      70.14      57.03      60.86   |  56.69 | gamma=0.0 kappa=0.5 mu=0.5 nli=claim
+  --------------------------------------------------------------------------------------------------------------
+  TB ± ĐLC  LRKF unified      55.68±2.72  48.83±0.53  70.46±1.18  58.32±0.89  61.35±0.20
+  TB ± ĐLC  LRKF unified + SCD  56.27±3.80  49.73±1.75  70.46±1.18  58.82±1.98  61.76±1.29
+  Δ Macro-F1 (SCD − LRKF) từng seed: +1.97, -0.19, -0.28 | TB +0.50 | bootstrap theo target 95% [-0.49, +1.42] P(Δ≤0)=0.154
+  (Độ lệch chuẩn Macro-F1 của LRKF qua seed = 0.89 — so Δ của SCD với con số này để biết SCD có vượt nhiễu giữa các lần train không.)
+========================================================================================================================
+Stanceosaurus | LRKF v1 | early stopping patience = 3 — 2 seed: 42, 2025
+  seed / mô hình             Supporting   Refuting      Other   Macro-F1        Acc   | dev mF1 | cấu hình SCD chọn trên dev
+  42  LRKF v1                     61.83      53.84      72.45      62.71      65.09   |  58.38
+  42  LRKF v1 + SCD               61.59      54.55      72.45      62.86      65.16   |  61.60 | gamma=2.0 kappa=100.0 mu=2.0 nli=stance
+  2025  LRKF v1                   57.68      50.50      67.32      58.50      59.59   |  58.40
+  2025  LRKF v1 + SCD             58.27      51.76      67.32      59.12      60.24   |  60.73 | gamma=2.0 kappa=2.0 mu=1.0 nli=stance
+  --------------------------------------------------------------------------------------------------------------
+  TB ± ĐLC  LRKF v1           59.75±2.93  52.17±2.36  69.89±3.63  60.60±2.97  62.34±3.89
+  TB ± ĐLC  LRKF v1 + SCD     59.93±2.35  53.15±1.97  69.89±3.63  60.99±2.65  62.70±3.48
+  Δ Macro-F1 (SCD − LRKF) từng seed: +0.16, +0.62 | TB +0.39 | bootstrap theo target 95% [-1.55, +2.24] P(Δ≤0)=0.325
+  (Độ lệch chuẩn Macro-F1 của LRKF qua seed = 2.97 — so Δ của SCD với con số này để biết SCD có vượt nhiễu giữa các lần train không.)
+========================================================================================================================
+Stanceosaurus | LRKF v1 | early stopping patience = 4 — 1 seed: 1234
+  seed / mô hình             Supporting   Refuting      Other   Macro-F1        Acc   | dev mF1 | cấu hình SCD chọn trên dev
+  1234  LRKF v1                   59.55      52.02      64.28      58.62      59.59   |  57.35
+  1234  LRKF v1 + SCD             58.54      52.67      64.28      58.50      59.31   |  59.52 | gamma=2.0 kappa=2.0 mu=2.0 nli=mean
+  --------------------------------------------------------------------------------------------------------------
+  TB ± ĐLC  LRKF v1           59.55±0.00  52.02±0.00  64.28±0.00  58.62±0.00  59.59±0.00
+  TB ± ĐLC  LRKF v1 + SCD     58.54±0.00  52.67±0.00  64.28±0.00  58.50±0.00  59.31±0.00
+  Δ Macro-F1 (SCD − LRKF) từng seed: -0.12 | TB -0.12 | bootstrap theo target 95% [-1.61, +1.30] P(Δ≤0)=0.549
+  (Độ lệch chuẩn Macro-F1 của LRKF qua seed = nan — so Δ của SCD với con số này để biết SCD có vượt nhiễu giữa các lần train không.)
+========================================================================================================================
+ZS-CSD | LRKF v1 | early stopping patience = 3 — 2 seed: 1234, 2025
+  seed / mô hình                  Favor    Against    Neutral   Macro-F1        Acc       Noun      Claim   | dev mF1 | cấu hình SCD chọn trên dev
+  1234  LRKF v1                   44.13      33.26      59.45      45.61      47.06      47.65      44.36   |  42.21
+  1234  LRKF v1 + SCD             42.39      36.72      59.45      46.19      47.37      51.00      43.25   |  46.75 | gamma=1.0 kappa=100.0 mu=0.5 nli=stance
+  2025  LRKF v1                   31.01      39.30      51.59      40.64      40.98      42.08      39.76   |  40.72
+  2025  LRKF v1 + SCD             40.58      37.98      51.59      43.38      43.34      47.70      40.78   |  43.92 | gamma=1.0 kappa=100.0 mu=1.0 nli=stance
+  --------------------------------------------------------------------------------------------------------------
+  TB ± ĐLC  LRKF v1           37.57±9.27  36.28±4.27  55.52±5.55  43.12±3.52  44.02±4.30  44.86±3.94  42.06±3.26
+  TB ± ĐLC  LRKF v1 + SCD     41.48±1.28  37.35±0.89  55.52±5.55  44.79±1.98  45.36±2.85  49.35±2.33  42.02±1.74
+  Δ Macro-F1 (SCD − LRKF) từng seed: +0.57, +2.75 | TB +1.66 | bootstrap theo target 95% [-1.20, +4.77] P(Δ≤0)=0.137
+  (Độ lệch chuẩn Macro-F1 của LRKF qua seed = 3.52 — so Δ của SCD với con số này để biết SCD có vượt nhiễu giữa các lần train không.)
+========================================================================================================================
+ZS-CSD | LRKF v1 | early stopping patience = 5 — 1 seed: 42
+  seed / mô hình                  Favor    Against    Neutral   Macro-F1        Acc       Noun      Claim   | dev mF1 | cấu hình SCD chọn trên dev
+  42  LRKF v1                     31.22      39.67      54.88      41.93      42.53      43.53      40.97   |  42.64
+  42  LRKF v1 + SCD               31.78      33.01      54.88      39.89      40.33      38.88      40.52   |  46.49 | gamma=1.0 kappa=100.0 mu=1.0 nli=stance
+  --------------------------------------------------------------------------------------------------------------
+  TB ± ĐLC  LRKF v1           31.22±0.00  39.67±0.00  54.88±0.00  41.93±0.00  42.53±0.00  43.53±0.00  40.97±0.00
+  TB ± ĐLC  LRKF v1 + SCD     31.78±0.00  33.01±0.00  54.88±0.00  39.89±0.00  40.33±0.00  38.88±0.00  40.52±0.00
+  Δ Macro-F1 (SCD − LRKF) từng seed: -2.03 | TB -2.03 | bootstrap theo target 95% [-4.35, +0.43] P(Δ≤0)=0.941
+  (Độ lệch chuẩn Macro-F1 của LRKF qua seed = nan — so Δ của SCD với con số này để biết SCD có vượt nhiễu giữa các lần train không.)

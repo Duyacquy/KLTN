@@ -118,7 +118,7 @@ def run_one(path):
     dev_scores = [f1(SD['y'], scd_orig(SD, J, **kw)) for kw in GRID]
     kw = GRID[int(np.argmax(dev_scores))]          # lấy cấu hình ĐẦU TIÊN đạt max (như max() trong notebook)
     base, scd = ST['P'].argmax(1), scd_orig(ST, J, **kw)
-    return dict(lang=D['lang'], seed=D['seed'], patience=D.get('patience', OLD_PAT[D['lang']]), kw=kw, nb_best=D.get('best'), ST=ST,
+    return dict(lang=D['lang'], bname=D.get('base', 'LRKF v1'), seed=D['seed'], patience=D.get('patience', OLD_PAT[D['lang']]), kw=kw, nb_best=D.get('best'), ST=ST,
                 base=base, scd=scd, mb=metrics(ST['y'], base, ST['ttype']), ms=metrics(ST['y'], scd, ST['ttype']),
                 dev_base=f1(SD['y'], SD['P'].argmax(1)), dev_scd=max(dev_scores))
 
@@ -146,24 +146,24 @@ by_lang = collections.defaultdict(list)
 for f in files:
     r = run_one(f)
     r['file'] = os.path.basename(f)
-    by_lang[(r['lang'], r['patience'])].append(r)
+    by_lang[(r['lang'], r['bname'], r['patience'])].append(r)   # không trộn mô hình nền / patience khác nhau
 
-for (lang, pat), runs in sorted(by_lang.items(), key=lambda kv: (kv[0][0], str(kv[0][1]))):
+for (lang, bname, pat), runs in sorted(by_lang.items(), key=lambda kv: (kv[0][0], kv[0][1], str(kv[0][2]))):
     runs.sort(key=lambda r: int(r['seed']) if str(r['seed']).isdigit() else 0)
     L = LBL[lang]
     cols = ['F', 'A', 'N', 'mF1', 'Acc'] + (['Noun', 'Claim'] if 'Noun' in runs[0]['mb'] else [])
     head = [L[0], L[1], L[2], 'Macro-F1', 'Acc'] + (['Noun', 'Claim'] if 'Noun' in cols else [])
     print('=' * 120)
-    print(f'{NAME[lang]} | early stopping patience = {pat} — {len(runs)} seed: {", ".join(str(r["seed"]) for r in runs)}')
+    print(f'{NAME[lang]} | {bname} | early stopping patience = {pat} — {len(runs)} seed: {", ".join(str(r["seed"]) for r in runs)}')
     print(f'  {"seed / mô hình":<26}' + ''.join(f'{h:>11}' for h in head) + '   | dev mF1 | cấu hình SCD chọn trên dev')
     for r in runs:
         same = '' if r['nb_best'] is None or r['nb_best'] == fmt(r['kw']) or (r['nb_best'].startswith('base') and not r['kw']) \
             else f'  (!! notebook chọn: {r["nb_best"]})'
-        print(f'  {str(r["seed"]) + "  LRKF v1":<26}' + ''.join(f'{r["mb"][c]:11.2f}' for c in cols) + f'   | {r["dev_base"]:6.2f}')
-        print(f'  {str(r["seed"]) + "  LRKF v1 + SCD":<26}' + ''.join(f'{r["ms"][c]:11.2f}' for c in cols)
+        print(f'  {str(r["seed"]) + "  " + bname:<26}' + ''.join(f'{r["mb"][c]:11.2f}' for c in cols) + f'   | {r["dev_base"]:6.2f}')
+        print(f'  {str(r["seed"]) + "  " + bname + " + SCD":<26}' + ''.join(f'{r["ms"][c]:11.2f}' for c in cols)
               + f'   | {r["dev_scd"]:6.2f} | {fmt(r["kw"])}{same}')
     print('  ' + '-' * 110)
-    for nm, key in (('LRKF v1', 'mb'), ('LRKF v1 + SCD', 'ms')):
+    for nm, key in ((bname, 'mb'), (bname + ' + SCD', 'ms')):
         M = np.array([[r[key][c] for c in cols] for r in runs])
         sd = M.std(0, ddof=1) if len(runs) > 1 else np.zeros(len(cols))
         print(f'  {"TB ± ĐLC  " + nm:<26}' + ''.join(f'{m:7.2f}±{s:<4.2f}'.rjust(11) for m, s in zip(M.mean(0), sd)))

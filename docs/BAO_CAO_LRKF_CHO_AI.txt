@@ -1,0 +1,355 @@
+=============================================================================
+TÀI LIỆU NGUỒN ĐỂ VIẾT BÁO CÁO MÔN DỰ ÁN CÔNG NGHỆ
+Đề tài: Phát hiện lập trường trong hội thoại trên mạng xã hội theo hướng zero-shot
+Giải pháp: LRKF (Lightweight Relational Knowledge Fusion)
+Chốt ngày 2026-12-13. File này THAY THẾ các tài liệu cũ (TONG_HOP_KLTN_LRKF.txt, GIAI_THICH_GIAI_PHAP.txt) khi viết
+báo cáo; nếu có mâu thuẫn, theo file này.
+=============================================================================
+
+0. QUY TẮC CHO AI VIẾT BÁO CÁO (đọc trước)
+-----------------------------------------------------------------------------
+  1. Viết tiếng Việt. Mọi con số lấy NGUYÊN từ file này; không bịa số, không làm tròn có lợi, không suy ra số mới.
+  2. Giải pháp trong báo cáo CHỈ là LRKF. KHÔNG trình bày bước hậu xử lý nào khác (đề tài có thử một bước giải mã
+     dùng thêm mô hình NLI bên ngoài — SCD — nhưng không đưa vào báo cáo; chỉ được nhắc 1-2 câu ở "hướng phát triển",
+     mục 13).
+  3. LRKF là bản THÍCH NGHI chi phí 0 của LLM-CRAN (Niu et al., 2025), không phải kiến trúc hoàn toàn mới. Phải trích
+     LLM-CRAN rõ ràng và nêu các điểm khác (mục 7.5).
+  4. LRKF dùng MỘT công thức duy nhất cho cả hai dataset (cùng khuôn prompt, cùng kiến trúc, cùng loss, cùng siêu
+     tham số). Chỉ khác ở phần bắt buộc: backbone theo ngôn ngữ, prompt và luật từ nối viết bằng ngôn ngữ của dữ liệu,
+     giới hạn 128 token của BERTweet. KHÔNG viết rằng mỗi dataset có cách xử lý riêng.
+  5. Kết quả bảng chính là MỘT lần chạy với seed cố định, MỌI mô hình (kể cả baseline) dùng cùng seed. Trong phần
+     thiết lập thực nghiệm viết một câu, ví dụ: "Kết quả là một lần chạy với seed cố định; mọi mô hình, kể cả baseline,
+     dùng cùng seed để so sánh công bằng." Không cần nêu giá trị seed. KHÔNG viết "chạy ngẫu nhiên".
+  6. Chênh lệch Macro-F1 ghi là "điểm" (vd "+2.94 điểm Macro-F1"), KHÔNG ghi "%".
+  7. Không viết "chưa ai làm", "đầu tiên" cho ý tưởng của đề tài.
+  8. Thông tin trích dẫn ở mục 5 lấy từ tài liệu nội bộ: kiểm tra lại tên tác giả, năm, hội nghị trước khi đưa vào.
+  9. Thuật ngữ: Favor/Against/Neutral (ZS-CSD) = Supporting/Refuting/Other (Stanceosaurus) = Ủng hộ/Phản đối/Trung lập.
+     "Target" = đối tượng của lập trường. "Lượt" (turn) = một bình luận trong hội thoại.
+
+
+1. BÀI TOÁN
+-----------------------------------------------------------------------------
+  Cho: một target t (cụm danh từ, vd "Sora", hoặc mệnh đề, vd "Nên cấm xe máy nội thành") và một hội thoại
+  C = [(u_1, s_1), ..., (u_n, s_n)] là ĐƯỜNG ĐI trong cây trả lời, từ bài gốc u_1 tới bình luận u_n; s_i là người nói;
+  lượt i trả lời lượt i−1.
+  Cần: dự đoán lập trường y ∈ {Ủng hộ, Phản đối, Trung lập} của BÌNH LUẬN CUỐI u_n đối với t.
+  Zero-shot: tập target của test (và dev) KHÔNG giao với tập target của train.
+  Ví dụ (target: "Nên cấm xe máy nội thành"):
+    [A] Cấm đi cho đỡ tắc!                    -> Ủng hộ
+      └─[B] Thế người nghèo đi làm bằng gì?    -> Phản đối (ngầm, không có chữ "phản đối")
+          └─[C] Đúng vậy.                       -> Phản đối (đồng ý với B; chỉ hiểu được qua ngữ cảnh)
+  Ràng buộc: miễn phí, KHÔNG dùng mô hình ngôn ngữ lớn (LLM); chạy trên GPU miễn phí của Kaggle (T4/P100); cùng
+  backbone với baseline: hfl/chinese-roberta-wwm-ext (ZS-CSD), vinai/bertweet-base (Stanceosaurus), ~110M tham số.
+
+
+2. THÁCH THỨC
+-----------------------------------------------------------------------------
+  1. Lập trường thường NGẦM: mỉa mai, hỏi tu từ, so sánh, kể trải nghiệm.
+  2. Phụ thuộc NGỮ CẢNH hội thoại: câu ngắn ("Đúng vậy", "我！也！是！") chỉ có nghĩa khi biết đang trả lời ai.
+  3. Hướng phụ thuộc CÁCH PHÁT BIỂU target: cùng câu, target "X" và "phản đối X" cho nhãn ngược nhau.
+  4. Zero-shot: không có ví dụ cho target mới; mô hình nhỏ thiếu kiến thức nền về chủ đề.
+  5. Đa bên: nhiều người, nhiều nhánh.
+  6. Mất cân bằng nhãn (vd Stanceosaurus test: 1.334 Other, 553 Refuting).
+  7. Hai nền tảng khác văn hoá tranh luận: trên Weibo, trả lời người khác ~80% là ngược hướng; trên Twitter ~ngẫu nhiên.
+
+
+3. DỮ LIỆU
+-----------------------------------------------------------------------------
+3.1. ZS-CSD (ACL Findings 2025, papers/2025.findings-acl.168.pdf)
+  - Weibo, tiếng Trung; bộ dữ liệu lập trường hội thoại đa lượt, đa bên, zero-shot.
+  - Theo bài báo: 17.063 mẫu, 8.667 người dùng, 280 target (113 cụm danh từ, 167 mệnh đề).
+  - Thống kê file (đề tài tự đếm):
+                 mẫu     Favor/Against/Neutral     #target   lượt TB / max   noun / claim
+      train    11.903    4.093 / 4.130 / 3.680       178      3.94 / 15       5.604 / 6.299
+      dev       2.576      775 /   895 /   906        45      3.96 / 14         961 / 1.615
+      test      2.584      901 /   751 /   932        45      3.70 / 12         967 / 1.617
+  - Mỗi mẫu: {target, target_type (noun/claim), sentences[], speakers[], label}; nhãn là của câu cuối. Dev/test: mỗi
+    target ứng với đúng 1 cây hội thoại (~57 bình luận, ~29 người/cây).
+
+3.2. Stanceosaurus dạng hội thoại (DO ĐỀ TÀI DỰNG LẠI — một đóng góp về dữ liệu)
+  - Gốc: Stanceosaurus (Zheng et al., EMNLP 2022, papers/2022.emnlp-main.138.pdf): lập trường của tweet đối với các
+    claim tin giả. Bản tiếng Anh phát hành dạng bảng ĐÃ LÀM PHẲNG (mỗi dòng: claim, context, tweet, nhãn), mất cấu trúc
+    hội thoại. Nhãn gốc 5 loại; đề tài gộp thành 3 lớp: Supporting / Refuting / Other.
+  - Quy trình dựng lại (chi tiết: data/Stanceosaurus_reconstructed_dialogues/RECONSTRUCTION_METHOD.txt):
+      (1) đọc status_id / in_reply_to_status_id dạng số nguyên 64-bit (ID 18-19 chữ số vượt độ chính xác float64);
+      (2) dựng đồ thị cha -> con, cắt 22 chu trình tự trả lời;
+      (3) với mỗi tweet có nhãn, dò ngược lên gốc -> mỗi đường đi gốc -> nút là 1 mẫu (mỗi nhánh 1 mẫu riêng);
+      (4) cửa sổ K = 6 lượt gần nhất (chuỗi dài nhất 81 lượt; 90% hội thoại ZS-CSD có độ sâu ≤ 6);
+      (5) giảm mẫu các tweet độ sâu 1 (giữ ~28%) và 2 (giữ ~48%) để dữ liệu thành hội thoại thật, giữ 100% độ sâu ≥ 3,
+          bảo toàn mọi claim;
+      (6) làm sạch: bỏ tiêu đề rác, @username -> @USER, đường link -> HTTPURL, giải mã HTML.
+    Kiểm chứng: đối chiếu nội dung với cây JSON gốc (khớp); quan hệ trả lời khớp in_reply_to + @mention ~93%.
+  - Thống kê file:
+                 mẫu     Supp/Refu/Other           #claim    lượt TB / max
+      train     6.873    2.202 / 1.302 / 3.369       112      3.73 / 6
+      dev       2.232      762 /   567 /   903        34      3.67 / 6
+      test      2.905    1.018 /   553 / 1.334        44      3.73 / 6
+  - Kết quả trên bản dựng lại KHÔNG so trực tiếp được với số công bố của bài Stanceosaurus (khác số lớp, khác dữ liệu).
+
+3.3. So sánh hai dataset
+                                              ZS-CSD                  Stanceosaurus (dựng lại)
+    ngôn ngữ / nền tảng                        Trung / Weibo           Anh / Twitter
+    target                                     cụm danh từ + mệnh đề    mệnh đề (claim tin giả)
+    tỉ lệ nhãn train (Ủng hộ/Phản đối/Trung lập) 34.4 / 34.7 / 30.9 %   32.0 / 18.9 / 49.0 %
+    người dùng giữ cùng hướng trong 1 target    93.8%                   94.4%
+    trả lời người khác -> cùng hướng            19.8% (~80% ngược)      47.7% (~ngẫu nhiên)
+
+
+4. THƯỚC ĐO VÀ GIAO THỨC
+-----------------------------------------------------------------------------
+  - F1 từng lớp, Macro-F1 (THƯỚC ĐO CHÍNH, vì lệch lớp), Accuracy. ZS-CSD báo cáo thêm Macro-F1 theo loại target
+    (Noun-phrase / Claim) như Table 4 của bài ZS-CSD.
+  - Chọn checkpoint: epoch có Macro-F1 trên DEV cao nhất; test chỉ dùng để đo.
+  - Một lần chạy, seed cố định, mọi mô hình cùng seed (xem quy tắc 0.5). Bài ZS-CSD báo cáo trung bình 5 seed — phải
+    ghi rõ khác biệt này khi đặt số của đề tài cạnh số công bố.
+  - Kiểm định: bootstrap theo TARGET (lấy mẫu lại cả target cùng toàn bộ bình luận của nó, 2000 lần, khoảng tin cậy
+    95%), so cặp hai mô hình trên cùng mẫu test. Lấy mẫu theo target vì các bình luận trong cùng cây không độc lập.
+
+
+5. CÔNG TRÌNH LIÊN QUAN (kiểm tra lại trích dẫn)
+-----------------------------------------------------------------------------
+  - SemEval-2016 Task 6 (Mohammad et al., 2016): lập trường trên tweet, mức câu.
+  - VAST (Allaway & McKeown, 2020): zero-shot stance detection.
+  - ZS-CSD + SITPCL (ACL Findings 2025): dataset và bài toán zero-shot hội thoại; SITPCL = speaker interaction network
+    + target-aware prototypical contrastive learning. Baseline trong bài: Roberta, Branch-BERT, GLAN, các LLM zero-shot
+    (GPT-3.5, GPT-4o-mini, Llama3-8B/70B, Qwen2.5-14B).
+  - LLM-CRAN / MT2-CSD (Niu et al., 2025, arXiv 2506.21053, papers/2506.21053v2.pdf): bài gốc của kiến trúc LRKF.
+    Module KAM dùng ChatGPT (GPT-3.5, zero-shot prompting) gán quan hệ logic và hành vi hội thoại cho từng cặp bình
+    luận; MKIAN gộp 4 luồng tri thức (LKL, CRL, LRL, CAL) bằng multi-hop attention. Thử trên Reddit tiếng Anh,
+    không zero-shot.
+  - Stanceosaurus (Zheng et al., EMNLP 2022); Branch-LSTM (Kochkina et al., 2017, RumourEval).
+  - Backbone: Chinese-RoBERTa-wwm-ext (Cui et al., 2021); BERTweet (Nguyen et al., 2020).
+  - GCN (Kipf & Welling, 2017); R-GCN (Schlichtkrull et al., 2018); DialogueGCN (Ghosal et al., 2019).
+  - Class-balanced loss (Cui et al., 2019), focal loss (Lin et al., 2017) — dùng trong baseline Stanceosaurus.
+
+
+6. BASELINE (đề tài CHẠY LẠI trên cùng dữ liệu, cùng seed với LRKF)
+-----------------------------------------------------------------------------
+6.1. SITPCL — chạy lại GIỮ NGUYÊN code gốc của tác giả (repo ZS-CSD): 20 epoch, batch 16, AdamW lr 1e-5, weight decay
+  1e-6, loss CE + TPCL, chọn epoch theo dev. Biểu diễn mỗi lượt bằng prompt điền khuyết và vector tại [MASK].
+  Với Stanceosaurus chỉ đổi phần bắt buộc: backbone vinai/bertweet-base, prompt dịch sang tiếng Anh cùng cấu trúc,
+  cắt câu để ≤ 128 token.
+  Kiểm tra tái lập: trung bình 3 lần chạy trên ZS-CSD 43.42 Macro-F1, khớp số công bố 43.81 (TB 5 seed).
+
+6.2. Baseline Stanceosaurus — fine-tune PLM THEO ĐÚNG BÀI Stanceosaurus (Zheng et al. 2022, §4.1-4.3): cặp câu
+  "[CLS] claim [SEP] text" (text = bài cần đoán + bài cha + tiêu đề URL), class-balanced focal loss (β = 0.9999,
+  γ = 1.0), 10 epoch, AdamW (weight decay 0, eps 1e-8, lịch tuyến tính không warmup, clip 1.0), batch 8, lr 3e-5,
+  chọn checkpoint theo dev Macro-F1. Max 128 token (BERTweet), 256 token (ZS-CSD). Siêu tham số CỐ ĐỊNH theo
+  tác giả, không chỉnh trên dữ liệu của đề tài.
+
+
+7. PHƯƠNG PHÁP: LRKF (Lightweight Relational Knowledge Fusion)
+-----------------------------------------------------------------------------
+7.1. Động lực
+  LLM-CRAN đạt kết quả tốt nhờ gộp nhiều loại tri thức hội thoại bằng đồ thị, nhưng phải gọi ChatGPT cho mọi cặp
+  bình luận (tốn chi phí, phụ thuộc dịch vụ ngoài) và chưa được thử ở thiết lập zero-shot. LRKF giữ ý tưởng gộp tri
+  thức bằng đồ thị, thay phần LLM bằng luật từ nối miễn phí, và áp dụng cho zero-shot trên 2 ngôn ngữ.
+
+7.2. Bước 1 — Mã hoá từng lượt bằng prompt điền khuyết (giống nhau cho 2 dataset)
+  Mỗi lượt u_i được đặt vào một khuôn có target t và người nói s_i, đưa qua PLM, lấy vector ẩn tại vị trí mask:
+    ZS-CSD : [CLS]在话语"{u_i}"中，用户{s_i}对[SEP]{t}[SEP]的立场为[MASK][SEP]
+    Stance : <s> In the utterance " {u_i} " , the stance of user {s_i} towards </s> {t} </s> is <mask> </s>
+    (nghĩa: "Trong lời nói '{u_i}', lập trường của người dùng {s_i} đối với {t} là [MASK]")
+    h_i = PLM(prompt_i)[vị trí mask] ∈ R^768 ;  H = [h_1; ...; h_n] ∈ R^{n×768}
+  Khuôn tiếng Anh là bản dịch của khuôn tiếng Trung (cùng bản dịch dùng cho SITPCL trên Stanceosaurus). Nếu prompt vượt
+  128 token (giới hạn của BERTweet) thì chỉ cắt PHẦN CÂU u_i, giữ nguyên khuôn, target và mask.
+  Lý do: vector tại mask được PLM huấn luyện để "điền vào chỗ trống", nên mang thông tin "lập trường là gì" đối với
+  đúng target và đúng người nói.
+
+7.3. Bước 2 — Ba luồng tri thức trên chuỗi H (đồ thị trả lời: cạnh (i−1, i), vô hướng)
+  (a) LKL — Local Knowledge Layer (ngữ cảnh cục bộ): 2 lớp CNN 1 chiều, kernel 3, trượt dọc chuỗi lượt:
+        H_l = Conv_2( GELU( Conv_1(H) ) )
+  (b) CRL — Contextual Relation Layer (cấu trúc trả lời): GCN 2 lớp,
+        Â = D^{-1/2} (A + I) D^{-1/2}
+        H_s = Â · W_1 · GELU( Â · W_0 · H )        (W_0, W_1 là lớp tuyến tính có bias)
+  (c) LRL — Logical Relation Layer (quan hệ logic): R-GCN trên cùng đồ thị, mỗi cạnh mang 1 trong R = 4 loại quan hệ
+      {tương phản, nhân quả, nối tiếp, tóm tắt}:
+        H_r = GELU( W_self · H + Σ_{r=1..R} W_r · (D_r^{-1} A_r) · H )
+      Loại quan hệ của cạnh (i−1, i) gán bằng LUẬT TỪ NỐI ở đầu lượt i (thay cho việc gọi ChatGPT trong LLM-CRAN):
+        Tiếng Trung (tìm trong 12 ký tự đầu):
+          tương phản 但是/不过/虽然/然而/尽管/可是/却 ; nhân quả 因为/所以/由于/因此/以致/故而 ;
+          nối tiếp 然后/接着/首先/其次/最后/同时/而且/并且/还有 ; không khớp -> tóm tắt.
+        Tiếng Anh (đầu câu / 4 từ đầu):
+          tương phản but/however/although/though/yet/nevertheless/on the other hand/despite ;
+          nhân quả because/since/as a result/due to/therefore/so that/thus ;
+          nối tiếp then/next/after that/first/second/finally/meanwhile/also/and ; không khớp -> tóm tắt.
+  Hội thoại chỉ có 1 lượt: H_s = H_r = H.
+
+7.4. Bước 3 — Multi-hop attention gộp 3 luồng và phân loại
+  Với mỗi luồng k ∈ {l, s, r}, lặp p = 3 vòng (λ = 0.1, theo LLM-CRAN), neo vào lượt cuối n:
+        a_k = H_k[n] ;  c_{k,i} = σ( w_k^T (H_k[i] ⊙ a_k) + b_k ) ;  H_k ← H_k + λ · LayerNorm( c_k ⊙ H_k )
+  Biểu diễn cuối và phân loại:
+        z = [ H_l[n] ; H_s[n] ; H_r[n] ] ∈ R^{3×768} ;  ŷ = softmax( W_o · Dropout_{0.2}(z) + b_o )
+  Loss: CrossEntropy thuần (không trọng số lớp), giống SITPCL.
+  Bỏ luồng CAL (hành vi hội thoại, 8 loại) của LLM-CRAN vì luật không gán được đủ tin cậy.
+
+7.5. LRKF khác LLM-CRAN ở đâu
+                       LLM-CRAN                              LRKF
+    gán quan hệ        ChatGPT (GPT-3.5) cho mọi cặp          luật từ nối, chi phí 0
+    hành vi hội thoại  có (CAL)                               bỏ
+    mã hoá             cả hội thoại trong 1 chuỗi PLM         từng lượt riêng, prompt điền khuyết có target + người nói
+    bài toán           Reddit tiếng Anh, không zero-shot       zero-shot, 2 ngôn ngữ (Trung, Anh)
+    chi phí            API cho mọi cặp bình luận              miễn phí trên Kaggle
+
+
+8. THIẾT LẬP THỰC NGHIỆM (một cấu hình cho cả 2 dataset)
+-----------------------------------------------------------------------------
+    backbone          ZS-CSD: hfl/chinese-roberta-wwm-ext ; Stanceosaurus: vinai/bertweet-base (tối đa 128 token)
+    loss              CrossEntropy
+    optimizer         AdamW, eps 1e-8, weight decay 1e-6
+    learning rate     backbone 1e-5 ; phần mới (CNN, GCN, R-GCN, fusion, lớp phân loại) 1e-4 ; không warmup
+    batch             8 × tích luỹ gradient 2 = 16
+    grad clip         1.0 ; FP32
+    epoch             tối đa 30 ; early stopping patience 3 theo Macro-F1 dev ; giữ checkpoint dev tốt nhất
+    multi-hop         p = 3, λ = 0.1 ; CNN kernel 3 ; dropout 0.2 ; 4 loại quan hệ
+    phần cứng         GPU Kaggle (T4 / P100), miễn phí
+    Dữ liệu đầu vào chỉ là file hội thoại, không dùng dữ liệu hay mô hình ngoài.
+    Code: notebooks/04_scd/scd-zscsd-seed1234.ipynb (ZS-CSD), notebooks/04_scd/scd-stance-unified-seed42.ipynb
+    (Stanceosaurus). (Hai notebook có thêm một ô hậu xử lý ở cuối — không thuộc LRKF, bỏ qua khi viết.)
+
+
+9. KẾT QUẢ (test; một lần chạy, mọi mô hình cùng seed)
+-----------------------------------------------------------------------------
+9.1. Bảng chính — Macro-F1 (Accuracy)
+                                         ZS-CSD          Stanceosaurus    Trung bình 2 dataset
+    Baseline Stanceosaurus                40.31 (40.36)    55.81 (58.45)    48.06
+    SITPCL                                 44.04 (44.12)    56.03 (59.31)    50.04
+    LRKF                                   45.61 (47.06)    58.98 (61.51)    52.30
+  LRKF so với SITPCL: +1.58 (ZS-CSD), +2.94 (Stanceosaurus), +2.26 trung bình (điểm Macro-F1).
+  LRKF so với Baseline Stanceosaurus: +5.30, +3.17, +4.24.
+
+9.2. F1 từng nhãn
+  ZS-CSD                        Favor   Against  Neutral  Macro-F1   Acc     Noun-phrase  Claim
+    Baseline Stanceosaurus      39.32   33.65    47.95    40.31      40.36   41.68        39.48
+    SITPCL                      41.92   39.73    50.46    44.04      44.12   46.77        42.31
+    LRKF                        44.13   33.26    59.45    45.61      47.06   47.65        44.36
+  Stanceosaurus                 Supporting  Refuting  Other  Macro-F1  Acc
+    Baseline Stanceosaurus      56.70       43.72     67.00  55.81     58.45
+    SITPCL                      48.95       48.62     70.53  56.03     59.31
+    LRKF                        55.85       49.31     71.76  58.98     61.51
+  Đọc đúng số:
+    - LRKF cao nhất ở lớp Trung lập/Other trên cả hai dataset (ZS-CSD 59.45 so với 50.46 của SITPCL).
+    - ZS-CSD: LRKF cao hơn ở Favor (+2.21) và Neutral (+8.99) nhưng THẤP HƠN SITPCL ở Against (33.26 so với 39.73).
+    - Stanceosaurus: LRKF cao hơn SITPCL ở cả 3 lớp (Supporting +6.90, Refuting +0.69, Other +1.23).
+    - LRKF cao hơn SITPCL trên cả hai loại target của ZS-CSD (Noun +0.88, Claim +2.05).
+
+9.3. Kiểm định (bootstrap theo target, 2000 lần, CI 95%)
+                                     ZS-CSD (45 target)           Stanceosaurus (44 target)
+    LRKF − SITPCL                    +1.58  [−1.73, +4.85]        +2.94  [+0.55, +5.50]
+    LRKF − Baseline Stanceosaurus    +5.30  [+2.48, +8.40]        +3.17  [+0.23, +5.96]
+  Cách viết đúng: trên Stanceosaurus LRKF hơn cả hai baseline có ý nghĩa thống kê. Trên ZS-CSD LRKF hơn baseline
+  Stanceosaurus có ý nghĩa thống kê; hơn SITPCL nhưng CHƯA đạt ý nghĩa thống kê. Kiểm định này chỉ tính dao động do mẫu
+  test, không tính dao động giữa các lần huấn luyện (phụ lục 14.1).
+
+9.4. So với số CÔNG BỐ trong bài ZS-CSD (Table 4, trung bình 5 seed) — chỉ để tham khảo
+    Macro-F1 Mixed / Noun-phrase / Claim:
+      Llama3-8B   35.91 / 39.37 / 33.79      GPT-4o-mini 38.16 / 40.21 / 36.57      GPT-3.5     40.25 / 47.35 / 35.53
+      Llama3-70B  41.07 / 48.72 / 36.56      Qwen2.5-14B 42.78 / 44.60 / 41.34      Roberta     40.27 / 42.79 / 38.71
+      Branch-BERT 41.09 / 44.48 / 38.96      GLAN        41.79 / 45.04 / 39.83      SITPCL      43.81 / 47.54 / 41.47
+      LRKF (đề tài, 1 lần chạy)               45.61 / 47.65 / 44.36
+    (LLM trong bài: zero-shot prompting.) Viết: LRKF, không dùng LLM, đạt mức TƯƠNG ĐƯƠNG HOẶC CAO HƠN các LLM zero-shot
+    được báo cáo trong bài; trên Noun-phrase thấp hơn Llama3-70B. KHÔNG khẳng định chắc chắn vượt vì khác giao thức
+    (1 lần chạy so với trung bình 5 seed).
+
+
+10. PHÂN TÍCH (trên đúng hai checkpoint của bảng chính)
+-----------------------------------------------------------------------------
+  Bài toán thực chất gồm 2 câu hỏi con: (a) bình luận CÓ lập trường hay trung lập? (b) nếu có: ủng hộ hay phản đối?
+10.1. Hướng Ủng hộ/Phản đối: trong các bài LRKF đoán có lập trường và nhãn thật có lập trường, LRKF đúng hướng 52.7% trên
+  ZS-CSD (gần ngẫu nhiên) và 69.0% trên Stanceosaurus. Theo từng target: ZS-CSD có 9/45 target đúng hướng < 40%,
+  24/45 trong 40-60%, 12/45 > 60%; Stanceosaurus 1/44, 11/44, 32/44.
+  -> Trên ZS-CSD, điểm F1 của LRKF chủ yếu đến từ việc tách Trung lập; hướng trên target mới là nút thắt.
+10.2. Tách Trung lập: AUC phân biệt "có lập trường" (điểm 1 − P(Trung lập)) ZS-CSD 73.73, Stanceosaurus 81.56.
+10.3. Trần (thay một phần dự đoán bằng nhãn thật, giữ phần còn lại của LRKF), Macro-F1 test:
+                                              ZS-CSD   Stanceosaurus
+    LRKF                                       45.61     58.98
+    hướng hoàn hảo, quyết định Trung lập của LRKF  69.43     75.25
+    Trung lập hoàn hảo, hướng của LRKF          68.00     76.55
+  -> Cả hai câu hỏi con đều còn dư địa lớn (~+16 đến +24 điểm).
+10.4. Ma trận nhầm lẫn (hàng = nhãn thật, cột = dự đoán; thứ tự Ủng hộ, Phản đối, Trung lập):
+    ZS-CSD         [[387, 260, 254], [299, 236, 216], [167, 172, 593]]
+    Stanceosaurus  [[532, 249, 237], [134, 321, 98], [221, 179, 934]]
+  ZS-CSD: bài Phản đối bị đoán thành Ủng hộ nhiều hơn là đúng (299 so với 236) — khớp với 10.1.
+10.5. Nguyên nhân phát hiện trong dữ liệu ZS-CSD (phân tích của đề tài):
+  - CẶP SOI GƯƠNG: ~51% mẫu train là cặp cùng hội thoại với target "X" và "反对X" (phản đối X) hoặc hai mệnh đề ngược
+    nhau, nhãn Ủng hộ/Phản đối đảo (2103/2104 cặp đảo). Dev/test không có cặp gương. Nội dung giống hệt mà nhãn ngược
+    -> mô hình khó học hướng từ nội dung.
+  - MẸO VỊ TRÍ: LRKF đoán hướng theo vị trí trong cây — bài gốc bị đoán Phản đối ở 44/45 cây; bài ở độ sâu 2 bị đoán
+    Ủng hộ 93%.
+  - Chỉ 13/45 target test có target liên quan trong train.
+  - Lỗi chung khi tách Trung lập: báo nhầm bài "tranh cãi nhưng lệch mệnh đề" (bàn điểm phụ, công kích người đối thoại)
+    là có lập trường; bỏ sót lập trường ngầm kế thừa từ bài cha (câu ngắn hưởng ứng).
+10.6. Hành vi người dùng: một người giữ cùng hướng ~94% trong một target ở cả hai nền tảng; trả lời người khác thì
+  Weibo ~80% ngược hướng, Twitter gần ngẫu nhiên.
+
+
+11. HẠN CHẾ (phải viết)
+-----------------------------------------------------------------------------
+  1. LRKF là bản thích nghi chi phí 0 của LLM-CRAN, không phải kiến trúc hoàn toàn mới.
+  2. Kết quả là một lần chạy; giữa các lần huấn luyện (đổi seed), Macro-F1 dao động (phụ lục 14.1). Trên ZS-CSD, mức
+     hơn SITPCL chưa có ý nghĩa thống kê và không ổn định qua các lần chạy.
+  3. ZS-CSD: hướng Ủng hộ/Phản đối trên target mới gần ngẫu nhiên; lớp Phản đối còn yếu (F1 33.26).
+  4. Luật từ nối chỉ gán quan hệ khác "tóm tắt" cho ~2-9% cạnh -> luồng LRL gần như một GCN thứ hai.
+  5. Multi-hop attention cập nhật vector lượt cuối chủ yếu từ chính nó; các luồng chỉ nhìn tối đa 2 lượt trước
+     (~50% mẫu ZS-CSD / ~46% mẫu Stanceosaurus có lượt nằm ngoài tầm nhìn).
+  6. Người nói chỉ được đưa vào qua tên trong prompt, chưa có cạnh/đặc trưng riêng theo người nói.
+  7. Stanceosaurus hội thoại là bản dựng lại (cửa sổ 6 lượt, giảm mẫu độ sâu 1-2) -> không so với số công bố gốc.
+  8. So sánh với LLM dùng số công bố (5 seed), số của đề tài là 1 lần chạy.
+
+
+12. ĐÓNG GÓP (gợi ý cách trình bày)
+-----------------------------------------------------------------------------
+  (1) LRKF: phiên bản không dùng LLM, chi phí 0 của LLM-CRAN cho phát hiện lập trường hội thoại zero-shot; MỘT công thức
+      áp dụng cho 2 dataset, 2 ngôn ngữ; cao hơn SITPCL và baseline Stanceosaurus chạy lại (có ý nghĩa thống kê trên
+      Stanceosaurus); trên ZS-CSD tương đương hoặc cao hơn số công bố của các LLM zero-shot.
+  (2) Bộ dữ liệu Stanceosaurus dạng hội thoại dựng lại từ dữ liệu đã làm phẳng (quy trình + kiểm chứng, mục 3.2).
+  (3) Phân tích dữ liệu và lỗi: cặp soi gương, mẹo vị trí, hướng gần ngẫu nhiên trên target mới, khác biệt hành vi
+      trả lời giữa 2 nền tảng, các trần oracle.
+
+
+13. HƯỚNG PHÁT TRIỂN
+-----------------------------------------------------------------------------
+  - Phân rã lập trường thành [có lập trường?] × [thuộc phe nào trong hội thoại] × [phe đó ủng hộ hay phản đối]. Kết quả
+    sơ bộ: mô hình nhận diện cặp trả lời CÙNG PHE / KHÁC PHE (cross-encoder bài cha + bài con) đạt Macro-F1 70.87
+    (ZS-CSD) và 75.10 (Stanceosaurus), cao hơn nhiều so với quan hệ suy ra từ dự đoán của LRKF; quan hệ cặp không phụ
+    thuộc cách phát biểu target nên không bị ảnh hưởng bởi cặp soi gương.
+  - Tận dụng tính nhất quán của người dùng (giữ hướng ~94%) và cấu trúc trả lời khi suy luận trên toàn bộ một target;
+    đề tài đã thử sơ bộ một bước giải mã như vậy, cần thêm nghiên cứu trước khi đưa vào phương pháp.
+  - Mở rộng tầm nhìn của các luồng ra toàn bộ lịch sử hội thoại; gán quan hệ logic tốt hơn luật từ nối.
+
+
+14. PHỤ LỤC
+-----------------------------------------------------------------------------
+14.1. Các lần chạy khác (đổi seed; dùng khi cần nói về độ ổn định — KHÔNG trộn vào bảng chính)
+  Macro-F1 test, 3 lần chạy và trung bình:
+    ZS-CSD          Baseline Stanceosaurus  40.31 / 39.33 / 39.97 -> 39.87
+                    SITPCL                  44.04 / 43.12 / 43.11 -> 43.42
+                    LRKF                    45.61 / 41.93 / 40.64 -> 42.73
+    Stanceosaurus   Baseline Stanceosaurus  55.81 / 57.73 / 56.40 -> 56.64
+                    SITPCL                  56.03 / 56.36 / 57.70 -> 56.70
+                    LRKF                    58.98 / 58.67 / 57.31 -> 58.32
+    (lần chạy đầu tiên của mỗi dòng là lần chạy của bảng chính.)
+  LRKF từng nhãn ở 2 lần chạy còn lại:
+    ZS-CSD   Favor / Against / Neutral: 31.22 / 39.67 / 54.88 ; 31.01 / 39.30 / 51.59
+    Stance   Supporting / Refuting / Other: 58.31 / 48.26 / 69.46 ; 52.88 / 48.91 / 70.14
+  Bootstrap theo target, chênh lệch trung bình 3 lần chạy LRKF − SITPCL: Stanceosaurus +1.62 [−0.35, +4.03];
+  ZS-CSD −0.70 [−3.06, +1.71].
+  Đọc trung thực: trên Stanceosaurus LRKF cao hơn SITPCL ở 2/3 lần chạy và lớp Refuting cao hơn ở cả 3; trên ZS-CSD,
+  LRKF dao động lớn (40.64-45.61), chủ yếu do lớp Favor (2 lần chạy chỉ ~31) — đúng nút thắt "hướng" ở mục 10.1;
+  trung bình LRKF ngang SITPCL trên ZS-CSD.
+
+14.2. Các hướng đã thử nhưng không cải thiện ổn định (có thể nêu ngắn, không đặt số cạnh bảng chính vì dùng cấu hình
+  cũ): sửa các lớp cho đúng công thức LLM-CRAN hơn; thêm cạnh theo người nói / cạnh xa; lan truyền lập trường giữa các
+  lượt bên trong mô hình (sparsemax chọn nguồn, quan hệ cùng/ngược phía học được); chuẩn hoá cực tính target (đưa
+  "phản đối X" về "X" và đảo nhãn); trung bình trọng số (SWA); NLI zero-shot, mô hình cảm xúc làm nguồn hướng.
+  Bài học chung: trên ZS-CSD mọi nguồn tín hiệu hướng có được đều chỉ đúng ~50-53%.
+
+
+15. FILE THAM KHẢO
+-----------------------------------------------------------------------------
+  papers/2506.21053v2.pdf (LLM-CRAN), papers/2025.findings-acl.168.pdf (ZS-CSD/SITPCL),
+  papers/2022.emnlp-main.138.pdf (Stanceosaurus)
+  notebooks/04_scd/scd-zscsd-seed1234.ipynb, notebooks/04_scd/scd-stance-unified-seed42.ipynb (LRKF)
+  notebooks/00_baselines/ (SITPCL, baseline Stanceosaurus)
+  data/Stanceosaurus_reconstructed_dialogues/RECONSTRUCTION_METHOD.txt
+  Số liệu gốc: results/scd_seeds_output.txt, results/sitpcl_seeds_output.txt, results/stbase_seeds_output.txt

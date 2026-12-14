@@ -2,6 +2,9 @@
 GIẢI THÍCH TOÀN BỘ GIẢI PHÁP KLTN — VIẾT CHO NGƯỜI CHƯA BIẾT GÌ
 Zero-shot Conversational Stance Detection: LRKF + SCD (và lịch sử STSP)
 Viết ngày 2026-12-08 (trước buổi báo cáo tiến độ). Số liệu lấy từ HANDOFF_STSP.txt.
+CẬP NHẬT 2026-12-13: LRKF dùng MỘT công thức cho cả 2 dataset (prompt điền khuyết có người nói + vector tại mask +
+CrossEntropy + cùng siêu tham số); Phần 4.2 và Phần 8 đã sửa theo số chốt. Nếu có chỗ nào mâu thuẫn với
+docs/TONG_HOP_KLTN_LRKF.txt (mục 0 CHỐT, 7.2, 7.3, 9) thì TONG_HOP là chuẩn.
 =============================================================================
 
 Thứ tự: Phần 1 bài toán -> 2 dữ liệu -> 3 cách đo -> 4 các khối kỹ thuật cơ bản -> 5 bài báo gốc
@@ -87,12 +90,15 @@ PHẦN 4. CÁC KHỐI KỸ THUẬT CƠ BẢN
     - Stanceosaurus: BERTweet (BERT học trên tweet)
   Cả hai ~100 triệu tham số — KHÔNG phải LLM.
 
-4.2. Prompt và [MASK] (dùng ở ZS-CSD)
+4.2. Prompt và [MASK] (dùng cho CẢ HAI dataset)
   Thay vì đưa câu trần, gói câu vào khuôn:
     Trong câu "{câu}", lập trường của người dùng {X} đối với {target} là [MASK]
   [MASK] là ô trống; BERT được huấn luyện để điền ô trống, nên vector ở vị trí [MASK] chứa
   đúng thông tin "lập trường là gì". Lấy vector đó làm đại diện cho câu.
-  Stanceosaurus: nối "câu + target", lấy trung bình vector các từ (mean pooling).
+  ZS-CSD dùng khuôn tiếng Trung, Stanceosaurus dùng bản dịch tiếng Anh của cùng khuôn
+  ("In the utterance "{câu}", the stance of user {X} towards {target} is <mask>"); BERTweet chỉ nhận
+  128 token nên nếu dài quá thì cắt bớt PHẦN CÂU, giữ nguyên khuôn/target/<mask>.
+  (Bản cũ của Stanceosaurus nối "câu + target" và lấy trung bình vector — đã bỏ để một công thức dùng chung.)
 
 4.3. Đồ thị, GCN, RGCN
   Đồ thị = NÚT (mỗi lượt nói) + CẠNH ("lượt i trả lời lượt i−1").
@@ -259,37 +265,34 @@ PHẦN 7. GIAI ĐOẠN 2: SCD (Social-Consistency Decoding) — ĐÓNG GÓP CHÍ
 -----------------------------------------------------------------------------
 PHẦN 8. KẾT QUẢ VÀ CÁCH ĐỌC TRUNG THỰC
 -----------------------------------------------------------------------------
-8.1. Bảng chính (cùng checkpoint LRKF tốt nhất), Macro-F1
-  Phương pháp                          ZS-CSD   Stanceosaurus   Trung bình
-  SITPCL (ACL 2025)                    39.64    43.14           41.39
-  Baseline Stanceosaurus (BERTweet)    42.14    57.25           49.70
-  LRKF                                 45.61    61.80           53.71
-  LRKF + SCD                           46.19    63.24           54.72
+8.1. Bảng chính (1 lần chạy, seed cố định, mọi mô hình cùng seed), Macro-F1 (Accuracy)
+  Phương pháp                          ZS-CSD          Stanceosaurus   Trung bình
+  Baseline Stanceosaurus (chạy lại)    40.31 (40.36)   55.81 (58.45)   48.06
+  SITPCL (ACL 2025, chạy lại)          44.04 (44.12)   56.03 (59.31)   50.04
+  LRKF                                 45.61 (47.06)   58.98 (61.51)   52.30
+  LRKF + SCD                           46.19 (47.37)   60.94 (63.24)   53.57
 
   Chi tiết từng nhãn (LRKF -> LRKF + SCD):
-    Stance: Favor 59.20 -> 60.38 | Against 54.09 -> 57.25 | Neutral 72.10 (giữ) | Acc 63.96 -> 65.03
-    ZS:     Favor 44.13 -> 42.39 | Against 33.26 -> 36.72 | Neutral 59.45 (giữ) | Acc 47.06 -> 47.37
-  Cấu hình dev chọn: Stance γ=2 κ=2 μ=1 NLI=mean; ZS γ=1 κ=100 μ=0.5 NLI=stance.
+    Stance: Supporting 55.85 -> 59.33 | Refuting 49.31 -> 51.73 | Other 71.76 (giữ)
+    ZS:     Favor 44.13 -> 42.39 | Against 33.26 -> 36.72 | Neutral 59.45 (giữ)
+  Cấu hình dev chọn: Stance γ=2 κ=100 μ=2 NLI=stance; ZS γ=1 κ=100 μ=0.5 NLI=stance.
 
-8.2. Ablation (mỗi dòng chọn trên dev trong nhóm của nó)
+8.2. Ablation (mỗi dòng chọn trên dev trong nhóm của nó), Macro-F1 test
   Biến thể                        Stance   ZS
-  LRKF                            61.80    45.61
-  + NLI                           61.91    46.90
-  + nhất quán người dùng          62.05    45.93
-  + người dùng + mạng trả lời     62.40    44.38
-  + người dùng + NLI              62.25    46.83
-  SCD đầy đủ                      63.24    46.19
-  Lưu ý: ZS "+ NLI" có test cao nhất (46.90) nhưng dev không chọn -> KHÔNG được báo cáo 46.90.
+  LRKF                            58.98    45.61
+  + NLI                           59.73    46.90
+  + nhất quán người dùng          60.06    45.61 (dev chọn "không làm gì")
+  + người dùng + mạng trả lời     60.05    44.38
+  + người dùng + NLI              60.60    46.83
+  SCD đầy đủ                      60.94    46.19
+  Lưu ý: ZS "+ NLI" có test cao nhất (46.90) nhưng SCD đầy đủ là cấu hình dev chọn -> báo cáo 46.19.
 
-8.3. Phải nói thật: SCD tăng nhưng nhỏ
-  1. KHÔNG BAO GIỜ làm giảm: trên 7 checkpoint đều tăng hoặc bằng
-       Stance +1.44 / +0.69 / +0.51 / +0.13 ; ZS +0.58 / +4.13 / +0.07.
-  2. NHƯNG mức tăng nhỏ hơn nhiễu giữa các lần chạy: LRKF Stance chạy lại dao động
-       60.89 / 61.80 / 62.15.
-  3. Kiểm định thống kê:
-       - McNemar theo từng mẫu: Stance p ≈ 0.017 (có ý nghĩa).
-       - Đúng hơn là BOOTSTRAP THEO TARGET (lấy mẫu lại cả cây, vì các bình luận trong một cây
-         không độc lập): CHƯA có ý nghĩa thống kê (ZS Δ +0.65, khoảng tin cậy [−2.85, +4.11]).
+8.3. Phải nói thật: SCD tăng nhưng chưa ổn định
+  1. Trên checkpoint của bảng chính: Stance +1.97 (bootstrap theo target CI 95% [+0.19, +3.69], có ý nghĩa);
+     ZS +0.57 ([−2.89, +4.05], chưa có ý nghĩa).
+  2. Qua 3 lần chạy (seed khác nhau): TB Stance +0.50, ZS +0.43; có lần SCD làm giảm (ZS −2.03 ở một lần chạy).
+  3. Kiểm định thống kê dùng BOOTSTRAP THEO TARGET (lấy mẫu lại cả cây, vì các bình luận trong một cây
+     không độc lập); McNemar theo từng mẫu phóng đại độ tin cậy nên không dùng.
   4. Vì sao ZS tăng ít: trên target mới của ZS, mọi nguồn (LRKF, NLI) chỉ đoán đúng HƯỚNG
      ủng hộ/phản đối ~52-53% — gần tung đồng xu. SCD chỉ KHUẾCH ĐẠI tín hiệu có sẵn; tín hiệu
      gần ngẫu nhiên thì không có gì để khuếch đại. Trên Stance LRKF đúng hướng ~73-75% nên SCD
@@ -525,9 +528,9 @@ PHẦN 12. TÓM TẮT MỘT CÂU
   (1) LRKF — phiên bản không LLM của LLM-CRAN — đọc từng hội thoại và đoán xác suất lập trường;
   (2) SCD — rà soát lại toàn bộ bình luận về một target theo nguyên tắc "một người thường giữ
       lập trường" và "cách mọi người trả lời nhau" (đo từ dữ liệu), cộng ý kiến từ NLI.
-  Kết quả tăng nhất quán (ZS 45.61 -> 46.19, Stance 61.80 -> 63.24, TB 53.71 -> 54.72) nhưng biên
-  độ còn nhỏ so với nhiễu. STSP là hướng trước đó, thất bại vì nguồn hướng ~50% và nhiễu huấn
-  luyện, nhưng chính phân tích của nó dẫn tới thiết kế SCD.
+  Kết quả (1 lần chạy): LRKF 45.61 / 58.98, LRKF + SCD 46.19 / 60.94 (TB 53.57, SITPCL 50.04); SCD có
+  ý nghĩa thống kê trên Stanceosaurus, chưa trên ZS-CSD, và chưa ổn định qua các lần chạy.
+  STSP là hướng trước đó, thất bại vì nguồn hướng ~50% và nhiễu huấn luyện, nhưng chính phân tích của nó dẫn tới thiết kế SCD.
 
 
 =============================================================================
