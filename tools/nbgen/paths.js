@@ -6,6 +6,7 @@ const RULES = [
   [/^m2-/, '10_m2'],
   [/^m1-/, '11_m1'],
   [/^scd-/, '04_scd'],
+  [/^lrkf-ablation-/, '05_ablation'],
   [/^(cod|tpn)-/, '03_cod_tpn'],
   [/^stsp/, '02_stsp'],
   [/^(relational-knowledge-fusion|rkf-|lrkf-|spark-)/, '01_lrkf'],

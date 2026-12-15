@@ -30,6 +30,7 @@ KLTN/
 │   ├── 02_stsp/               ← STSP: lan truyền lập trường giữa các lượt (đã dừng)
 │   ├── 03_cod_tpn/            ← COD (giải mã theo phe) và TPN (chuẩn hoá target) (đã dừng)
 │   ├── 04_scd/                ← LRKF + SCD: giải pháp dùng cho báo cáo tiến độ
+│   ├── 05_ablation/           ← ablation LRKF: bỏ từng luồng LKL / CRL / LRL
 │   ├── 10_m2/                 ← HƯỚNG MỚI: module M2 (cùng phe / khác phe)
 │   └── 11_m1/                 ← HƯỚNG MỚI: module M1 (có lập trường / trung lập)
 ├── tools/
@@ -135,6 +136,11 @@ Script sinh các bản rkf-*: `make_exps.py` (A, B), `make_exp_c.py`, `make_exp_
 |---|---|---|
 | `scd-{zscsd,stance}` | LRKF v1 + SCD (Social-Consistency Decoding, lúc suy luận); xuất `scd_dump_*.json` | 45.61 → **46.19** / 61.80 → **63.24** (1 seed, patience cũ). Bản `-seed{N}` + bản gốc: 3 seed {42, 1234, 2025}, patience 3, **chờ chạy**; tổng hợp `tools/scd_seeds.py`. `make_scd.js` |
 
+### 05_ablation: ablation LRKF (bỏ từng luồng)
+| Notebook | Nội dung | Kết quả |
+|---|---|---|
+| `lrkf-ablation-{zscsd-seed1234,stance-seed42}-no{LKL,CRL,LRL}` | LRKF của bảng chính (ZS `04_scd/scd-zscsd-seed1234`, Stance `04_scd/scd-stance-unified-seed42`), bỏ 1 luồng (`drop_stream`): luồng đó không tính, phần của nó trong vector ghép 3×768 nhân 0; giữ đủ module để chuỗi ngẫu nhiên như bản đầy đủ. Không chạy SCD. Xuất `abl_dump_*.json` -> `results/ablation_dump/`; tổng hợp `node tools/lrkf_ablation.js`. Sinh bởi `py -X utf8 tools/nbgen/make_lrkf_ablation.py` | **chờ chạy** (đầy đủ: 45.61 / 58.98) |
+
 ### 10_m2: hướng mới, module M2
 | Notebook | Nội dung | Kết quả |
 |---|---|---|
@@ -187,6 +193,7 @@ node tools/m2_local.js            # hoặc: node tools/m2_local.js zscsd
 | `m1_rethink.js` | phân tích lại M1: nguồn thông tin, lỗi chung LRKF/M1, ví dụ, kế thừa/trôi chủ đề | `results/m1_rethink_output.txt` |
 | `m1_pretest.js [--dump= --variant=]` | thông tin "quỹ đạo chuỗi" có cộng thêm vào LRKF + M1 không | `results/m1_pretest_output.txt` |
 | `m1_analysis_zs.js` | đặc điểm văn bản ZS + kiểm tra S2 | `results/m1_analysis_zs_output.txt` |
+| `lrkf_ablation.js [thư mục]` | ablation LRKF: từng bản bỏ luồng so với LRKF đầy đủ của bảng chính, Δ Macro-F1 + bootstrap theo target | (in ra màn hình) |
 | `m1_local.js` | mốc M1 (luật, LRKF, đặc trưng thủ công); khi có `results/m1_dump/m1_dump_*.json` (gộp mọi file): M1 từng biến thể, ensemble, theo độ sâu, bootstrap, ghép vào LRKF | `results/m1_baselines_output.txt` |
 
 ### tools/scd_local.py
@@ -200,6 +207,7 @@ python -X utf8 tools/m1v2_complement.py               # M1 v2 × LRKF: nhóm nà
 ## results/
 | Thư mục | Nội dung |
 |---|---|
+| `ablation_dump/` | `abl_dump_{zh,en}_no{LKL,CRL,LRL}_seed{1234,42}_p3.json`: xác suất 3 lớp dev/test của LRKF bỏ 1 luồng (`notebooks/05_ablation/`) |
 | `scd_dump/` | `scd_dump_{zh,en}_LRKFv1_seed*[_p{patience}].json` (không hậu tố = patience cũ ZS 5 / Stance 4): xác suất 3 lớp của LRKF v1 + điểm NLI cho dev/test, kèm target/user/parent |
 | `m1v2_dump/` | `m1v2_dump_{zscsd,stance}.json` (3 seed × 3 biến thể); phân tích: `node tools/m1_local.js --dump=results/m1v2_dump/m1v2_dump_`, `tools/m1v2_complement.py`; output trong `results/m1v2_*_output.txt` |
 | `m1_dump/` | `m1_dump_{zscsd,stance}*.json`: xác suất có lập trường mọi mẫu dev/test, 3 biến thể × 3 seed |

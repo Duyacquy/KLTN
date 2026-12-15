@@ -412,6 +412,19 @@ docs/KET_QUA_*.txt, data/Stanceosaurus_reconstructed_dialogues/RECONSTRUCTION_ME
     TB 3 lần chạy LRKF ZS ngang SITPCL. SCD: TB dương nhưng nhỏ, chưa ổn định qua các lần chạy.
   Lưu ý kỹ thuật: dump ZS LRKF seed 42 không ghi trường patience (bản notebook cũ) — chưa xác nhận là patience 3.
 
+9.6. Ablation: bỏ từng luồng của LRKF (CHỜ CHẠY, code xong 2026-12-15)
+  Mục đích: đo mỗi luồng (LKL = CNN cục bộ, CRL = GCN đồ thị trả lời, LRL = R-GCN quan hệ logic theo luật từ nối) đóng góp
+  bao nhiêu. Cùng giao thức bảng chính: 1 lần chạy, ZS-CSD seed 1234, Stanceosaurus seed 42, patience 3, không SCD.
+  Notebook: notebooks/05_ablation/lrkf-ablation-{zscsd-seed1234,stance-seed42}-no{LKL,CRL,LRL}.ipynb (6 notebook,
+    sinh bằng py -X utf8 tools/nbgen/make_lrkf_ablation.py từ đúng 2 notebook của bảng chính; không sửa tay).
+  Cách bỏ: config.drop_stream; luồng bị bỏ không được tính, phần của nó trong vector ghép 3x768 nhân 0 trước bộ phân loại
+    (fusion cập nhật từng luồng độc lập nên 2 luồng còn lại tính y như cũ). Vẫn khởi tạo đủ module + bộ phân loại 3x768
+    -> khởi tạo / xáo dữ liệu / dropout cùng chuỗi ngẫu nhiên với bản đầy đủ; khác biệt chỉ do bỏ luồng (+ nhiễu GPU).
+  Tải abl_dump_{zh,en}_no{X}_seed{S}_p3.json -> results/ablation_dump/ ; node tools/lrkf_ablation.js -> bảng F1 từng nhãn,
+    Macro-F1, Acc (ZS thêm Noun/Claim), Δ so với LRKF đầy đủ (45.61 / 58.98) + CI 95% bootstrap theo target.
+  Lưu ý khi viết: 1 lần chạy -> Δ nhỏ hơn dao động giữa các lần chạy (mục 9.5: ±1-3) thì KHÔNG kết luận luồng đó vô ích
+    hay có hại; CI bootstrap chỉ tính dao động do mẫu test.
+
 
 10. PHÂN TÍCH (đóng góp phân tích — nên có chương riêng)
 -----------------------------------------------------------------------------

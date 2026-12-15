@@ -9,6 +9,8 @@ TRẠNG THÁI HIỆN TẠI (cập nhật cuối ngày 2026-12-09): M2 đạt; M3
   ĐANG CHỜ người dùng chạy Kaggle: 6 notebook LRKF v1 + SCD, 3 seed {42, 1234, 2025} × 2 dataset, early stopping patience 3
   (notebooks/04_scd/scd-{zscsd,stance}[-seedN].ipynb). Dùng cho CẢ báo cáo môn (LRKF + SCD TB 3 seed) LẪN kiểm định M1 (mục 10).
   Khi có kết quả: đặt 6 file scd_dump_*_p3.json vào results/scd_dump/, chạy python -X utf8 tools/scd_seeds.py, rồi làm mục 10.
+  CẬP NHẬT 2026-12-15: code xong ABLATION LRKF bỏ từng luồng (LKL/CRL/LRL), 6 notebook notebooks/05_ablation/, CHỜ chạy
+    Kaggle; chi tiết + cách tổng hợp: TONG_HOP_KLTN_LRKF.txt mục 9.6.
 =============================================================================
 
 0. QUYẾT ĐỊNH ĐÃ CHỐT
