@@ -11,6 +11,15 @@ TRẠNG THÁI HIỆN TẠI (cập nhật cuối ngày 2026-12-09): M2 đạt; M3
   Khi có kết quả: đặt 6 file scd_dump_*_p3.json vào results/scd_dump/, chạy python -X utf8 tools/scd_seeds.py, rồi làm mục 10.
   CẬP NHẬT 2026-12-15: code xong ABLATION LRKF bỏ từng luồng (LKL/CRL/LRL), 6 notebook notebooks/05_ablation/, CHỜ chạy
     Kaggle; chi tiết + cách tổng hợp: TONG_HOP_KLTN_LRKF.txt mục 9.6.
+  CẬP NHẬT 2026-12-27: ĐÃ KIỂM ĐỊNH M1 (KET_QUA_M1V2 mục 7). HC1 ĐẠT: Stance LRKF ⊕ M1 +1.71 [+0.82, +2.58], hơn cả ghép 2 LRKF.
+    HC2 TRƯỢT: ZS −3.10 [−5.90, −0.51], do công thức ghép (LogReg cân lớp + không ngưỡng), không do M1; trên ZS M1 không có
+    thông tin riêng. Số +1.58 ở trên (LRKF cũ, có ngưỡng) được thay bằng số này.
+  CẬP NHẬT 2026-12-27: M4 ĐÃ CHẠY (KET_QUA_M4). ZS trượt cổng G0: 61/134 = may rủi; Stance 112/123. Dừng M4, không mở test.
+  CẬP NHẬT 2026-12-27 (cuối ngày): ĐỀ XUẤT GIẢI PHÁP ĐẦU CUỐI E – O – R, không dùng LRKF: docs/GIAI_PHAP_MOI.txt (đã duyệt).
+    Dev: ZS 46.27, Stance 58.80, hơn cả 3 baseline (ZS có ý nghĩa, Stance chưa). Chưa có số test.
+    Nâng E: thử 7 ý trên CPU, không ý nào đạt -> giữ nguyên E (docs/KET_QUA_E.txt).
+    Mổ xẻ module của LRKF / SITPCL / Stance-base: docs/PHAN_TICH_MODULE.txt.
+    Thí nghiệm bậc thang N0-N5: đã duyệt, code xong, chờ chạy Kaggle (docs/BAC_THANG_THIET_KE.txt).
 =============================================================================
 
 0. QUYẾT ĐỊNH ĐÃ CHỐT
@@ -219,9 +228,12 @@ TRẠNG THÁI HIỆN TẠI (cập nhật cuối ngày 2026-12-09): M2 đạt; M3
        2026-12-11/12: XONG cả 2 dataset, 3 seed: ZS 39.87 ± 0.50 (Acc 40.56), Stance 56.64 ± 0.98 (Acc 59.40).
      - Dump cũ (patience 5/4: scd_dump_zh_LRKFv1_seed1234.json, scd_dump_en_LRKFv1_seed42.json) GIỮ NGUYÊN: các phân tích
        M1/M2/M3 đã ghi đều dựa trên chúng.
-  B. Kiểm định M1 như module bù (tiêu chí HC1/HC2 đã chốt ở KET_QUA_M1V2 mục 6):
+  B. [XONG 2026-12-27: HC1 đạt, HC2 trượt — KET_QUA_M1V2 mục 7, tools/m1_hc_test.py]
+     Kiểm định M1 như module bù (tiêu chí HC1/HC2 đã chốt ở KET_QUA_M1V2 mục 6):
      - Sửa tools/m1v2_complement.py: đọc 3 dump LRKF p3, ghép không ngưỡng cứng (mục 6.5c), đối chứng LRKF ⊕ LRKF.
      - Đối chiếu trước: vì sao α-blend của m1_local (Stance −0.10) khác LogReg blend (+1.47) (mục 6.5d).
      - Lưu ý: data/ZS-CSD trên máy này là gitlink trống; script local cần chép ZS-CSD/*.json vào data/ZS-CSD/ (không commit).
   C. Sau B: ưu tiên M4 (chiều lập trường của phe) — phân tích bổ trợ cho thấy ZS bị chặn ở chiều, không ở presence.
+     [XONG 2026-12-27: ZS TRƯỢT cổng G0 (61/134 chủ đề đúng hướng, cần 88), Stance qua (112/123) -> dừng M4, không mở test.
+      docs/KET_QUA_M4.txt; thiết kế: docs/M4_THIET_KE.txt]
      M1 v2 bước 2 (R1, tương phản mệnh đề) để sau, chỉ làm nếu HC1 đạt.

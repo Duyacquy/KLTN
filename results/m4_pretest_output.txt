@@ -1,0 +1,143 @@
+KẾT QUẢ CÁC PHÉP THỬ TRƯỚC M4 (2026-12-27) — chỉ dùng TRAIN + DEV, không đọc nhãn test. Script: tools/m4_pretest/. Diễn giải: docs/M4_THIET_KE.txt mục 2.
+LRKF ZS chỉ gồm seed 1234 và 2025 (patience 3); seed 42 bị loại vì không rõ patience.
+
+================ 1_dump_signal.py
+### zscsd dev: 1670 bài F/A, đúng hướng từng bài / tỉ lệ cụm định hướng đúng (chỉ cụm có cả 2 phe hoặc ≥3 bài F/A)
+  phe THẬT: 45 cụm, độ thuần 99.7%
+  phe M2: 45 cụm, độ thuần 78.3%
+  phe luật: 45 cụm, độ thuần 77.9%
+  nguồn                    từng bài | phe THẬT: tổng / hiệu TB phe | phe M2: tổng / hiệu TB phe | phe luật: tổng / hiệu TB phe
+  LRKF #1                      49.0 |           44.4 / 51.1 |           44.4 / 48.9 |           57.8 / 60.0
+  LRKF #2                      52.0 |           48.9 / 46.7 |           46.7 / 40.0 |           51.1 / 46.7
+  LRKF (TB)                    48.1 |           42.2 / 40.0 |           46.7 / 42.2 |           51.1 / 51.1
+  SITPCL #1                    52.5 |           53.3 / 51.1 |           44.4 / 46.7 |           44.4 / 40.0
+  SITPCL #2                    52.8 |           60.0 / 55.6 |           53.3 / 57.8 |           42.2 / 44.4
+  SITPCL #3                    49.8 |           55.6 / 51.1 |           48.9 / 51.1 |           44.4 / 33.3
+  SITPCL (TB)                  50.9 |           53.3 / 42.2 |           44.4 / 46.7 |           40.0 / 31.1
+  Stance-base #1               49.8 |           48.9 / 53.3 |           46.7 / 44.4 |           60.0 / 57.8
+  Stance-base #2               51.7 |           46.7 / 44.4 |           51.1 / 44.4 |           60.0 / 51.1
+  Stance-base #3               49.3 |           55.6 / 57.8 |           33.3 / 37.8 |           53.3 / 53.3
+  Stance-base (TB)             50.3 |           51.1 / 53.3 |           33.3 / 37.8 |           62.2 / 53.3
+  NLI stance                   50.8 |           60.0 / 57.8 |           57.8 / 64.4 |           46.7 / 53.3
+  NLI claim                    50.4 |           53.3 / 53.3 |           55.6 / 48.9 |           44.4 / 46.7
+  cả 3 mô hình (TB 9)          50.7 |           46.7 / 42.2 |           44.4 / 40.0 |           37.8 / 40.0
+  cả 3 + NLI                   50.1 |           48.9 / 40.0 |           44.4 / 42.2 |           33.3 / 40.0
+  ĐIỂM HOÀ VỐN: Macro-F1 3 lớp nếu mỗi cụm định hướng đúng với xác suất q (200 lần gieo, TB các seed LRKF)
+    LRKF 41.46
+    phe THẬT  0.50:41.6  0.60:46.3  0.65:49.0  0.70:51.4  0.75:53.9  0.80:56.0  0.90:61.1  1.00:65.9
+    phe M2    0.50:41.9  0.60:44.8  0.65:45.7  0.70:47.1  0.75:48.5  0.80:49.9  0.90:52.4  1.00:55.0
+    phe luật  0.50:41.9  0.60:44.5  0.65:46.0  0.70:47.3  0.75:48.4  0.80:49.6  0.90:52.2  1.00:54.9
+### stance dev: 1329 bài F/A, đúng hướng từng bài / tỉ lệ cụm định hướng đúng (chỉ cụm có cả 2 phe hoặc ≥3 bài F/A)
+  phe THẬT: 109 cụm, độ thuần 98.5%
+  phe M2: 103 cụm, độ thuần 80.3%
+  phe luật: 105 cụm, độ thuần 75.5%
+  nguồn                    từng bài | phe THẬT: tổng / hiệu TB phe | phe M2: tổng / hiệu TB phe | phe luật: tổng / hiệu TB phe
+  LRKF #1                      68.5 |           79.8 / 78.9 |           71.8 / 69.9 |           74.3 / 71.4
+  LRKF #2                      65.5 |           79.8 / 74.3 |           72.8 / 68.9 |           75.2 / 70.5
+  LRKF #3                      68.0 |           82.6 / 77.1 |           68.9 / 63.1 |           73.3 / 64.8
+  LRKF (TB)                    69.0 |           85.3 / 80.7 |           75.7 / 68.9 |           75.2 / 69.5
+  SITPCL #1                    67.3 |           75.2 / 75.2 |           68.9 / 68.9 |           73.3 / 67.6
+  SITPCL #2                    66.7 |           76.1 / 76.1 |           69.9 / 71.8 |           74.3 / 70.5
+  SITPCL #3                    69.7 |           77.1 / 80.7 |           70.9 / 68.9 |           72.4 / 71.4
+  SITPCL (TB)                  68.5 |           76.1 / 77.1 |           69.9 / 70.9 |           75.2 / 69.5
+  Stance-base #1               67.0 |           75.2 / 70.6 |           71.8 / 68.0 |           69.5 / 66.7
+  Stance-base #2               67.2 |           73.4 / 67.9 |           73.8 / 71.8 |           68.6 / 61.0
+  Stance-base #3               69.0 |           78.9 / 72.5 |           72.8 / 67.0 |           69.5 / 69.5
+  Stance-base (TB)             69.0 |           81.7 / 76.1 |           73.8 / 68.9 |           75.2 / 69.5
+  NLI stance                   62.9 |           74.3 / 67.9 |           67.0 / 62.1 |           56.2 / 57.1
+  NLI claim                    58.5 |           66.1 / 64.2 |           60.2 / 59.2 |           62.9 / 65.7
+  cả 3 mô hình (TB 9)          71.9 |           86.2 / 81.7 |           77.7 / 70.9 |           82.9 / 74.3
+  cả 3 + NLI                   73.0 |           87.2 / 82.6 |           77.7 / 73.8 |           80.0 / 76.2
+  ĐIỂM HOÀ VỐN: Macro-F1 3 lớp nếu mỗi cụm định hướng đúng với xác suất q (200 lần gieo, TB các seed LRKF)
+    LRKF 56.34
+    phe THẬT  0.50:48.1  0.60:51.8  0.65:54.0  0.70:55.9  0.75:58.0  0.80:59.4  0.90:63.3  1.00:67.0
+    phe M2    0.50:48.7  0.60:50.8  0.65:51.9  0.70:53.0  0.75:54.0  0.80:55.3  0.90:57.6  1.00:59.7
+    phe luật  0.50:48.5  0.60:50.4  0.65:51.2  0.70:52.1  0.75:53.1  0.80:54.1  0.90:55.9  1.00:57.8
+
+================ 2_tfidf.py
+### zscsd: train 89 nhóm chủ đề, 4409 bài F/A ; dev 45 chủ đề, 1670 bài
+  TF-IDF câu cuối (C=0.3)            từng bài: CV 52.0 dev 51.1 | cấp phe: CV  59.6% (53/89) [49, 69] | dev  55.6% (25/45) [41, 69]
+  TF-IDF câu cuối (C=3)              từng bài: CV 52.4 dev 50.6 | cấp phe: CV  61.8% (55/89) [51, 71] | dev  57.8% (26/45) [43, 71]
+  TF-IDF câu cuối + câu cha          từng bài: CV 50.9 dev 50.1 | cấp phe: CV  62.9% (56/89) [53, 72] | dev  53.3% (24/45) [39, 67]
+  cấu trúc train: phe ủng hộ ĐÔNG hơn 43/87 | tác giả bài gốc ủng hộ 30/71 | phe ủng hộ viết dài hơn  50.6% (45/89) [40, 61] | ít hỏi hơn  52.2% (46.5/89) [41, 62] | nhắc chủ đề nhiều hơn  44.9% (40/89) [35, 55]
+  cấu trúc dev: phe ủng hộ ĐÔNG hơn 23/44 | tác giả bài gốc ủng hộ 25/44 | phe ủng hộ viết dài hơn  48.9% (22/45) [35, 63] | ít hỏi hơn  56.7% (25.5/45) [41, 69] | nhắc chủ đề nhiều hơn  58.9% (26.5/45) [43, 71]
+### stance: train 110 nhóm chủ đề, 3457 bài F/A ; dev 34 chủ đề, 1329 bài
+  TF-IDF câu cuối (C=0.3)            từng bài: CV 60.7 dev 57.9 | cấp phe: CV  77.4% (72/93) [68, 85] | dev  77.4% (24/31) [60, 89]
+  TF-IDF câu cuối (C=3)              từng bài: CV 61.7 dev 57.6 | cấp phe: CV  81.7% (76/93) [73, 88] | dev  77.4% (24/31) [60, 89]
+  TF-IDF câu cuối + câu cha          từng bài: CV 62.6 dev 59.4 | cấp phe: CV  75.3% (70/93) [66, 83] | dev  87.1% (27/31) [71, 95]
+  cấu trúc train: phe ủng hộ ĐÔNG hơn 50/71 | tác giả bài gốc ủng hộ 31/41 | phe ủng hộ viết dài hơn  64.5% (60/93) [54, 73] | ít hỏi hơn  43.5% (40.5/93) [33, 53] | nhắc chủ đề nhiều hơn  65.6% (61/93) [55, 74]
+  cấu trúc dev: phe ủng hộ ĐÔNG hơn 16/28 | tác giả bài gốc ủng hộ 6/10 | phe ủng hộ viết dài hơn  58.1% (18/31) [41, 74] | ít hỏi hơn  64.5% (20/31) [47, 79] | nhắc chủ đề nhiều hơn  67.7% (21/31) [50, 81]
+
+================ 3_robust.py
+### zscsd | phe THẬT, 5 cách chia fold: [65.2 57.3 58.4 65.2 57.3] TB 60.7% (n=89 chủ đề)
+  đối chứng đảo nhãn ngẫu nhiên theo chủ đề (10 lần): TB 51.9% ± 4.6
+  theo số bài lấy mỗi phe: 1: 52.4% | 3: 53.4% | 5: 56.1% | 10: 57.6% | 20: 60.2% | tất cả: 60.7
+  phe LUẬT (gồm cả bài trung lập, không dùng nhãn): 88 cụm, độ thuần TB 76.0% | định hướng đúng 48.6%
+### stance | phe THẬT, 5 cách chia fold: [81.7 81.7 81.7 79.6 79.6] TB 80.9% (n=93 chủ đề)
+  đối chứng đảo nhãn ngẫu nhiên theo chủ đề (10 lần): TB 53.0% ± 8.0
+  theo số bài lấy mỗi phe: 1: 60.4% | 3: 70.4% | 5: 73.4% | 10: 77.0% | 20: 80.8% | tất cả: 80.9
+  phe LUẬT (gồm cả bài trung lập, không dùng nhãn): 98 cụm, độ thuần TB 62.4% | định hướng đúng 60.4%
+
+================ 4_frozen.py
+### zscsd: train 1761 bài, dev 846 bài (≤10 bài mỗi phe mỗi chủ đề)
+  zero-shot điền khuyết 支持−反对 (hỏi thẳng chủ đề) từng bài train 51.9 dev 51.5 | cấp phe: train  68.5% (61/89) [58, 77] | dev  51.1% (23/45) [37, 65]
+  zero-shot điền khuyết 喜欢−讨厌 (hỏi thẳng chủ đề) từng bài train 52.2 dev 51.8 | cấp phe: train  59.6% (53/89) [49, 69] | dev  53.3% (24/45) [39, 67]
+  cảm xúc Erlangshen × cực chủ đề              từng bài train 53.5 dev 50.1 | cấp phe: train  60.7% (54/89) [50, 70] | dev  48.9% (22/45) [35, 63]
+  probe TB token, chuẩn hoá cực, C=0.0001      từng bài train 55.2 dev 50.0 | cấp phe: train  66.3% (59/89) [56, 75] | dev  55.6% (25/45) [41, 69]
+  probe TB token, chuẩn hoá cực, C=0.001       từng bài train 53.4 dev 48.7 | cấp phe: train  62.9% (56/89) [53, 72] | dev  53.3% (24/45) [39, 67]
+  probe TB token, nhãn gốc, C=0.0001           từng bài train 55.1 dev 49.9 | cấp phe: train  68.5% (61/89) [58, 77] | dev  51.1% (23/45) [37, 65]
+  probe TB token, nhãn gốc, C=0.001            từng bài train 54.2 dev 50.0 | cấp phe: train  69.7% (62/89) [59, 78] | dev  48.9% (22/45) [35, 63]
+  probe vector [MASK], chuẩn hoá cực, C=0.0001 từng bài train 54.9 dev 51.1 | cấp phe: train  65.2% (58/89) [55, 74] | dev  57.8% (26/45) [43, 71]
+  probe vector [MASK], chuẩn hoá cực, C=0.001  từng bài train 54.5 dev 52.1 | cấp phe: train  65.2% (58/89) [55, 74] | dev  55.6% (25/45) [41, 69]
+  probe vector [MASK], nhãn gốc, C=0.0001      từng bài train 55.0 dev 49.9 | cấp phe: train  64.0% (57/89) [54, 73] | dev  60.0% (27/45) [45, 73]
+  probe vector [MASK], nhãn gốc, C=0.001       từng bài train 54.1 dev 50.7 | cấp phe: train  65.2% (58/89) [55, 74] | dev  48.9% (22/45) [35, 63]
+  probe cả hai, chuẩn hoá cực, C=0.0001        từng bài train 54.8 dev 50.7 | cấp phe: train  69.7% (62/89) [59, 78] | dev  42.2% (19/45) [29, 57]
+  probe cả hai, chuẩn hoá cực, C=0.001         từng bài train 54.9 dev 49.4 | cấp phe: train  67.4% (60/89) [57, 76] | dev  44.4% (20/45) [31, 59]
+  probe cả hai, nhãn gốc, C=0.0001             từng bài train 55.7 dev 50.4 | cấp phe: train  69.7% (62/89) [59, 78] | dev  51.1% (23/45) [37, 65]
+  probe cả hai, nhãn gốc, C=0.001              từng bài train 56.2 dev 48.6 | cấp phe: train  70.8% (63/89) [61, 79] | dev  51.1% (23/45) [37, 65]
+### stance: train 1717 bài, dev 567 bài (≤10 bài mỗi phe mỗi chủ đề)
+  zero-shot điền khuyết true−false (hỏi thẳng chủ đề) từng bài train 52.2 dev 55.2 | cấp phe: train  68.8% (64/93) [59, 77] | dev  74.2% (23/31) [57, 86]
+  zero-shot điền khuyết good−bad (hỏi thẳng chủ đề) từng bài train 51.2 dev 52.7 | cấp phe: train  60.2% (56/93) [50, 70] | dev  61.3% (19/31) [44, 76]
+  probe TB token, nhãn gốc, C=0.0001           từng bài train 62.4 dev 61.6 | cấp phe: train  84.9% (79/93) [76, 91] | dev  83.9% (26/31) [67, 93]
+  probe TB token, nhãn gốc, C=0.001            từng bài train 63.5 dev 62.6 | cấp phe: train  86.0% (80/93) [78, 92] | dev  83.9% (26/31) [67, 93]
+  probe vector [MASK], nhãn gốc, C=0.0001      từng bài train 59.9 dev 60.1 | cấp phe: train  80.6% (75/93) [71, 87] | dev  90.3% (28/31) [75, 97]
+  probe vector [MASK], nhãn gốc, C=0.001       từng bài train 62.6 dev 63.8 | cấp phe: train  81.7% (76/93) [73, 88] | dev  90.3% (28/31) [75, 97]
+  probe cả hai, nhãn gốc, C=0.0001             từng bài train 62.7 dev 61.4 | cấp phe: train  87.1% (81/93) [79, 92] | dev  83.9% (26/31) [67, 93]
+  probe cả hai, nhãn gốc, C=0.001              từng bài train 63.7 dev 64.6 | cấp phe: train  86.0% (80/93) [78, 92] | dev  87.1% (27/31) [71, 95]
+
+================ 5_pooled.py
+### zscsd: gộp train+dev 134 chủ đề
+  điền khuyết (câu hỏi 1)            gộp 63% (84/134) [54, 70] | train 69% (61/89) [58, 77] | dev 51% (23/45) [37, 65] | dev dạng THUẬN 50% (15/30) [33, 67] | dev dạng PHỦ ĐỊNH 53% (8/15) [30, 75]
+    đảo dấu theo cực chủ đề          gộp 61% (82/134) [53, 69] | train 67% (60/89) [57, 76] | dev 49% (22/45) [35, 63] | dev dạng THUẬN 50% (15/30) [33, 67] | dev dạng PHỦ ĐỊNH 47% (7/15) [25, 70]
+  probe CV, nhãn gốc                 gộp 60% (81/134) [52, 68] | train 63% (56/89) [53, 72] | dev 56% (25/45) [41, 69] | dev dạng THUẬN 53% (16/30) [36, 70] | dev dạng PHỦ ĐỊNH 60% (9/15) [36, 80]
+  probe CV, chuẩn hoá cực            gộp 63% (85/134) [55, 71] | train 67% (60/89) [57, 76] | dev 56% (25/45) [41, 69] | dev dạng THUẬN 57% (17/30) [39, 73] | dev dạng PHỦ ĐỊNH 53% (8/15) [30, 75]
+  LRKF zh_LRKFv1_seed1234_p3         dev 58% (26/45) [43, 71] | THUẬN 63% (19/30) [46, 78] | PHỦ ĐỊNH 47% (7/15) [25, 70]
+  LRKF zh_LRKFv1_seed2025_p3         dev 49% (22/45) [35, 63] | THUẬN 50% (15/30) [33, 67] | PHỦ ĐỊNH 47% (7/15) [25, 70]
+  LRKF TB                            dev 47% (21/45) [33, 61] | THUẬN 57% (17/30) [39, 73] | PHỦ ĐỊNH 27% (4/15) [11, 52]
+### stance: gộp train+dev 144 chủ đề
+  điền khuyết (câu hỏi 1)            gộp 70% (87/124) [62, 78] | train 69% (64/93) [59, 77] | dev 74% (23/31) [57, 86]
+  probe CV, nhãn gốc                 gộp 87% (108/124) [80, 92] | train 87% (81/93) [79, 92] | dev 87% (27/31) [71, 95]
+  LRKF en_LRKFunified_seed42_p3      dev 97% (30/31) [84, 99]
+  LRKF en_LRKFunified_seed1234_p3    dev 84% (26/31) [67, 93]
+  LRKF en_LRKFunified_seed2025_p3    dev 84% (26/31) [67, 93]
+  LRKF TB                            dev 87% (27/31) [71, 95]
+
+================ 6_pipeline.py
+### zscsd dev: probe đúng hướng từng bài 48.6% | từng chủ đề (TB phe THẬT): 60.0%
+  LRKF                     Macro-F1 41.46 | đúng hướng 50.3%
+  mềm, bằng chứng LRKF     Macro-F1 40.37 | đúng hướng 48.9% | Δ -1.10 [-2.63, +0.59]
+  mềm, bằng chứng probe    Macro-F1 39.81 | đúng hướng 46.2% | Δ -1.65 [-4.88, +1.46]
+  mềm, LRKF + probe        Macro-F1 40.04 | đúng hướng 46.8% | Δ -1.43 [-3.35, +0.46]
+### stance dev: probe đúng hướng từng bài 63.4% | từng chủ đề (TB phe THẬT): 96.8%
+  LRKF                     Macro-F1 56.34 | đúng hướng 70.5%
+  mềm, bằng chứng LRKF     Macro-F1 57.31 | đúng hướng 72.5% | Δ +0.97 [+0.17, +1.81]
+  mềm, bằng chứng probe    Macro-F1 55.06 | đúng hướng 67.7% | Δ -1.28 [-4.10, +0.97]
+  mềm, LRKF + probe        Macro-F1 57.32 | đúng hướng 72.5% | Δ +0.98 [-0.61, +2.34]
+
+================ 7_breakeven.py
+### zscsd dev | số cụm có ≥3 bài F/A: 45, cụm lớn nhất/chủ đề chiếm 100% bài F/A
+  LRKF 41.46 | mềm, hướng cụm đúng q -> Macro-F1 (đúng hướng):  0.50: 40.6 (47%)  0.60: 45.5 (58%)  0.65: 46.5 (59%)  0.70: 48.8 (64%)  0.75: 50.0 (67%)  0.80: 51.3 (69%)  0.85: 53.2 (73%)  0.90: 55.5 (78%)  1.00: 57.8 (83%)
+  đúng hướng LRKF theo độ sâu 0/1/≥2: [51.1, 51.0, 50.0] | số bài F/A [44, 333, 1293]
+### stance dev | số cụm có ≥3 bài F/A: 114, cụm lớn nhất/chủ đề chiếm 45% bài F/A
+  LRKF 56.34 | mềm, hướng cụm đúng q -> Macro-F1 (đúng hướng):  0.50: 47.0 (51%)  0.60: 50.1 (58%)  0.65: 52.6 (63%)  0.70: 54.3 (66%)  0.75: 55.6 (69%)  0.80: 57.3 (72%)  0.85: 57.8 (73%)  0.90: 60.2 (78%)  1.00: 62.4 (83%)
+  đúng hướng LRKF theo độ sâu 0/1/≥2: [64.8, 77.2, 67.4] | số bài F/A [33, 373, 923]

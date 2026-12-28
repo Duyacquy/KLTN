@@ -1,0 +1,186 @@
+=============================================================================
+M4 — THIẾT KẾ MODULE "PHE NÀO ỦNG HỘ CHỦ ĐỀ" (2026-12-27)
+Đọc kèm: docs/HUONG_MOI_KLTN.txt (hướng chung, mục 4 + 10C), docs/KET_QUA_M2_M3.txt (phe, trần), docs/KET_QUA_M1V2.txt mục 7.
+Phép thử trước: tools/m4_pretest/ -> results/m4_pretest_output.txt (CHỈ train + dev, chưa đọc nhãn test).
+Code: tools/nbgen/m4_data.py + m4_camp.py -> node tools/nbgen/make_m4.js -> notebooks/12_m4/m4-camp-{zscsd,stance}.ipynb ; tools/m4_local.py, tools/m4_baseline.py
+TRẠNG THÁI: ĐÃ CHẠY KAGGLE 2026-12-27 -> ZS TRƯỢT G0 (61/134), Stance qua (112/123); KHÔNG mở test. Kết quả: docs/KET_QUA_M4.txt.
+  Tiêu chí mục 7 chốt TRƯỚC khi chạy, không sửa.
+=============================================================================
+
+0. TÓM TẮT 1 ĐOẠN
+  M2 + M3 chia người tham gia thành 2 phe nhưng không biết phe nào ủng hộ chủ đề. M4 trả lời đúng câu đó. Mô hình chấm
+  từng bài một điểm hướng g(chủ đề, bài cha, bài), lấy trung bình theo phe, và được huấn luyện để TB phe ủng hộ > TB phe
+  phản đối trong CÙNG một chủ đề. Khi dự đoán, điểm hướng của mọi bài được gộp qua đồ thị trả lời (cạnh = M2) theo cách
+  MỀM, không ép cứng theo phe. Có 1 CỔNG kiểm trên train + dev (134 chủ đề ZS) trước khi được mở test.
+  RỦI RO CAO: ở ZS tín hiệu hướng có thật nhưng yếu (~60-63% chủ đề), và nằm sát mức mà test 45 chủ đề đo được.
+
+1. VÌ SAO LÀM M4 (động lực bằng số, DEV, TB các seed LRKF patience 3)
+  Macro-F1 3 lớp nếu mỗi cụm được định hướng đúng với xác suất q (phe M2, Neutral của LRKF, ép cứng theo phe):
+               LRKF  | q=0.50   0.60   0.65   0.70   0.80   0.90   1.00
+    ZS dev     41.46 |  41.9    44.8   45.7   47.1   49.9   52.4   55.0
+    Stance dev 56.34 |  48.7    50.8   51.9   53.0   55.3   57.6   59.7
+  -> ZS: cứ hơn may rủi là có lãi; 65% chủ đề đúng hướng đã cho khoảng +4 điểm.
+  -> Stance: ép cứng theo phe phải đúng ~85% mới hoà vốn. LRKF định hướng phe M2 đúng 75.7% cụm -> ép cứng luôn lỗ
+     (khớp M3 cứng đã trượt). Giải mã mềm hạ điểm hoà vốn xuống khoảng 77% (7_breakeven).
+     (Mô phỏng giả định 35% số bài mang bằng chứng, dấu đúng theo cụm với xác suất q -> chỉ là ước lượng.)
+  Hiện nay hướng của LRKF ở ZS dev: từng bài 50.3% đúng, đều ở mọi độ sâu (51 / 51 / 50) = may rủi.
+
+2. PHÉP THỬ TRƯỚC NÓI GÌ (và quyết định thiết kế kéo theo)
+  (P1) Hướng gần như vô hình ở TỪNG BÀI, chỉ hiện ra khi gộp CẢ PHE (TF-IDF, chia chéo theo nhóm chủ đề trên train, phe thật):
+         số bài mỗi phe        1      3      5      10     20    tất cả
+         ZS                  52.4   53.4   56.1   57.6   60.2   60.7
+         Stance              60.4   70.4   73.4   77.0   80.8   80.9
+       Đối chứng đảo nhãn ngẫu nhiên theo chủ đề: ZS 51.9 ± 4.6, Stance 53.0 ± 8.0.
+       => Đơn vị học và đơn vị chấm phải là PHE, không phải từng bài.
+  (P2) ZS: gộp train + dev = 134 chủ đề độc lập, đặc trưng PLM đông cứng / câu hỏi điền khuyết đúng 60-63% [52, 71] — hơn may
+       rủi. Nhưng riêng dev chỉ 51-56% (45 chủ đề, khoảng tin cậy chứa 50) trong khi train 63-69%.
+       => Có tín hiệu, yếu, chưa chắc sang được dev. 45 chủ đề không đủ để phân xử -> cổng đặt trên 134 chủ đề.
+  (P3) Stance: cùng cách đo đúng 87% [80, 92] (108/124); LRKF đã đúng 84-97% trên dev.
+       => Ở Stance hướng cấp chủ đề đã gần xong; chỗ mất điểm là từng cụm nhỏ (nhiều bài gốc mỗi chủ đề) và phe lẫn.
+  (P4) Phe bẩn giết tín hiệu: dùng phe luật + gồm cả bài trung lập, không trọng số -> ZS 48.6%, Stance 60.4%.
+       => Mỗi bài phải có trọng số "có lập trường" w = 1 − P(Neutral), và dùng M2 thay luật.
+  (P5) Thay bằng chứng LRKF bằng probe KHÔNG có lợi: Stance −1.28 [−4.10, +0.97], ZS −1.65 [−4.88, +1.46]. Giải mã mềm với
+       bằng chứng của chính LRKF có lợi ở Stance: +0.97 [+0.17, +1.81]; ZS không rõ: −1.10 [−2.63, +0.59].
+       => CỘNG M4 vào bằng chứng LRKF chứ không thay; và tách riêng phần lợi của giải mã mềm khỏi phần lợi của M4 (mục 7, HM3).
+  (P6) Mẹo cấu trúc không dùng được ở ZS: "phe đông hơn ủng hộ" 43/87 train, 23/44 dev; "tác giả bài gốc ủng hộ" 30/71 train,
+       25/44 dev (hai số ZS này tính theo lõi dạng thuận của chủ đề; theo đúng chữ của chủ đề thì xem mục 6). Stance: 50/71 và 31/41 trên train, 16/28 và 6/10 trên dev. => chỉ làm mốc.
+  Lưu ý: các phép thử này thử nhiều cấu hình trên cùng dev, số dev của chúng chỉ để định hướng, không phải kết quả.
+
+3. LIÊN HỆ CÔNG TRÌNH (đã đọc bài gốc ở đoạn nêu dưới đây)
+  - STEM (Pick và cộng sự, AAAI 2022, arXiv 2112.00712): chia người nói thành 2 phe từ cấu trúc tương tác, không giám sát.
+    Bài ghi rõ kết quả là phép chia KHÔNG có nhãn pro/con; gợi ý 2 cách gán (phe tác giả bài gốc = pro; hoặc gán nhiễu vài
+    bài bằng mô hình zero-shot rồi bỏ phiếu); khi chấm thì thử cả 2 cách gán và lấy cách cho accuracy cao hơn.
+    -> M4 chính là bước bài này để ngỏ. Hai gợi ý của họ là mốc B1, B3 ở mục 6. Ta KHÔNG chấm kiểu "lấy cách tốt hơn".
+  - Darwish và cộng sự (ICWSM 2020, arXiv 1904.02000): gom cụm người dùng, nhãn của cụm do người gán sau.
+  - C-STANCE (Zhao và cộng sự, ACL 2023): Weibo; mỗi bài có 3 mệnh đề do người viết: ủng hộ / phản đối / trung lập
+    -> nguồn ngoài hợp với M4, để ở vòng 2 (mục 9), cần quyết định riêng.
+  Chưa khảo sát đủ để nói gì về tính mới -> không viết "đầu tiên / chưa ai làm".
+
+4. BÀI TOÁN, NHÃN, DỮ LIỆU
+  Mẫu huấn luyện = 1 chủ đề + một nhóm bài ủng hộ + một nhóm bài phản đối (nhãn F/A thật của train). KHÔNG dùng bài Neutral.
+  Nhóm chủ đề: các chủ đề dùng chung hội thoại (cặp gương 'X' / '反对X', 'X不好'...) là 1 nhóm, luôn nằm cùng một phần khi chia
+    chéo. Mỗi nhóm lấy 1 cách phát biểu bằng random.Random(0) (như M1) để dạng phủ định vẫn có mặt (dev ZS: 15/45).
+                      chủ đề   nhóm độc lập   bài F/A được dùng   chủ đề chấm được hướng (≥ 2 bài mỗi phe): train + dev
+    ZS train            178        89 *            4188              89 + 45 = 134
+    Stance train        112       110              3431              92 + 31 = 123
+    * 86/89 nhóm có ≥ 2 cách phát biểu; 47/89 cách phát biểu được bốc là dạng phủ định. (Số đếm của code thật, 2026-12-27; bản thiết kế
+      đầu ghi 4409 / 3457 bài vì đếm trên cách phát biểu dạng thuận.)
+    Trùng chủ đề train ∩ dev = 0/45, train ∩ test = 0/45 (ZS).
+  Chia chéo 5 phần theo nhóm chủ đề, CHỈ trên train. Mô hình phần k chấm: phần k của train (ngoài mẫu), dev, test.
+    -> mỗi chủ đề train được chấm bởi 1 mô hình chưa thấy nó; dev + test lấy TB 5 mô hình. Dev KHÔNG tham gia huấn luyện
+       (giữ công bằng với các baseline).
+
+5. MÔ HÌNH VÀ HUẤN LUYỆN (giống M1/M2, chỉ đổi đầu ra + loss)
+  Backbone: ZS hfl/chinese-roberta-wwm-ext; Stance vinai/bertweet-base. [CLS] -> Dropout 0.1 -> Linear(1) = g.
+  Đầu vào 'tgt+par' của M1: A = 话题：chủ đề｜回复：cha (bài gốc: ｜原帖), B = bài; độ dài + cách cắt y như M1 (256 / 128).
+  Lô = 2 chủ đề × (4 bài ủng hộ + 4 bài phản đối) = 16 bài; chủ đề lấy đều nhau trong các nhóm có ≥ 2 bài mỗi phe; bài lấy
+    ngẫu nhiên không lặp trong lô (phe có < 4 bài thì cho lặp). Số bước mỗi epoch = số bài F/A của phần train / 16.
+  HAI BIẾN THỂ, cùng lô, cùng số bước, khác ĐÚNG 1 điểm:
+    'bai' (mốc): L = BCE(σ(g), ủng hộ = 1 / phản đối = 0) trên từng bài.
+    'phe'      : L = BCE như trên + softplus(−(G⁺ − G⁻)),  G± = TB g của 4 bài mỗi phe cùng chủ đề.
+  Vì sao số hạng thứ hai: mọi thiên lệch theo chủ đề b(chủ đề) bị triệt tiêu trong G⁺ − G⁻, nên mô hình không ăn điểm bằng cách
+    nhớ "chủ đề này đa số ủng hộ" (thứ không chuyển được sang chủ đề mới). Mẫu cũng phong phú hơn: nhiều cách bốc 4 + 4 bài.
+  AdamW lr 2e-5, wd 0.01, warmup 10% tuyến tính, AMP, clip 1.0. Epoch CỐ ĐỊNH: ZS 4, Stance 5 (như M1), lấy epoch CUỐI.
+    Không early stopping, không chọn epoch theo dev -> số trên dev và phần ngoài mẫu đều sạch. (Ngoại lệ của quy ước patience 3,
+    giống baseline Stanceosaurus; ghi rõ trong khóa luận. Notebook vẫn in từng epoch để chẩn đoán.)
+  Seed: phần k dùng seed gốc + k (ZS 1234.., Stance 42..).
+
+6. GIẢI MÃ, THƯỚC ĐO, MỐC
+  GIẢI MÃ MỀM (đã có code chạy được trên dev: tools/m4_pretest/6_pipeline.py)
+    bằng chứng của bài i : e_i = z(LRKF: log pF/pA) + z(g_i)      (z = chia độ lệch chuẩn trên dev; tỉ lệ 1:1 cố định)
+    người dùng u         : h_u = a · Σ_i (1 − pN_i) · e_i
+    cạnh u-v (M2)        : J_uv = c · ½ log((1 − p)/p),  p = xác suất khác phe
+    truyền tin (BP, 40 vòng) -> H_u ; hướng của bài = dấu( a·e_i + k·H_u ). Bài LRKF gọi Neutral thì giữ Neutral.
+    a ∈ {.1, .25, .5, 1}, c ∈ {0, .5, 1}, k ∈ {.5, 1, 100}: chọn trên DEV theo Macro-F1, riêng từng dataset.
+  THƯỚC ĐO
+    (a) CHÍNH — tỉ lệ CHỦ ĐỀ đúng hướng với phe THẬT: TB g(phe ủng hộ) > TB g(phe phản đối), ≥ 2 bài mỗi phe. Tách M4 khỏi lỗi M2/M3.
+    (b) như (a) nhưng theo CỤM và phe M2, có trọng số (1 − pN) — mức dùng được thật.
+    (c) Macro-F1 3 lớp sau giải mã + % đúng hướng trên các bài F/A; bootstrap theo chủ đề 2000 lần, CI 95%.
+    (d) chẩn đoán: đường cong (a) theo số bài mỗi phe (1, 3, 5, 10, 20); chủ đề dạng thuận / phủ định; độ sâu.
+  MỐC (a), phe thật, ĐÚNG cách phát biểu + phần chia chéo của M4, mọi bài F/A (tools/m4_baseline.py -> results/m4_local_output.txt)
+                                             ZS train+dev (134)   ZS dev (45)   Stance train+dev (123)   Stance dev (31)
+    B0 may rủi                                    50                50                50                     50
+    B1 phe tác giả bài gốc = ủng hộ (STEM)        47 (55/118)       45 (20/44)        72 (36/50)             60 (6/10)
+    B2 LRKF, TB các seed                          —                 38 (17/45)        —                      90 (28/31)
+    B3 điền khuyết zero-shot                      65 (87/134)       60 (27/45)        72 (88/123)            77 (24/31)
+    B4 PLM đông cứng + tuyến tính                 59 (79/134)       60 (27/45)        87 (107/123)           90 (28/31)
+    (B1 đếm trên các chủ đề có đúng 1 bài gốc mang lập trường. B2 không có ở train vì LRKF học trên train.
+     Bảng đo 2026-12-27, TRƯỚC khi M4 chạy; thay bảng của phép thử trước, vốn đo với ≤ 10 bài mỗi phe và dạng thuận.)
+
+7. GIẢ THUYẾT VÀ TIÊU CHÍ GIỮ / BỎ (CHỐT TRƯỚC KHI CHẠY)
+  HM3 (giải mã mềm, KHÔNG cần GPU, không dính M4): Stance test, bằng chứng = LRKF, tham số chọn trên dev, TB 3 seed.
+     ĐẠT nếu ΔMacro-F1 so với LRKF có cận dưới CI 95% > 0. ZS báo kèm, kỳ vọng không tăng (dev −1.10).
+     Chạy riêng để sau này không tính nhầm lợi ích của giải mã cho M4.
+  CỔNG G0 (chỉ train ngoài mẫu + dev, thước đo (a), biến thể 'phe'):
+     ZS      ≥ 88/134 (65.7%). Vì sao: hơn mốc có sẵn (85/134); mức này cho khoảng +4 điểm ở mục 1; thấp hơn nữa thì test 45
+             chủ đề không phân biệt nổi với may rủi. Xác suất qua cổng nếu thật sự đúng 60 / 65 / 70 / 75%: 0.11 / 0.48 / 0.88 / 0.99.
+     Stance  ≥ 108/124 (87.1%) = không kém mốc B4.
+     ZS trượt G0 -> DỪNG, KHÔNG mở test, sang bảng quyết định.
+  Test (mở ĐÚNG 1 lần, sau khi ZS qua G0):
+  C1 (M4 có giá trị riêng), thước đo (a): ZS ≥ 29/45 chủ đề (nhị thức một phía p < 0.05) VÀ cao hơn LRKF TB seed;
+     Stance: không thấp hơn LRKF TB seed.
+     Lực của phép thử ZS nếu đúng thật 60 / 65 / 70 / 75%: 0.33 / 0.60 / 0.84 / 0.96 -> trượt C1 KHÔNG chứng minh M4 vô dụng.
+  C2 (có ích cho bài toán cuối), so 'mềm, LRKF + M4' với 'mềm, LRKF' (CÙNG giải mã), Macro-F1 test, TB các seed LRKF:
+     GIỮ nếu Δ ≥ 0 ở CẢ 2 dataset và cận dưới CI > −1. Viết "cải thiện" chỉ khi cận dưới > 0.
+     Báo kèm so với LRKF gốc.
+  H1 (đọc cả phe giúp): 'phe' > 'bai' ở (a) trên train ngoài mẫu + dev. Nếu không -> dùng 'bai' (đơn giản hơn) cho mọi bước sau, và
+     chính 'bai' phải qua G0 (cùng ngưỡng). Không có lần chọn lại thứ ba.
+  H2 (để hiểu): (a) tăng theo số bài mỗi phe như ở P1. Nếu phẳng -> mô hình đang bám vài bài lộ liễu, không phải tín hiệu cả phe.
+  BẢNG QUYẾT ĐỊNH
+    ZS qua G0, C1 đạt, C2 giữ   -> GIỮ M4; ghép pipeline đầy đủ, chạy ablation M2 / M3 mềm / M4.
+    ZS qua G0, C1 trượt         -> không kết luận; báo cả lực thống kê; M4 không vào phương pháp chính.
+    ZS trượt G0                 -> M4 dừng ở dữ liệu hiện có. Kết luận ghi vào khóa luận: nút thắt của ZS là hướng phe, và nó không
+                                   học được đủ từ 89 nhóm chủ đề. Vòng 2 (mục 9) chỉ mở nếu người làm khóa luận đồng ý.
+    Chỉ Stance có lợi           -> không giữ riêng cho Stance (một phương pháp chung); báo ở ablation.
+  Seed LRKF: Stance 42/1234/2025; ZS 1234 + 2025 (seed 42 bản hiện có không rõ patience; thêm khi chạy lại với patience 3).
+  ĐIỂM CHỐT THÊM KHI VIẾT CODE (2026-12-27, trước khi M4 chạy lần đầu; ghi ở đầu tools/m4_local.py):
+    - H1 chọn MỘT biến thể cho cả 2 dataset, theo tổng số chủ đề đúng của ZS + Stance; bằng nhau -> 'bai'.
+    - G0 Stance: có 123 chủ đề chấm được (không phải 124). Giữ ngưỡng 108.
+    - C1 ZS: ngưỡng = số chủ đề nhỏ nhất có p < 0.05; là 29 khi test có đúng 45 chủ đề chấm được.
+    - Độ lệch chuẩn của z đo trên mọi bài dev; a, c, k chọn theo TB Macro-F1 dev qua các seed LRKF, 1 bộ cho mỗi hệ.
+    - G0 giữ nguyên 88/134 dù mốc đo lại là 87/134 (B3), tức qua cổng sát nút thì CHƯA cho thấy huấn luyện hơn câu hỏi zero-shot miễn
+      phí. m4_local.py in so sánh từng chủ đề M4 với B3, B4 (McNemar); phải báo kèm khi viết kết quả.
+
+8. RỦI RO ĐÃ BIẾT
+  R1 ZS trượt G0 (khả năng cao nhất). Mốc không huấn luyện đúng 59-65%; huấn luyện phải thêm vài điểm từ 89 nhóm chủ đề. Dev thấp hơn train ở
+     mọi mốc -> có thể train dễ hơn; vì vậy báo riêng train ngoài mẫu và dev bên cạnh số gộp.
+  R2 Phe M2 thuần ~78% (ZS dev), kém nhất ở bài trả lời thẳng bài gốc -> (b) thấp hơn (a). Nếu (a) tốt mà C2 trượt thì lỗi ở phe.
+  R3 Chọn a, c, k trên 45 chủ đề ZS nhiễu (dev: tham số được chọn đổi theo phần chia) -> báo thêm số dev chọn chéo 5 phần.
+  R4 Stance: các cụm trong một chủ đề không độc lập -> luôn bootstrap theo chủ đề, không theo cụm.
+  R5 Nhãn nhiễu: chấp nhận như các module trước.
+
+9. VÒNG 2 — CHỈ KHI CẦN, PHẢI ĐƯỢC ĐỒNG Ý RIÊNG
+  (a) 'phe+guong': đưa cả 2 cách phát biểu của cùng nhóm vào một lô với dấu ngược nhau (ZS có sẵn ở 86/89 nhóm; Stance dùng khuôn
+      "It is not true that ..."). Ép mô hình đọc chủ đề. Không cần dữ liệu ngoài. Làm trước (b).
+  (b) Tiền huấn luyện hướng bằng C-STANCE (tập con A, phần train: 6740 bài Weibo, 20160 cặp bài-mệnh đề): cùng một bài,
+      g(mệnh đề ủng hộ) > g(mệnh đề phản đối). Cần giải quyết trước:
+      - repo KHÔNG ghi giấy phép (kiểm 2026-12-27) -> chỉ dùng nghiên cứu, trích dẫn, không phát hành lại;
+      - lọc mệnh đề / chủ đề trùng dev + test ZS (cùng nguồn Weibo, có mảng Covid, quyền, thể thao);
+      - là DỮ LIỆU THÊM: phải công bố, và chạy LRKF cũng tiền huấn luyện như vậy làm đối chứng, nếu không so sánh không công bằng;
+      - một phương pháp chung: Stance cần bộ tiếng Anh tương ứng (vd VAST — chưa kiểm).
+
+10. CÁCH CHẠY
+  (1) Kaggle, 2 notebook chạy song song (GPU, Internet ON), sinh bằng node tools/nbgen/make_m4.js:
+        notebooks/12_m4/m4-camp-zscsd.ipynb   + dataset ZS-CSD (train_data.json, dev_data.json, test_data.json)
+        notebooks/12_m4/m4-camp-stance.ipynb  + dataset Stanceosaurus reconstructed (train/dev/test_conversations.json)
+          + secret HF_TOKEN bật cho notebook (vinai/bertweet-base là gated repo, như notebook ablation Stance). Cell 3 kiểm tra trước khi train.
+      Mỗi notebook 2 biến thể × 5 phần = 10 lần train. Tổng lượt bài huấn luyện khoảng 60% (ZS) và 45% (Stance) của notebook M1 9 lần train.
+      Notebook KHÔNG in số nào trên test. File lưu sau mỗi biến thể; sợ hết giờ thì thêm VARIANTS = ['bai'] (lượt khác ['phe']) ở cell 2.
+  (2) Tải mọi file m4_dump_*.json và m4_test_*.json về results/m4_dump/ (mỗi biến thể 1 cặp file), rồi:
+        python -X utf8 tools/m4_local.py > results/m4_local_output.txt        cổng G0, H1, H2, dev. Không đọc file test.
+        python -X utf8 tools/m4_local.py --mo-test                            C1, C2. Tự từ chối nếu ZS trượt G0.
+  (3) Không cần GPU, không cần M4:  python -X utf8 tools/m4_local.py --hm3    (đọc test để kiểm định HM3; CHƯA chạy)
+  Thêm --thu vào (2) hoặc (3) để chạy thử với dev đóng vai test.
+  Chạy lại mốc B3, B4: tools/m4_baseline.py (lệnh ở đầu file; đã có sẵn results/m4_dump/m4_base_*.json).
+  Chạy lại phép thử trước (từ gốc repo; <lưu> = thư mục tạm chứa đặc trưng, ~77 MB):
+    python -X utf8 tools/m4_pretest/0_emb.py zscsd mlm 0 2 <lưu>        (và phần 1; stance tương tự; zscsd sent 0 1; thêm "devall" cho toàn bộ dev)
+    python -X utf8 tools/m4_pretest/1_dump_signal.py zscsd <lưu>        (… tới 7_breakeven.py; đổi zscsd -> stance)
+
+11. ĐÃ KIỂM CODE (2026-12-27, CPU)
+  - Chạy nguyên các ô của 2 notebook ở chế độ SMOKE (ít chủ đề, 2 bước mỗi lần train, đủ 2 biến thể × 5 phần): thông, ghi đủ file.
+  - Lô: 2 chủ đề khác nhau, đúng thứ tự 4 ủng hộ + 4 phản đối, hai biến thể nhận cùng lô, các chủ đề xuất hiện đều nhau.
+  - Loss: đúng hướng thì nhỏ, ngược hướng thì lớn; số hạng phe không đổi khi cộng một hằng số riêng cho từng chủ đề.
+  - Học thuộc 4 chủ đề sau 30 bước: 100% bài đúng ở cả 2 backbone.
+  - m4_local.py với điểm giả biết trước số chủ đề đúng: đếm đúng; 95/134 -> qua, 87/134 -> trượt và từ chối mở test.
+  - Truyền tin (BP) khớp liệt kê đầy đủ trên 20 cây ngẫu nhiên. Đường nạp file test chạy thông bằng điểm ngẫu nhiên (không in số đo nào).
+  - CHƯA kiểm: chạy thật trên GPU (thời gian, AMP).

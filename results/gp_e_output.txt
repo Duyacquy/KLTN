@@ -1,0 +1,155 @@
+THỬ NÂNG MODULE E (2026-12-27) — chỉ TRAIN + DEV. Script: tools/gp_e_dev.py, tools/gp_e_pretest/. Diễn giải: docs/KET_QUA_E.txt.
+
+================ gp_e_dev.py
+
+### zscsd dev: 2576 bài, 64.8% có lập trường | E: AUC từng bản 71.7 / 70.4 / 71.0, gộp 3 bản 72.2
+  (1) AUC trong từng chủ đề (TB 45 chủ đề, trọng số cỡ nhỏ hơn) 74.7 | tỉ lệ trung lập thật giữa các chủ đề 35 ± 12%, E đoán 43 ± 12%, tương quan 0.18
+      F1 có/không lập trường: 1 ngưỡng chung (tốt nhất trên dev) 66.6 | biết trước tỉ lệ trung lập của từng chủ đề (oracle) 70.5
+  (2) nhóm                             n  % trung lập   E đoán  báo nhầm  bỏ sót    AUC
+      bài gốc                         45         2.2%     2.2%    100.0%    2.3%   90.9
+      cha CÓ lập trường             1974        26.3%    32.3%     47.6%   25.2%   67.5
+      cha trung lập                  557        69.3%    58.9%     31.1%   36.3%   71.1
+      tự nhắc chủ đề                 743        18.4%    20.2%     65.7%   17.0%   61.1
+      nhắc ở 1 lượt trước            572        36.0%    37.9%     48.5%   30.3%   65.3
+      nhắc ở 2 lượt trước            434        46.1%    50.7%     35.0%   38.5%   69.0
+      nhắc ≥3 lượt trước             358        56.1%    57.8%     23.4%   33.8%   78.7
+      cả chuỗi không nhắc            469        34.5%    36.9%     37.7%   23.5%   74.6
+  (3) train: 6358 chuỗi khác nhau, 5492 chuỗi xuất hiện với ≥2 chủ đề, trong đó 0 chuỗi đổi có/không lập trường khi đổi chủ đề | AUC dev của túi từ KHÔNG cho xem chủ đề 65.3, có chủ đề 64.1
+  (4) đo trên train: có lập trường | cha có 76%, cha không 39% (J 0.40, 11693 cặp) ; bài trước của cùng người có 73%, không 44% (J 0.31, 6752 cặp)
+      AUC theo (cha-con, cùng người): (0, 0) 71.0 | (0.5, 0) 71.1 | (1, 0) 70.6 | (0, 0.5) 70.8 | (0, 1) 70.4 | (0.5, 0.5) 70.7 | (1, 1) 69.5
+      hệ E+O+R, Macro-F1: 46.27 (hiện tại) | nối cha-con 46.29, Δ +0.02 [-0.90, +1.11] | nối cùng người 46.27, Δ +0.00 [+0.00, +0.00] | nối cả hai 46.29, Δ +0.02 [-0.90, +1.11]
+
+### stance dev: 2232 bài, 59.5% có lập trường | E: AUC từng bản 80.4 / 78.5 / 78.5, gộp 3 bản 80.5
+  (1) AUC trong từng chủ đề (TB 33 chủ đề, trọng số cỡ nhỏ hơn) 80.1 | tỉ lệ trung lập thật giữa các chủ đề 42 ± 22%, E đoán 45 ± 19%, tương quan 0.65
+      F1 có/không lập trường: 1 ngưỡng chung (tốt nhất trên dev) 73.7 | biết trước tỉ lệ trung lập của từng chủ đề (oracle) 78.0
+  (2) nhóm                             n  % trung lập   E đoán  báo nhầm  bỏ sót    AUC
+      bài gốc                         76        56.6%    40.8%     37.2%   12.1%   76.3
+      cha CÓ lập trường              482        13.7%    13.5%     77.3%   12.0%   58.6
+      cha trung lập                  324        63.6%    44.4%     34.0%    6.8%   90.3
+      tự nhắc chủ đề                1120        29.3%    16.9%     60.4%    7.4%   73.8
+      nhắc ở 1 lượt trước            560        37.5%    24.5%     50.5%    9.4%   79.7
+      nhắc ở 2 lượt trước            178        50.6%    43.8%     34.4%   21.6%   80.4
+      nhắc ≥3 lượt trước             106        59.4%    61.3%     22.2%   37.2%   77.9
+      cả chuỗi không nhắc            268        79.1%    72.4%     17.9%   35.7%   81.9
+      nhãn gốc Irrelevant            672       100.0%    68.3%     31.7%    nan%    nan
+      nhãn gốc Discussing            210       100.0%    24.8%     75.2%    nan%    nan
+      nhãn gốc Querying               21       100.0%    23.8%     76.2%    nan%    nan
+      nhãn gốc Discussing (nghiêng)   956         0.0%    13.5%      nan%   13.5%    nan
+      nhãn gốc Supporting (nghiêng)   244         0.0%     6.1%      nan%    6.1%    nan
+      nhãn gốc Refuting (nghiêng)    129         0.0%     2.3%      nan%    2.3%    nan
+  (3) train: 6772 chuỗi khác nhau, 4 chuỗi xuất hiện với ≥2 chủ đề, trong đó 1 chuỗi đổi có/không lập trường khi đổi chủ đề | AUC dev của túi từ KHÔNG cho xem chủ đề 60.0, có chủ đề 58.8
+  (4) đo trên train: có lập trường | cha có 76%, cha không 30% (J 0.50, 2554 cặp) ; bài trước của cùng người có 68%, không 22% (J 0.50, 2799 cặp)
+      AUC theo (cha-con, cùng người): (0, 0) 79.1 | (0.5, 0) 78.6 | (1, 0) 78.4 | (0, 0.5) 78.7 | (0, 1) 78.4 | (0.5, 0.5) 78.5 | (1, 1) 78.3
+      hệ E+O+R, Macro-F1: 58.80 (hiện tại) | nối cha-con 58.80, Δ +0.00 [+0.00, +0.00] | nối cùng người 58.56, Δ -0.24 [-0.74, +0.18] | nối cả hai 58.63, Δ -0.18 [-0.71, +0.28]
+
+================ 0_near.py
+## zscsd 89 chủ đề; độ giống với chủ đề gần nhất: trung vị 0.20
+   日本动漫文化  ->  吴艳妮 | 茶颜悦色 | 反对打新冠疫苗
+   爱彼迎  ->  民宿不应该开在小区里 | 茶颜悦色 | 拼多多不好
+   人大代表建议把体育由副科变主科  ->  少儿编程课 | 补课班 | 家长对孩子进行打骂教育
+   电车  ->  新能源电车不好 | 排斥电车 | 燃油车
+   消除简历第一学历概念建议  ->  反对读书无用论 | 补课班 | 反对高考移民
+   反对读书无用论  ->  消除简历第一学历概念建议 | 补课班 | 茶颜悦色
+   反对医疗集采  ->  反对打新冠疫苗 | 直播带货 | 茶颜悦色
+   反对百度无人驾驶“萝卜快跑”  ->  反对萝卜快跑无人驾驶出租车 | 茶颜悦色 | manner咖啡向顾客泼咖啡粉员工
+   反对萝卜快跑无人驾驶出租车  ->  反对百度无人驾驶“萝卜快跑” | 茶颜悦色 | 讨厌带货主播
+   反对网络歌曲  ->  讨厌孙楠 | 微信公众平台即将展示用户IP属地 | 茶颜悦色
+## stance 110 chủ đề; độ giống với chủ đề gần nhất: trung vị 0.20
+   Research even shows that sending more girls to school can bo  ->  The suicide rate increased during COVID-19 lockdow | Today, 27 million people are enslaved. | British voters "under 50, especially millennials, 
+   The false positive rate for a COVID-19 test is very high  ->  Low Flu cases this year prove that the pandemic is | Sweden stops using PCR tests to diagnose COVID-19 | The COVID vaccine kept killing all the animals it 
+   Trump wore his pants backwards at a rally  ->  Joe Biden is a wanted felon in Ukraine | Trump wrote “Joe, you know I won” in a letter to P | Church bells rang in Paris to celebrate Bidens ele
+   Due to the cold winter in Germany, there was so much snow th  ->  Fossil fuels are actually a mineral, and Rockefell | Global food demand is expected to increase by 50 t | Ancient marine fossils on top of Mount Everest are
+   The COVID vaccine kept killing all the animals it was tested  ->  Low Flu cases this year prove that the pandemic is | The COVID-19 vaccine violates the Nuremberg codes | Polysorbate 80 and Potassium Chloride are in the C
+   Priti Patel spent £77,000 of the Home Office’s money on eyeb  ->  The suicide rate increased during COVID-19 lockdow | Life insurance is voided, and you will not get lif | Low Flu cases this year prove that the pandemic is
+   These COVID-19 testing trucks have the logo Anubis, the Egyp  ->  The suicide rate increased during COVID-19 lockdow | Low Flu cases this year prove that the pandemic is | The false positive rate for a COVID-19 test is ver
+   Bharat Biotech’s Covaxin has been approved for usage for chi  ->  Killed-virus vaccines are superior to mRNA and hav | Mustard and Mustard Oil cures COVID-19 | An empty Nebuliser can be used as a substitute for
+   COVID-19 vaccine passports will be mandatory for travel  ->  There is a new COVID-19 variant in Singapore that  | In Malaysia many of the workers are indentured ser | Singapore followed Trump’s COVID-19 Guidelines
+   Bitter melon, bitter gourd, or bitter melon juice is a cure   ->  Drinking coconut water kills cancer cells and cure | Lemon drops in the nose can kill COVID-19 | Hunza people are free from cancer
+
+================ 2_rel_eval.py
+### zscsd | riêng r: AUC 60.5 ; |điền khuyết| 54.7 ; độ dài 62.3
+  E hiện tại: AUC 71.03, hệ 46.27
+  E hiệu chỉnh lại (đối chứng)   AUC 70.91 | hệ 44.78, Δ -1.48 [-4.15, +0.57]
+  E + r                          AUC 71.07 | hệ 45.26, Δ -1.01 [-3.61, +1.10]
+  E + |điền khuyết|              AUC 71.28 | hệ 43.07, Δ -3.20 [-5.86, -0.77]
+  E + độ dài                     AUC 71.23 | hệ 44.79, Δ -1.47 [-4.15, +0.60]
+  E + cả ba                      AUC 71.48 | hệ 44.61, Δ -1.66 [-4.67, +0.99]
+### stance | riêng r: AUC 62.7 ; |điền khuyết| 51.0 ; độ dài 52.1
+  E hiện tại: AUC 79.12, hệ 58.80
+  E hiệu chỉnh lại (đối chứng)   AUC 77.13 | hệ 58.19, Δ -0.61 [-1.56, +0.21]
+  E + r                          AUC 77.26 | hệ 57.97, Δ -0.84 [-1.95, +0.18]
+  E + |điền khuyết|              AUC 76.96 | hệ 58.02, Δ -0.78 [-1.70, +0.05]
+  E + độ dài                     AUC 76.65 | hệ 58.31, Δ -0.49 [-1.16, +0.20]
+  E + cả ba                      AUC 76.86 | hệ 57.76, Δ -1.04 [-2.20, -0.02]
+
+================ 3_reply.py
+### zscsd: dev 50% bài có người trả lời (train 53%) | % có lập trường: không ai trả lời 60.3, 1 trả lời 64.4, ≥2 trả lời 80.1
+  túi từ bình luận                              AUC dev 66.6 | bài có trả lời 66.5, không 66.5
+  túi từ + cha                                  AUC dev 66.7 | bài có trả lời 66.4, không 66.5
+  túi từ + cha + cũ hơn                         AUC dev 70.5 | bài có trả lời 69.8, không 70.3
+  túi từ + cha + cũ hơn + SỐ trả lời            AUC dev 70.9 | bài có trả lời 71.2, không 69.7
+  túi từ + cha + cũ hơn + CHỮ + số trả lời      AUC dev 70.8 | bài có trả lời 71.0, không 69.9
+  E hiệu chỉnh lại                         AUC 70.91  Δ +0.00 [+0.00, +0.00]
+  E + số trả lời                           AUC 71.72  Δ +0.81 [+0.06, +1.51]
+  E + số + điểm E của câu trả lời          AUC 71.68  Δ +0.77 [+0.02, +1.48]
+  E + túi từ KHÔNG trả lời (đối chứng)     AUC 72.49  Δ +1.58 [+0.24, +3.05]
+  E + túi từ CÓ trả lời                    AUC 72.86  Δ +1.95 [+0.43, +3.63]
+### stance: dev 33% bài có người trả lời (train 33%) | % có lập trường: không ai trả lời 61.0, 1 trả lời 54.7, ≥2 trả lời 82.4
+  túi từ bình luận                              AUC dev 60.3 | bài có trả lời 61.6, không 59.8
+  túi từ + cha                                  AUC dev 61.6 | bài có trả lời 64.0, không 60.6
+  túi từ + cha + cũ hơn                         AUC dev 64.1 | bài có trả lời 63.9, không 64.5
+  túi từ + cha + cũ hơn + SỐ trả lời            AUC dev 65.1 | bài có trả lời 64.5, không 65.2
+  túi từ + cha + cũ hơn + CHỮ + số trả lời      AUC dev 65.1 | bài có trả lời 64.0, không 65.4
+  E hiệu chỉnh lại                         AUC 77.13  Δ +0.00 [+0.00, +0.00]
+  E + số trả lời                           AUC 77.09  Δ -0.03 [-1.09, +0.97]
+  E + số + điểm E của câu trả lời          AUC 77.05  Δ -0.07 [-1.01, +0.74]
+  E + túi từ KHÔNG trả lời (đối chứng)     AUC 77.93  Δ +0.80 [-0.27, +1.91]
+  E + túi từ CÓ trả lời                    AUC 77.90  Δ +0.78 [-0.40, +1.99]
+
+================ 4_pair.py
+### zscsd
+  E hiện tại: AUC 71.03 | trong chủ đề 73.54 | cha có lập trường 66.48 | hệ 46.27
+  (a) co 0.5 mức chung chủ đề: AUC 72.36 | trong chủ đề 73.54 | cha có lập trường 67.44 | hệ 46.85, Δ +0.59 [-0.67, +1.91]
+  (a) co 1.0 mức chung chủ đề: AUC 72.63 | trong chủ đề 73.54 | cha có lập trường 67.51 | hệ 46.99, Δ +0.72 [-1.03, +2.49]
+  (a) α chọn chéo trên dev:     AUC 72.10 | trong chủ đề 73.54 | cha có lập trường 66.98 | hệ 46.83, Δ +0.57 [-1.11, +2.19]
+  (b) loss từng bài (mốc)                                              AUC 70.47 | trong chủ đề 71.96 | cha có lập trường 65.30 | Δ AUC [+0.00, +0.00], Δ khi cha có lập trường [+0.00, +0.00]
+  (b) chỉ xếp hạng: cặp bất kỳ (5970 cặp)                              AUC 70.25 | trong chủ đề 71.52 | cha có lập trường 64.97 | Δ AUC [-0.82, +0.45], Δ khi cha có lập trường [-1.04, +0.41]
+  (b) từng bài + xếp hạng: cặp bất kỳ                                  AUC 69.96 | trong chủ đề 71.35 | cha có lập trường 64.79 | Δ AUC [-0.85, -0.12], Δ khi cha có lập trường [-1.02, -0.01]
+  (b) chỉ xếp hạng: cặp cùng chủ đề (5970 cặp)                         AUC 69.84 | trong chủ đề 71.71 | cha có lập trường 63.82 | Δ AUC [-1.55, +0.24], Δ khi cha có lập trường [-2.55, -0.41]
+  (b) từng bài + xếp hạng: cặp cùng chủ đề                             AUC 69.62 | trong chủ đề 71.28 | cha có lập trường 64.29 | Δ AUC [-1.19, -0.48], Δ khi cha có lập trường [-1.50, -0.47]
+  (b) chỉ xếp hạng: cặp cùng chủ đề + cùng tình trạng cha (5723 cặp)   AUC 69.66 | trong chủ đề 71.16 | cha có lập trường 64.54 | Δ AUC [-1.85, +0.52], Δ khi cha có lập trường [-2.09, +0.53]
+  (b) từng bài + xếp hạng: cặp cùng chủ đề + cùng tình trạng cha       AUC 69.71 | trong chủ đề 71.26 | cha có lập trường 64.56 | Δ AUC [-1.21, -0.31], Δ khi cha có lập trường [-1.31, -0.10]
+### stance
+  E hiện tại: AUC 79.12 | trong chủ đề 79.01 | cha có lập trường 58.54 | hệ 58.80
+  (a) co 0.5 mức chung chủ đề: AUC 76.31 | trong chủ đề 79.01 | cha có lập trường 58.55 | hệ 58.12, Δ -0.68 [-1.51, +0.10]
+  (a) co 1.0 mức chung chủ đề: AUC 73.88 | trong chủ đề 79.01 | cha có lập trường 59.43 | hệ 57.63, Δ -1.17 [-2.36, +0.00]
+  (a) α chọn chéo trên dev:     AUC 79.12 | trong chủ đề 79.01 | cha có lập trường 58.54 | hệ 58.80, Δ +0.00 [+0.00, +0.00]
+  (b) loss từng bài (mốc)                                              AUC 64.10 | trong chủ đề 62.74 | cha có lập trường 60.95 | Δ AUC [+0.00, +0.00], Δ khi cha có lập trường [+0.00, +0.00]
+  (b) chỉ xếp hạng: cặp bất kỳ (10023 cặp)                             AUC 63.70 | trong chủ đề 62.26 | cha có lập trường 59.59 | Δ AUC [-1.28, +0.61], Δ khi cha có lập trường [-3.43, +0.73]
+  (b) từng bài + xếp hạng: cặp bất kỳ                                  AUC 63.47 | trong chủ đề 61.85 | cha có lập trường 60.85 | Δ AUC [-1.33, +0.27], Δ khi cha có lập trường [-1.54, +1.60]
+  (b) chỉ xếp hạng: cặp cùng chủ đề (9994 cặp)                         AUC 62.53 | trong chủ đề 63.54 | cha có lập trường 60.58 | Δ AUC [-3.67, +0.96], Δ khi cha có lập trường [-3.89, +2.74]
+  (b) từng bài + xếp hạng: cặp cùng chủ đề                             AUC 63.51 | trong chủ đề 62.58 | cha có lập trường 61.35 | Δ AUC [-1.35, +0.27], Δ khi cha có lập trường [-1.20, +1.54]
+  (b) chỉ xếp hạng: cặp cùng chủ đề + cùng tình trạng cha (9329 cặp)   AUC 62.91 | trong chủ đề 64.23 | cha có lập trường 60.98 | Δ AUC [-3.34, +1.24], Δ khi cha có lập trường [-3.21, +3.10]
+  (b) từng bài + xếp hạng: cặp cùng chủ đề + cùng tình trạng cha       AUC 63.63 | trong chủ đề 62.76 | cha có lập trường 61.17 | Δ AUC [-1.12, +0.27], Δ khi cha có lập trường [-1.25, +1.54]
+
+================ 5_curve.py
+### zscsd: 89 nhóm chủ đề train
+  đường học (túi từ, AUC dev, TB 4 lần bốc): 12% chủ đề: 67.0 | 25% chủ đề: 68.2 | 50% chủ đề: 69.8 | 100% chủ đề: 70.5
+  bài có cha CÓ lập trường: học trên mọi bài AUC 65.3, học RIÊNG nhóm này (4961 bài) 64.0
+  E, 1 bản (hiện tại)            AUC 71.03 (Δ [+0.00, +0.00]) | cha có LT 66.5 | hệ 46.27, Δ +0.00 [+0.00, +0.00]
+  E, gộp 3 bản                   AUC 72.16 (Δ [+0.76, +1.47]) | cha có LT 67.5 | hệ 46.05, Δ -0.22 [-1.86, +1.42]
+  chỉ túi từ                     AUC 70.47 (Δ [-3.54, +2.80]) | cha có LT 65.3 | hệ 41.87, Δ -4.40 [-7.52, -1.32]
+  E 1 bản + 0.25·túi từ          AUC 72.11 (Δ [+0.62, +1.63]) | cha có LT 67.2 | hệ 46.28, Δ +0.02 [-2.17, +1.72]
+  E 1 bản + 0.5·túi từ           AUC 72.56 (Δ [+0.71, +2.49]) | cha có LT 67.4 | hệ 46.38, Δ +0.11 [-1.49, +1.62]
+  E 1 bản + 1.0·túi từ           AUC 72.76 (Δ [+0.35, +3.28]) | cha có LT 67.4 | hệ 45.21, Δ -1.05 [-3.28, +1.03]
+  E gộp 3 bản + 0.5·túi từ       AUC 73.14 (Δ [+1.29, +3.06]) | cha có LT 68.0 | hệ 45.36, Δ -0.91 [-3.00, +1.01]
+### stance: 110 nhóm chủ đề train
+  đường học (túi từ, AUC dev, TB 4 lần bốc): 12% chủ đề: 56.3 | 25% chủ đề: 59.6 | 50% chủ đề: 62.6 | 100% chủ đề: 64.1
+  bài có cha CÓ lập trường: học trên mọi bài AUC 61.0, học RIÊNG nhóm này (1267 bài) 63.7
+  E, 1 bản (hiện tại)            AUC 79.12 (Δ [+0.00, +0.00]) | cha có LT 58.5 | hệ 58.80, Δ +0.00 [+0.00, +0.00]
+  E, gộp 3 bản                   AUC 80.46 (Δ [+0.66, +2.17]) | cha có LT 58.6 | hệ 58.16, Δ -0.65 [-2.30, +0.90]
+  chỉ túi từ                     AUC 64.10 (Δ [-19.60, -9.61]) | cha có LT 61.0 | hệ 47.90, Δ -10.90 [-14.33, -7.34]
+  E 1 bản + 0.25·túi từ          AUC 78.95 (Δ [-1.65, +1.58]) | cha có LT 59.9 | hệ 58.68, Δ -0.13 [-0.86, +0.64]
+  E 1 bản + 0.5·túi từ           AUC 78.45 (Δ [-2.55, +1.72]) | cha có LT 61.0 | hệ 59.53, Δ +0.73 [-0.33, +1.84]
+  E 1 bản + 1.0·túi từ           AUC 77.02 (Δ [-4.43, +0.87]) | cha có LT 62.4 | hệ 57.71, Δ -1.09 [-2.97, +0.78]
+  E gộp 3 bản + 0.5·túi từ       AUC 80.54 (Δ [-0.13, +3.45]) | cha có LT 62.2 | hệ 58.90, Δ +0.10 [-1.07, +1.40]

@@ -1,0 +1,63 @@
+=============================================================================
+THỬ NÂNG MODULE E (CÓ LẬP TRƯỜNG?) — KẾT QUẢ (2026-12-27)
+Bối cảnh: docs/GIAI_PHAP_MOI.txt mục 6, bước 1. Chỉ dùng TRAIN + DEV, không đọc test, không tốn GPU.
+Script: tools/gp_e_dev.py, tools/gp_e_pretest/. Output: results/gp_e_output.txt.
+=============================================================================
+
+0. KẾT LUẬN
+  KHÔNG viết notebook GPU cho E. Bảy ý tưởng đã thử, không ý nào làm hệ tốt lên có ý nghĩa ở cả hai dataset.
+  E giữ nguyên: M1 v2 'ctx-all'.
+  Khuyến nghị trước đó ("nâng E trước vì trần +21") là SAI về kỳ vọng: +21 là trần lý thuyết, chỗ tăng thực tế nhỏ (mục 3).
+
+1. E SAI KIỂU GÌ (dev)
+  (1) Mô hình không bao giờ bị buộc đọc chủ đề. Train ZS có 5492 chuỗi xuất hiện với ≥ 2 chủ đề (cặp soi gương), 0 chuỗi đổi
+      có/không lập trường khi đổi chủ đề. Stance: 4 chuỗi, 1 chuỗi đổi. Túi từ không cho xem chủ đề ngang bản có xem
+      (AUC ZS 65.3 / 64.1, Stance 60.0 / 58.8).
+  (2) Báo nhầm bài trung lập thành có lập trường, tập trung ở hai hoàn cảnh:
+                                 ZS                         Stance
+        cha CÓ lập trường        47.6%  (AUC 67.5)          77.3%  (AUC 58.6)
+        tự nhắc chủ đề           65.7%  (AUC 61.1)          60.4%  (AUC 73.8)
+      Stance, theo nhãn gốc: bàn luận không nghiêng (Discussing) bị báo nhầm 75.2%, lạc đề (Irrelevant) 31.7%.
+      -> E đánh đồng "có nhắc chủ đề / đang cãi với người có lập trường" với "có lập trường".
+  (3) ZS: mức trung lập chung của từng chủ đề đoán gần như sai hẳn (tương quan 0.18; Stance 0.65).
+  (4) ZS: túi từ (bình luận + cha + lượt cũ) đạt AUC 70.5, ngang E đã huấn luyện (71.0, 1 bản). E học khá nông ở ZS.
+
+2. BẢY Ý TƯỞNG ĐÃ THỬ
+     Ý tưởng                                              Kết quả                                                    Quyết định
+  1  Đổi chủ đề cùng lĩnh vực, buộc điểm E thấp hơn       ZS không có chủ đề cùng lĩnh vực (89 chủ đề rời rạc);       bỏ
+     (ý ban đầu ở M1V2_DE_XUAT bước 2)                    mô hình còn có thể lách bằng cách so chủ đề với bài gốc
+  2  Suy luận chung cho cả E (cha-con, cùng người)        hệ: ZS +0.02, Stance -0.18                                 bỏ
+  3  Độ liên quan từ PLM gốc (đoán lại chủ đề)            AUC so với đối chứng: ZS +0.16, Stance +0.13               bỏ
+  4  Đọc các câu trả lời dành cho bình luận               AUC: ZS +0.81 [+0.06, +1.51], Stance -0.03                 bỏ (một phía)
+  5  Học xếp hạng giữa các bài cùng hoàn cảnh             mô hình thay thế (túi từ): ZS và Stance đều không tăng     bỏ
+  6  Trừ mức chung của chủ đề trong điểm E                hệ: ZS +0.57 [-1.11, +2.19], Stance 0.00                   bỏ
+  7  Ghép túi từ (0.5) / gộp 3 bản                        AUC ZS +1.5 / +1.1, Stance -0.7 / +1.3; hệ: ZS +0.11/-0.22,  bỏ
+                                                          Stance +0.73 [-0.33, +1.84] / -0.65
+  Ý 5 chỉ thử trên túi từ, chưa thử trên BERT -> là "không có bằng chứng ủng hộ", không phải "chứng minh vô ích".
+  Các ý chỉ thêm được 1-2 AUC, và mức đó KHÔNG hiện ra ở Macro-F1 của cả hệ.
+
+3. VÌ SAO CHỖ TĂNG THỰC TẾ NHỎ
+  F1 nhãn trung lập trên TEST ZS (số đã có từ trước, không mở thêm gì):
+    LLM trong bài gốc (Ding et al. 2025)     33.3 - 53.8   (tốt nhất: GPT-3.5)
+    SITPCL (3 seed)                          48.0
+    E, M1 v2 'ctx-all' (3 seed)              54.3 ± 2.0
+    LRKF (seed 1234 / 2025)                  59.5 / 51.6, TB 55.5
+  Stance: SITPCL 69.6 | E 69.6 ± 1.7 | LRKF 70.5.
+  -> Mọi mô hình dừng ở cùng một vùng. Nếu E lên tới mức cao nhất từng thấy ở ZS (59.5) thì riêng nhãn trung lập chỉ thêm khoảng
+     +1.7 Macro-F1 (cộng phần giảm nhầm ở hai nhãn kia), không phải +21.
+  Đường học theo số chủ đề train (túi từ, 50% -> 100%): ZS 69.8 -> 70.5, Stance 62.6 -> 64.1. Thêm chủ đề còn giúp, nhưng chậm.
+  CẢNH BÁO: trên test, E từng thua nhẹ LRKF về AUC (ZS -1.33 [-3.39, +0.58], KET_QUA_M1V2 mục 4), trong khi trên dev E cao hơn.
+  -> mức hơn LRKF trên dev của hệ E + O + R (+4.80) có thể co lại khi mở test.
+
+4. DÙNG ĐƯỢC GÌ CHO KHÓA LUẬN
+  - Mục 1 là phân tích lỗi có số liệu, nhất là 1(1): tính chất của dữ liệu khiến mô hình không cần đọc chủ đề.
+  - Mục 2 cho phụ lục "các hướng đã thử".  Mục 3 cho phần giới hạn.
+
+5. BƯỚC THAY THẾ (chờ quyết định)
+  Điều còn yếu nhất bây giờ không phải là E mà là ĐỘ CHẮC: phần đóng góp của O ở ZS và của R còn lẫn trong nhiễu của 45 / 34 chủ đề
+  dev, và dev đã được dùng cho nhiều lần thử.
+  (A) CHẤM CHÉO CẢ HỆ TRÊN TRAIN (khuyên dùng). Huấn luyện E và R theo 5 phần chủ đề như M4 (O đã có sẵn) -> dự đoán cho mọi chủ đề
+      train mà mô hình chưa thấy. Được: 134 chủ đề ZS và 144 chủ đề Stance thay vì 45 và 34; trọng số, ngưỡng và tham số suy luận học
+      từ train, không còn chọn trên dev; biết chắc hơn module nào đáng giữ. Tốn: 2 notebook Kaggle (mỗi cái 5 lần E + 5 lần R).
+      Không có dự đoán chéo của baseline, nên so với baseline vẫn là dev / test.
+  (B) MỞ TEST NGAY với hệ hiện tại. Nhanh, không tốn GPU, nhưng nếu trượt thì không còn test sạch để sửa.

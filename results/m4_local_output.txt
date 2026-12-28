@@ -1,0 +1,52 @@
+M4 — phân tích local. Dump: results\m4_dump. Seed LRKF: ZS (1234, 2025), Stance (42, 1234, 2025) (patience 3).
+
+### ZS-CSD — % CHỦ ĐỀ đúng hướng, phe THẬT (thước đo a)
+                                    train ngoài mẫu            dev                        gộp  | gộp: dạng thuận / phủ định
+  B1 tác giả bài gốc = ủng hộ       35/74 = 47.3% [36, 59]     20/44 = 45.5% [32, 60]     55/118 = 46.6% [38, 56]  | 29/64 / 26/54
+  B2 LRKF, TB các seed              —                          17/45 = 37.8% [25, 52]     —
+  B3 điền khuyết zero-shot          60/89 = 67.4% [57, 76]     27/45 = 60.0% [45, 73]     87/134 = 64.9% [57, 72]  | 49/72 / 38/62
+  B4 PLM đông cứng + tuyến tính     52/89 = 58.4% [48, 68]     27/45 = 60.0% [45, 73]     79/134 = 59.0% [50, 67]  | 45/72 / 34/62
+  M4 'bai'                          38/89 = 42.7% [33, 53]     23/45 = 51.1% [37, 65]     61/134 = 45.5% [37, 54]  | 34/72 / 27/62
+  M4 'phe'                          36/89 = 40.4% [31, 51]     25/45 = 55.6% [41, 69]     61/134 = 45.5% [37, 54]  | 35/72 / 26/62
+
+### Stanceosaurus — % CHỦ ĐỀ đúng hướng, phe THẬT (thước đo a)
+                                    train ngoài mẫu            dev                        gộp
+  B1 tác giả bài gốc = ủng hộ       30/40 = 75.0% [60, 86]     6/10 = 60.0% [31, 83]      36/50 = 72.0% [58, 83]
+  B2 LRKF, TB các seed              —                          28/31 = 90.3% [75, 97]     —
+  B3 điền khuyết zero-shot          64/92 = 69.6% [60, 78]     24/31 = 77.4% [60, 89]     88/123 = 71.5% [63, 79]
+  B4 PLM đông cứng + tuyến tính     79/92 = 85.9% [77, 92]     28/31 = 90.3% [75, 97]     107/123 = 87.0% [80, 92]
+  M4 'bai'                          83/92 = 90.2% [82, 95]     29/31 = 93.5% [79, 98]     112/123 = 91.1% [85, 95]
+  M4 'phe'                          82/92 = 89.1% [81, 94]     30/31 = 96.8% [84, 99]     112/123 = 91.1% [85, 95]
+
+H1 (đọc cả phe giúp): 'phe' 173 vs 'bai' 173 chủ đề đúng (2 dataset gộp); chỉ 'phe' đúng 10, chỉ 'bai' đúng 10, McNemar p = 1.000 -> KHÔNG ĐẠT; dùng 'bai' cho mọi bước sau.
+H2 (đúng hướng theo số bài mỗi phe, 20 lần bốc):
+  ZS-CSD        1: 48.4% | 3: 48.8% | 5: 47.7% | 10: 46.5% | 20: 44.7%
+  Stanceosaurus 1: 69.9% | 3: 80.3% | 5: 83.9% | 10: 88.0% | 20: 89.3%
+CỔNG G0 (biến thể 'bai'):
+  ZS-CSD        61/134, cần ≥ 88 -> TRƯỢT
+  Stanceosaurus 112/123, cần ≥ 108 -> QUA
+So từng chủ đề với mốc không cần huấn luyện hướng (McNemar, để biết huấn luyện có thêm gì; không phải tiêu chí):
+  ZS-CSD        M4 61 vs B3 87: chỉ M4 đúng 20, chỉ B3 đúng 46, p = 0.002
+  ZS-CSD        M4 61 vs B4 79: chỉ M4 đúng 24, chỉ B4 đúng 42, p = 0.036
+  Stanceosaurus M4 112 vs B3 88: chỉ M4 đúng 29, chỉ B3 đúng 5, p = 0.000
+  Stanceosaurus M4 112 vs B4 107: chỉ M4 đúng 12, chỉ B4 đúng 7, p = 0.359
+
+TRÊN DEV (để hiểu, không phải tiêu chí):
+  ZS-CSD: % CỤM đúng hướng, phe M2 (thước đo b)
+    LRKF                       22/45 = 48.9% [35, 63]
+    M4                         24/45 = 53.3% [39, 67]
+    LRKF + M4                  24/45 = 53.3% [39, 67]
+  giải mã mềm, a/c/k chọn chéo 5 phần:
+    LRKF                       Macro-F1 41.46 | đúng hướng 50.3%
+    mềm, LRKF                  Macro-F1 41.37 | đúng hướng 49.5% | Δ so với LRKF -0.10 [-2.65, +2.42]
+    mềm, LRKF + M4             Macro-F1 45.30 | đúng hướng 57.1% | Δ so với LRKF +3.84 [+0.22, +7.15]
+  Stanceosaurus: % CỤM đúng hướng, phe M2 (thước đo b)
+    LRKF                       71/103 = 68.9% [59, 77]
+    M4                         72/103 = 69.9% [60, 78]
+    LRKF + M4                  78/103 = 75.7% [67, 83]
+  giải mã mềm, a/c/k chọn chéo 5 phần:
+    LRKF                       Macro-F1 56.34 | đúng hướng 70.5%
+    mềm, LRKF                  Macro-F1 57.68 | đúng hướng 73.3% | Δ so với LRKF +1.35 [+0.20, +2.60]
+    mềm, LRKF + M4             Macro-F1 58.22 | đúng hướng 74.1% | Δ so với LRKF +1.88 [+0.05, +3.54]
+
+KẾT LUẬN: ZS TRƯỢT G0 -> DỪNG M4 ở dữ liệu hiện có, KHÔNG mở test (thiết kế mục 7). Vòng 2 (mục 9) cần quyết định riêng.

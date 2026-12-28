@@ -5,6 +5,8 @@ const ROOT = path.resolve(__dirname, '..', '..');
 const RULES = [
   [/^m2-/, '10_m2'],
   [/^m1-/, '11_m1'],
+  [/^m4-/, '12_m4'],
+  [/^bt-/, '13_bac_thang'],
   [/^scd-/, '04_scd'],
   [/^lrkf-ablation-/, '05_ablation'],
   [/^(cod|tpn)-/, '03_cod_tpn'],

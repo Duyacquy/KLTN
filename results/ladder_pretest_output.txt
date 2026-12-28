@@ -1,0 +1,27 @@
+BẬC THANG N0-N5: ĐỘ NHẠY VÀ CHI PHÍ (2026-12-27) — chỉ TRAIN + DEV. Script: tools/ladder_pretest/. Thiết kế: docs/BAC_THANG_THIET_KE.txt.
+
+================ 1_power.py
+
+### zscsd: khác biệt nhỏ nhất thấy được với 80% lực | chỉ dev (45 chủ đề, 3 seed) | chấm chéo, chỉ chủ đề train ngoài mẫu (89 nhóm chủ đề, 5 phần)
+  AUC có lập trường        2.4 |   2.6
+  AUC quan hệ phe          2.1 |   2.3
+  Macro-F1 (3 lớp)         3.5 |   4.0
+
+### stance: khác biệt nhỏ nhất thấy được với 80% lực | chỉ dev (34 chủ đề, 3 seed) | chấm chéo, chỉ chủ đề train ngoài mẫu (110 nhóm chủ đề, 5 phần)
+  AUC có lập trường        2.7 |   2.8
+  AUC quan hệ phe          3.4 |   2.7
+  Macro-F1 (3 lớp)         3.7 |   3.8
+
+================ 2_cost.py
+
+### zscsd: 6051 bài train sau khi mỗi nhóm giữ 1 cách phát biểu, 89 chủ đề | có lập trường 69% | bị cắt vì quá 256 token khi đọc chung: 7%
+  đọc RIÊNG + trộn theo chuỗi: 2828 chuỗi lá, 11804 lượt/epoch, 639 nghìn token  |  đọc CHUNG: 6051 bài/epoch, 910 nghìn token
+  cặp có nhãn quan hệ (hai người khác nhau): 3566 (80% khác phe) = 59% số bài; theo 5 phần: [729, 709, 704, 703, 721]
+  bài mà người viết đã nói trước đó trên cùng nhánh: 41% | số bài mỗi phần: [1253, 1180, 1230, 1188, 1200]
+  chi phí huấn luyện (triệu token): notebook M1 v2 đã chạy 32 | bậc thang: notebook A (N0, N1) 46 = 1.4 lần, notebook B (N2, N3) 59 = 1.8 lần   (giả định dừng ở khoảng 6 epoch)
+
+### stance: 6780 bài train sau khi mỗi nhóm giữ 1 cách phát biểu, 110 chủ đề | có lập trường 51% | bị cắt vì quá 128 token khi đọc chung: 54%
+  đọc RIÊNG + trộn theo chuỗi: 4479 chuỗi lá, 18002 lượt/epoch, 1044 nghìn token  |  đọc CHUNG: 6780 bài/epoch, 752 nghìn token
+  cặp có nhãn quan hệ (hai người khác nhau): 805 (52% khác phe) = 12% số bài; theo 5 phần: [100, 126, 189, 189, 201]
+  bài mà người viết đã nói trước đó trên cùng nhánh: 44% | số bài mỗi phần: [1303, 1137, 1389, 1432, 1519]
+  chi phí huấn luyện (triệu token): notebook M1 v2 đã chạy 72 | bậc thang: notebook A (N0, N1) 100 = 1.4 lần, notebook B (N2, N3) 82 = 1.1 lần   (giả định dừng ở khoảng 8 epoch)

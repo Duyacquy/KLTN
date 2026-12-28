@@ -1,0 +1,117 @@
+=============================================================================
+GIẢI PHÁP MỚI CHO KHÓA LUẬN — ĐỀ XUẤT (2026-12-27)
+Yêu cầu của đề tài: một giải pháp từ đầu đến cuối, KHÔNG xây trên LRKF; mỗi module sinh ra để khắc phục một lỗi đã đo được.
+TRẠNG THÁI: ĐÃ DUYỆT hướng E – O – R (2026-12-27). Bước 1 (nâng E) đã thử, không đạt: docs/KET_QUA_E.txt.
+LÝ DO CỦA TỪNG MODULE, đi từ module cũ bị hỏng: docs/PHAN_TICH_MODULE.txt. Mọi số trong file này là DEV (thăm dò), chưa có số test nào của hệ này.
+Chạy lại: tools/gp_errors.py (lỗi), tools/gp_dev.py (hệ + ablation + đối chứng), tools/gp_cloze.py (điểm điền khuyết).
+Output: results/gp_errors_output.txt, results/gp_dev_output.txt.
+=============================================================================
+
+0. TÓM TẮT
+  Mô hình cũ trả lời "ủng hộ / phản đối / trung lập" cho từng bình luận bằng MỘT quyết định. Giải pháp mới tách thành 3 câu hỏi,
+  mỗi câu một module, rồi suy luận chung trên cả cuộc hội thoại:
+      E  (có tham gia không?)     bình luận này có bày tỏ lập trường về chủ đề không
+      O  (nghiêng về đâu?)        nội dung nghiêng về ủng hộ hay phản đối chủ đề
+      R  (cùng phe với ai?)       hai người đang nói chuyện cùng phe hay khác phe
+      Suy luận chung              ghép E, O, R trên đồ thị hội thoại, buộc kết quả nhất quán
+  Tên tạm: EOR (Engagement – Orientation – Relation). Tên chính thức do người viết chọn.
+  LRKF chỉ còn là một baseline. Không module, trọng số hay dự đoán nào của LRKF có trong hệ.
+
+1. LỖI ĐO ĐƯỢC -> MODULE (dev; TB các seed; cả 3 mô hình đã chạy đều mắc, không riêng LRKF)
+                                                        ZS-CSD                    Stanceosaurus
+                                                   SITPCL  St-base  LRKF      SITPCL  St-base  LRKF
+  LỖI 1  Đúng hướng từng bài (may rủi = 50)          51.7    50.3   50.5        67.9    67.7   67.3     -> O
+  LỖI 2  Cùng một người mà bị đoán ngược hướng (%)   31.8    40.4   36.3         7.5    24.8   14.2     -> suy luận chung
+         (thực tế trong nhãn: ZS 1.8, Stance 5.2)
+  LỖI 3  Quan hệ cha-con suy từ mô hình, AUC         53.5    48.7   42.7        56.7    61.2   55.6     -> R
+         (module R học riêng: ZS 79.5, Stance 84.3)
+  LỖI 4  % lỗi là nhầm có / không có lập trường      57.7    60.8   60.0        67.1    69.1   70.4     -> E
+         Bài trung lập bị gán lập trường khi bài cha CÓ lập trường: 50-61% (ZS), 46-57% (Stance);
+         khi bài cha trung lập: 38-45%, 22-24%.  -> mô hình nhầm "có tranh cãi" với "có lập trường về chủ đề".
+  KHÔNG dùng làm động lực: "mẹo vị trí" (bài gốc luôn bị đoán phản đối). Đo lại thì chỉ checkpoint LRKF cũ mắc rõ; ở 3 mô hình
+  hiện tại bài gốc đoán phản đối 60 / 44 / 47% so với thực tế 55%.
+
+2. TỪNG MODULE
+  E — CÓ THAM GIA KHÔNG (sửa lỗi 4)
+    Đọc chủ đề + cả chuỗi từ bài gốc, có trí nhớ dọc chuỗi, học từ nhãn của MỌI lượt. Hiện có: M1 v2, biến thể 'ctx-all'.
+    Vì sao: 63% bài có lập trường ở ZS không nhắc tới chủ đề, và chủ đề trôi dần theo chuỗi (docs/M1_PHAN_TICH.txt mục 8, 10).
+  R — CÙNG PHE VỚI AI (sửa lỗi 3)
+    Đọc bình luận + bình luận nó trả lời, đoán cùng / khác phe. Nhãn cặp suy từ nhãn cây hội thoại, không phải gán thêm. Hiện có: M2.
+    Vì sao: "Nói láo", "Chuẩn luôn" đọc được mà không cần biết chủ đề -> dùng được cho chủ đề mới.
+  O — NGHIÊNG VỀ ĐÂU (sửa lỗi 1) — MODULE MỚI, ráp từ bài học của M4
+    Hai nguồn: (a) bộ chấm hướng đã huấn luyện (M4 'bai'); (b) kiến thức sẵn của PLM gốc CHƯA tinh chỉnh, hỏi bằng câu điền khuyết
+    ("Tóm lại, tôi [ủng hộ/phản đối] <chủ đề>"). Mỗi điểm trừ TB của chủ đề.
+    Trọng số hai nguồn học từ TRAIN NGOÀI MẪU: nguồn nào đúng trên chủ đề mô hình CHƯA THẤY thì được tin hơn.
+      Trọng số học được (huấn luyện / kiến thức sẵn):  ZS 0.00 / 0.87     Stance 2.95 / 0.95
+      Đúng hướng theo chủ đề (train ngoài mẫu + dev):  ZS 87/134 (64.9% [57, 72])     Stance 112/123 (91.1% [85, 95])
+    Vì sao: M4 cho thấy huấn luyện làm MẤT tín hiệu hướng ở ZS (61/134) nhưng rất tốt ở Stance (112/123). Một công thức chung,
+    dữ liệu tự quyết, không chọn tay theo dataset.
+  SUY LUẬN CHUNG (sửa lỗi 2)
+    Nút = người dùng trong một chủ đề (cùng người = cùng phe). Cạnh = R. Bằng chứng tại nút = tổng (E × O) các bài của người đó.
+    Lan truyền niềm tin (belief propagation), 4 tham số, chọn trên dev.
+
+3. KẾT QUẢ THĂM DÒ TRÊN DEV (Macro-F1, TB 3 bản, tham số chọn chéo theo chủ đề; CI 95% bootstrap theo chủ đề)
+                                        ZS-CSD                         Stanceosaurus
+  SITPCL                                41.75                          56.40
+  Stanceosaurus baseline                40.69                          57.03
+  LRKF                                  41.46                          56.34
+  HỆ MỚI E + O + R                      46.27                          58.80
+    so với SITPCL                       +4.52 [+1.23, +7.65]           +2.41 [-1.02, +5.87]
+    so với Stanceosaurus baseline       +5.58 [+2.17, +8.70]           +1.77 [-1.46, +4.99]
+    so với LRKF                         +4.80 [+1.91, +7.65]           +2.46 [-0.34, +5.42]
+  Ablation (thay đổi so với hệ đầy đủ)
+    bỏ R                                -1.68 [-3.90, +0.59]           -0.96 [-1.76, -0.16]
+    bỏ R và "cùng người cùng phe"       -1.06 [-3.47, +1.42]           -1.72 [-2.88, -0.41]
+    O chỉ có phần huấn luyện            -4.06 [-7.41, -0.79]           -0.18 [-1.12, +0.77]
+    O chỉ có kiến thức sẵn               0.00 (trọng số kia = 0)       -7.38 [-10.47, -4.55]
+    E thay bằng phần tương ứng SITPCL   -3.63 [-7.24, -0.42]           -1.06 [-3.01, +0.89]
+  Trần nếu một module hoàn hảo
+    E hoàn hảo                          +21.85                         +20.57      <- trần LÝ THUYẾT; thực tế nhỏ hơn nhiều (KET_QUA_E mục 3)
+    O đúng hướng mọi chủ đề              +6.11                         -0.77
+    R hoàn hảo                           -0.42 [-6.10, +5.18]          +1.30
+
+4. ĐỌC CHO ĐÚNG (phải giữ khi viết)
+  (1) ZS: phần tăng chưa chắc đến từ O. Gán hướng NGẪU NHIÊN theo chủ đề (204 lần), hệ vẫn đạt TB 43.90 ± 2.20 và 15% số lần ≥ 46.27.
+      -> khoảng một nửa mức tăng là do E; phần của O trên 45 chủ đề dev chưa tách được khỏi may rủi. Bằng chứng tốt hơn cho O là
+      87/134 chủ đề (train + dev), CI không chứa 50%. Stance: 0% số lần ngẫu nhiên đạt 58.80 -> O có tác dụng rõ.
+  (2) Stance: hơn cả 3 baseline nhưng CI còn chứa 0 -> "nhỉnh hơn", chưa được viết "cải thiện".
+  (3) Đây là thăm dò: đã thử vài cách trộn O trên cùng tập dev này (không trừ TB chủ đề, cộng thẳng hai nguồn...) trước khi chọn
+      cách học trọng số từ train. Cộng thẳng cho ZS 47.30 nhưng Stance 57.95. Chỉ test mới xác nhận được.
+  (4) O KHÔNG phải là M4 được cho qua cổng. Ngưỡng cũ của ZS là 88/134, O đạt 87, bằng đúng nguồn điền khuyết (vì trọng số kia = 0).
+      Kết luận cũ giữ nguyên: huấn luyện hướng trên ZS không chuyển được sang chủ đề mới. O chính là cách xử lý kết luận đó.
+  (5) R hiện đóng góp nhỏ, và trần của nó cũng nhỏ khi hướng còn yếu.
+  (6) Test: E (M1 v2) và R (M2) từng được chấm riêng trên test; O và cả hệ thì chưa. File m4_test_* vẫn chưa mở.
+
+5. CÁI GÌ LÀ CỦA MÌNH, CÁI GÌ PHẢI TRÍCH
+  Phải trích (không viết "chưa ai làm"):
+    - Suy luận chung lập trường + bất đồng: Sridhar et al. 2015 (ACL), Li et al. 2018 (COLING, C18-1316), Dong et al. 2017 (CIKM).
+    - Đọc dọc nhánh hội thoại: Kochkina et al. 2017 (Branch-LSTM, S17-2083).
+    - Điền khuyết / prompt cho lập trường: Jiang et al. 2022 (arXiv 2206.13214), Chen et al. 2022 (CCL, 2022.ccl-1.48).
+    - Đoán đồng ý / bất đồng làm nhiệm vụ phụ: Findings ACL 2021 (2021.findings-acl.204).
+    - Học trọng số từ dự đoán ngoài mẫu: stacking (Wolpert 1992). Bài toán + dữ liệu + SITPCL: Ding et al. 2025 (ACL Findings).
+    (Mới đọc tóm tắt qua tìm kiếm, phải đọc bản đầy đủ trước khi trích.)
+  Đóng góp có thể nhận:
+    (1) Bộ đo lỗi có kiểm soát trên 3 mô hình × 2 ngôn ngữ, chỉ ra 4 lỗi và trần của từng phần.
+    (2) Cách phân rã E – O – R với suy luận chung cho bài toán zero-shot trong hội thoại, không dùng LLM.
+    (3) O: học độ tin của "đã huấn luyện" so với "kiến thức sẵn" bằng chủ đề ngoài mẫu, và bằng chứng vì sao cần (M4).
+    (4) Quan hệ cùng / khác phe học từ nhãn cây hội thoại, chuyển được sang chủ đề mới.
+    (5) Bản dựng lại Stanceosaurus dạng hội thoại.
+
+6. CÒN PHẢI LÀM (mỗi bước một thay đổi, tiêu chí chốt trước khi chạy)
+  Bước 1 — [XONG 2026-12-27, KHÔNG ĐẠT: 7 ý tưởng thử trên CPU, không ý nào đáng tốn GPU; E giữ nguyên. docs/KET_QUA_E.txt]
+     Đề xuất ban đầu: nâng E, vì trần +21 ở cả hai dataset. Lỗi chính là "cãi nhưng lệch mệnh đề" (M1_PHAN_TICH mục 10.3: ~70% lỗi chung là
+     báo nhầm trung lập thành có lập trường). Cách làm: cho mô hình thấy cùng bình luận với một chủ đề KHÁC cùng lĩnh vực và buộc
+     điểm E ở chủ đề đó thấp hơn (ý đã ghi ở M1V2_DE_XUAT bước 2). Cần thử nhanh trên CPU trước, rồi mới viết notebook.
+  Bước 1b (đề xuất thay thế, chờ quyết định) — chấm chéo cả hệ trên train để biết chắc module nào đáng giữ (KET_QUA_E mục 5).
+  Bước 1c (ĐÃ DUYỆT 2026-12-27, thay cho 1b; code xong, chờ chạy Kaggle) — thí nghiệm bậc thang N0-N5, gộp luôn bước 2. Thiết kế: docs/BAC_THANG_THIET_KE.txt.
+  Bước 2 (tùy chọn) — huấn luyện chung 3 module qua lớp suy luận, so với huấn luyện riêng. Chỉ giữ nếu không kém.
+  Bước 3 — đóng băng hệ, mở test MỘT lần. Tiêu chí ĐỀ XUẤT (chốt khi được duyệt, trước khi tính bất kỳ số test nào):
+     T1  Macro-F1 cao hơn SITPCL, Stanceosaurus baseline và LRKF ở cả hai dataset (hiệu TB > 0).
+     T2  Chỉ viết "cải thiện" ở so sánh nào có cận dưới CI > 0; còn lại viết "nhỉnh hơn" hoặc "ngang".
+     T3  Giữ một module nếu bỏ nó làm giảm ở cả hai dataset (hiệu TB) và không dataset nào có CI chứng tỏ module gây hại.
+     Báo cả khi trượt.
+
+7. KHUNG BÀI VIẾT
+  Ch.1 Bài toán, vì sao khó.  Ch.2 Công trình liên quan.  Ch.3 Phân tích lỗi (mục 1): 3 mô hình, 4 lỗi, trần.
+  Ch.4 Giải pháp E – O – R, mỗi module mở đầu bằng lỗi nó sửa.  Ch.5 Thực nghiệm: bảng chính (LRKF là một dòng baseline), đo riêng
+  từng module, ablation.  Ch.6 Thảo luận: vì sao huấn luyện hướng thất bại ở ZS (M4), giới hạn.  Phụ lục: các hướng đã thử.

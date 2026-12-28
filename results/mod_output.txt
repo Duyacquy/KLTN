@@ -1,0 +1,170 @@
+MỔ XẺ MODULE CỦA LRKF / SITPCL / STANCE-BASE (2026-12-27) — chỉ TRAIN + DEV. Script: tools/modules/. Diễn giải: docs/PHAN_TICH_MODULE.txt.
+
+================ 1_func.py
+A. ĐẦU RA CỦA LƯỢT CUỐI PHỤ THUỘC LƯỢT NÀO? (độ nhạy, lùi 0 = chính nó, lùi 1 = cha, ...; 0.00 = hoàn toàn không thấy)
+                                            lùi 0  lùi 1  lùi 2  lùi 3  lùi 4  lùi 5  lùi 6  lùi 7  
+  LRKF  LKL (CNN)                           1.00   1.03   0.73   0      0      0      0      0      
+  LRKF  CRL (GCN)                           1.00   0.82   0.33   0      0      0      0      0      
+  LRKF  LRL (R-GCN)                         1.00   0.98   0      0      0      0      0      0      
+  LRKF  multi-hop attention (gộp)           1.00   0      0      0      0      0      0      0      
+  SITPCL GRU                                1.00   0.55   0.30   0.18   0.11   0.07   0.04   0.02   
+  SITPCL SSE, người nói lần ĐẦU             1.00   0      0      0      0      0      0      0      
+  SITPCL SSE, đã nói ở lùi 2                1.00   1.01   3.76   1.02   1.06   1.10   1.05   1.00   
+
+B. CRL: trọng số khi trộn ở mỗi lớp (hàng của lượt cuối, từ cha tới chính nó): [0.41 0.5 ] -> luôn DƯƠNG, không có dấu; ma trận đối xứng: True
+   CRL/LRL không nhận tên người nói làm đầu vào: True
+
+C. BAO NHIÊU MẪU RƠI VÀO ĐIỂM MÙ (dev)                                         ZS     Stance
+  bài gốc (không có ngữ cảnh -> đồ thị không làm gì)                          1.7%    3.4%
+  LRKF: có lượt nằm ngoài tầm 2 bước                                         50.5%   44.0%
+  LRKF LRL: cạnh cha-con rơi vào loại mặc định "tóm tắt"                     91.7%   97.4%
+  SITPCL SSE: người viết CHƯA nói lần nào trước đó -> SSE bỏ qua             61.9%   57.8%
+     trong các bài trả lời                                                   61.2%   56.3%
+
+D. LOẠI QUAN HỆ LOGIC (luật từ nối) CÓ NÓI LÊN ĐỒNG TÌNH / PHẢN ĐỐI KHÔNG? dev, cặp trả lời người khác, cả hai có lập trường (số cặp, % khác phe thật)
+  zscsd: chung 1439 cặp, 76.7% khác phe | {'contrastive': (41, np.float64(90.2)), 'causal': (53, np.float64(83.0)), 'succession': (25, np.float64(64.0)), 'summary': (1320, np.float64(76.2))}
+  stance: chung 324 cặp, 45.4% khác phe | {'contrastive': (8, np.float64(37.5)), 'causal': (1, np.float64(0.0)), 'summary': (315, np.float64(45.7))}
+SITPCL ZS dev, lô 16 theo thứ tự: lượt cuối mà vị trí -2 ĐÚNG là [MASK]: 4.8% (còn lại là ô đệm PAD)
+
+================ 2_behave.py
+
+### zscsd dev | cặp cha-con khác người 1439, cặp với lượt trước của chính mình 478, đã nói trước đó 38.1%, chuỗi > 3 lượt 50.5%
+                                                                             Stance-base        SITPCL          LRKF    LRKF s1234  s1234 bỏ LRL   nhãn thật
+  Macro-F1                                                                          40.7          41.7          41.5          42.2          41.1
+  ĐỒ THỊ: tương quan hướng cha-con (hai người khác nhau), trong chủ đề              16.5          13.0         -12.7         -36.5         -28.1       -61.9
+  ĐỒ THỊ: đoán con KHÁC phe cha, %                                                  33.8          26.4          46.5          50.7          42.5        76.7
+  ĐỒ THỊ: đúng hướng khi con ĐỒNG TÌNH cha, %                                       49.4          56.8          51.9          46.7          45.8
+  ĐỒ THỊ: đúng hướng khi con PHẢN ĐỐI cha, %                                        50.5          50.3          50.4          50.2          50.4
+  NGƯỜI NÓI: đoán ngược chính mình ở lượt trước, %                                  38.7          38.2          39.6          38.3          35.6         1.9
+  NGƯỜI NÓI: Macro-F1 khi đã nói trước đó                                           42.4          44.4          42.2          42.7          42.4
+  NGƯỜI NÓI: Macro-F1 khi nói lần đầu                                               38.2          38.0          39.3          40.2          38.5
+  TẦM NHÌN: Macro-F1 chuỗi ≤ 3 lượt                                                 38.0          37.5          40.2          40.9          38.3
+  TẦM NHÌN: Macro-F1 chuỗi > 3 lượt                                                 41.8          43.3          40.2          40.9          41.2
+  CHỦ ĐỀ: % phương sai của P(trung lập) nằm giữa các chủ đề                         20.6          30.7          19.3          21.8          13.2         6.8
+  CHỦ ĐỀ: % phương sai của hướng nằm giữa các chủ đề                                18.9          44.8          16.5          19.2          23.1         8.8
+  Macro-F1 LRKF − Stance-base: +0.78 [-1.51, +3.00]
+  Macro-F1 SITPCL − Stance-base: +1.06 [-1.82, +3.73]
+  Macro-F1 LRKF s1234 − s1234 bỏ LRL: +1.08 [-1.88, +4.19]
+
+### stance dev | cặp cha-con khác người 320, cặp với lượt trước của chính mình 192, đã nói trước đó 42.2%, chuỗi > 3 lượt 44.0%
+                                                                             Stance-base        SITPCL          LRKF   nhãn thật
+  Macro-F1                                                                          57.0          56.4          56.3
+  ĐỒ THỊ: tương quan hướng cha-con (hai người khác nhau), trong chủ đề              33.8          58.9          14.5       -17.5
+  ĐỒ THỊ: đoán con KHÁC phe cha, %                                                  30.1          16.4          39.3        45.6
+  ĐỒ THỊ: đúng hướng khi con ĐỒNG TÌNH cha, %                                       68.4          71.1          64.4
+  ĐỒ THỊ: đúng hướng khi con PHẢN ĐỐI cha, %                                        53.0          55.0          57.1
+  NGƯỜI NÓI: đoán ngược chính mình ở lượt trước, %                                  31.1           9.0          27.3         5.7
+  NGƯỜI NÓI: Macro-F1 khi đã nói trước đó                                           49.7          52.6          50.1
+  NGƯỜI NÓI: Macro-F1 khi nói lần đầu                                               60.9          58.1          59.3
+  TẦM NHÌN: Macro-F1 chuỗi ≤ 3 lượt                                                 60.7          58.9          59.1
+  TẦM NHÌN: Macro-F1 chuỗi > 3 lượt                                                 50.6          52.1          50.8
+  CHỦ ĐỀ: % phương sai của P(trung lập) nằm giữa các chủ đề                         21.3          34.2          21.6        22.0
+  CHỦ ĐỀ: % phương sai của hướng nằm giữa các chủ đề                                17.1          53.0          29.6        12.7
+  Macro-F1 LRKF − Stance-base: -0.70 [-3.22, +1.58]
+  Macro-F1 SITPCL − Stance-base: -0.64 [-3.53, +2.24]
+
+================ 2b_ctrl.py
+
+### zscsd dev  (i) % đoán NGƯỢC hướng nhau: cùng người / hai người bất kỳ cùng chủ đề; thật 1.8 / 46.5
+  SITPCL          31.8 /  31.7   -> giảm -0% so với may rủi trong chủ đề
+  Stance-base     40.4 /  39.3   -> giảm -3% so với may rủi trong chủ đề
+  LRKF            36.3 /  37.1   -> giảm 2% so với may rủi trong chủ đề
+  (ii) AUC "có lập trường" | % phương sai nằm giữa các chủ đề (thật 6.8)
+  SITPCL          65.4 |  30.7
+  Stance-base     65.0 |  20.6
+  LRKF            68.7 |  19.3
+  M1v2 chain      70.4 |  24.8
+  M1v2 ctx-all    71.0 |  21.1
+  M1v2 tgt+par    68.7 |  23.8
+  2 lớp − 3 lớp, cùng đầu vào: +3.7 [+1.1, +6.8]
+
+### stance dev  (i) % đoán NGƯỢC hướng nhau: cùng người / hai người bất kỳ cùng chủ đề; thật 5.2 / 44.0
+  SITPCL           7.5 /  28.5   -> giảm 74% so với may rủi trong chủ đề
+  Stance-base     24.8 /  40.7   -> giảm 39% so với may rủi trong chủ đề
+  LRKF            14.2 /  36.3   -> giảm 61% so với may rủi trong chủ đề
+  (ii) AUC "có lập trường" | % phương sai nằm giữa các chủ đề (thật 22.0)
+  SITPCL          79.0 |  34.2
+  Stance-base     76.6 |  21.3
+  LRKF            78.8 |  21.6
+  M1v2 chain      79.9 |  23.9
+  M1v2 ctx-all    79.1 |  20.2
+  M1v2 tgt+par    79.7 |  16.5
+  2 lớp − 3 lớp, cùng đầu vào: +3.0 [+0.3, +5.6]
+
+================ 3_swap.py
+
+### zscsd dev, Macro-F1 (Δ so với chính mô hình đó, 95% theo chủ đề)
+                                                                    SITPCL                             Stance-base                               LRKF                 
+  0. mô hình gốc                                                  41.75 h51                             40.69 h50                             41.46 h50               
+  1. chỉ chỉnh ngưỡng (đối chứng)                       41.44 -0.31 [-0.59, -0.01] h51        40.71 +0.02 [-0.08, +0.13] h50        41.13 -0.33 [-0.95, +0.24] h50    
+  2. + mỗi người một phe                                42.13 +0.38 [-0.33, +1.09] h53        40.55 -0.14 [-0.66, +0.33] h50        40.41 -1.05 [-1.88, -0.23] h50    
+  3. + quan hệ CÓ DẤU (R) thay đồ thị trung bình        39.69 -2.05 [-4.67, +0.74] h47        41.41 +0.72 [-1.27, +2.98] h51        41.26 -0.20 [-2.55, +2.28] h49    
+  4. + nguồn hướng ngoài mẫu (O) thay hướng của nó      42.64 +0.89 [-3.71, +5.24] h53        41.93 +1.24 [-2.48, +4.90] h53        42.49 +1.03 [-2.77, +4.66] h51    
+     chỉ O, không quan hệ, không người                  42.39 +0.64 [-1.95, +3.14] h53        41.71 +1.02 [-0.68, +2.72] h52        43.37 +1.90 [-0.37, +4.36] h53    
+     chỉ thay E, hướng giữ của nó                       44.35 +2.60 [+0.54, +4.65] h52        43.79 +3.10 [+1.22, +4.83] h51        42.89 +1.42 [-0.31, +3.26] h50    
+     thay E + R, hướng giữ của nó                       44.77 +3.02 [-0.17, +6.40] h53        44.32 +3.63 [+1.33, +6.08] h52        43.34 +1.87 [-0.88, +4.79] h50    
+     thay E + O, không quan hệ, không người             45.21 +3.46 [+0.58, +6.33] h53        45.21 +4.52 [+1.73, +7.43] h53        44.97 +3.51 [+0.97, +6.19] h53    
+  5. + E riêng (= hệ đầy đủ E + O + R)                  46.27 +4.52 [+1.23, +7.65] h56        46.27 +5.58 [+2.17, +8.70] h56        46.28 +4.81 [+1.71, +7.89] h56    
+  (h = % đúng hướng trong các bài được đoán có lập trường và thật sự có lập trường)
+
+### stance dev, Macro-F1 (Δ so với chính mô hình đó, 95% theo chủ đề)
+                                                                    SITPCL                             Stance-base                               LRKF                 
+  0. mô hình gốc                                                  56.40 h69                             57.03 h70                             56.34 h70               
+  1. chỉ chỉnh ngưỡng (đối chứng)                       56.52 +0.13 [-0.77, +0.96] h68        57.00 -0.04 [-0.38, +0.35] h70        56.74 +0.40 [-0.72, +1.49] h69    
+  2. + mỗi người một phe                                56.49 +0.09 [-0.92, +1.00] h68        56.72 -0.31 [-1.19, +0.48] h70        57.46 +1.13 [-0.43, +2.66] h71    
+  3. + quan hệ CÓ DẤU (R) thay đồ thị trung bình        57.89 +1.50 [-0.12, +3.18] h70        57.87 +0.83 [-0.15, +1.83] h72        57.63 +1.29 [-0.28, +2.74] h72    
+  4. + nguồn hướng ngoài mẫu (O) thay hướng của nó      57.75 +1.35 [-1.50, +4.58] h69        57.62 +0.58 [-1.94, +3.14] h71        57.00 +0.66 [-1.56, +2.94] h70    
+     chỉ O, không quan hệ, không người                  56.58 +0.18 [-2.50, +3.41] h67        56.20 -0.83 [-2.95, +1.38] h68        55.12 -1.22 [-3.49, +0.93] h68    
+     chỉ thay E, hướng giữ của nó                       56.91 +0.51 [-1.54, +2.47] h68        57.57 +0.54 [-1.02, +1.96] h69        57.18 +0.84 [-0.76, +2.42] h68    
+     thay E + R, hướng giữ của nó                       57.06 +0.66 [-1.93, +3.07] h68        57.84 +0.80 [-0.81, +2.45] h69        58.52 +2.19 [+0.05, +4.24] h70    
+     thay E + O, không quan hệ, không người             57.08 +0.68 [-2.76, +4.22] h67        57.08 +0.05 [-2.89, +3.12] h67        57.08 +0.74 [-2.15, +3.77] h67    
+  5. + E riêng (= hệ đầy đủ E + O + R)                  58.80 +2.41 [-1.02, +5.87] h71        58.80 +1.77 [-1.46, +4.99] h71        58.80 +2.46 [-0.34, +5.42] h71    
+  (h = % đúng hướng trong các bài được đoán có lập trường và thật sự có lập trường)
+
+================ 5_heads.py + 6_table.py
+
+### stance dev, PLM đóng băng, 3 seed
+                                                          Macro-F1         AUC có LT         AUC hướng      hướng/chủ đề      %hướng do CĐ  %trung lập do CĐ          tự ngược           cha-con
+  chỉ lượt cuối (không ngữ cảnh)                        30.7 ± 0.3        53.6 ± 0.5        45.7 ± 0.5        51.3 ± 0.2        78.3 ± 0.5        48.6 ± 0.4        10.4 ± 1.9        -1.6 ± 0.9
+  LRKF đủ                                               37.2 ± 0.7        65.5 ± 0.9        47.3 ± 1.7        50.8 ± 1.1        58.6 ± 1.2        38.8 ± 2.7        22.6 ± 2.2       -10.9 ± 1.7
+  LRKF bỏ LKL                                           36.2 ± 1.8        66.1 ± 1.4        47.5 ± 1.2        51.6 ± 0.1        64.5 ± 2.1        42.6 ± 1.9        17.5 ± 4.2         1.3 ± 3.4
+  LRKF bỏ CRL                                           36.8 ± 0.9        65.3 ± 1.0        47.3 ± 1.9        50.5 ± 0.9        59.0 ± 0.6        39.3 ± 2.9        24.3 ± 2.0       -11.4 ± 0.6
+  LRKF bỏ LRL                                           37.4 ± 0.8        65.0 ± 1.2        47.4 ± 1.1        50.8 ± 1.2        61.4 ± 3.0        40.6 ± 3.6        23.1 ± 1.4       -16.4 ± 3.4
+  LRKF đủ, loss CHỈ hỏi có/không lập trường                      —        65.3 ± 0.4                 —                 —                 —        37.2 ± 4.2                 —                 —
+  LRKF bỏ multi-hop                                     37.4 ± 1.0        65.6 ± 0.8        48.1 ± 1.5        51.4 ± 1.2        58.9 ± 1.4        39.8 ± 4.6        23.3 ± 1.9       -13.3 ± 4.3
+  GRU                                                   36.7 ± 1.3        65.1 ± 0.7        48.1 ± 0.9        51.1 ± 0.3        73.1 ± 2.4        45.3 ± 2.4        18.6 ± 1.3        41.1 ± 3.8
+  GRU+SSE                                               37.7 ± 1.4        62.7 ± 0.9        52.4 ± 1.9        52.1 ± 1.3        38.7 ± 5.9        39.4 ± 3.2        37.7 ± 2.0        11.8 ± 1.6
+  GRU+TPCL                                              37.2 ± 0.9        65.5 ± 1.1        47.9 ± 0.9        50.0 ± 0.2        75.6 ± 2.2        46.8 ± 2.5        16.5 ± 0.6        51.7 ± 1.9
+  SITPCL đủ (GRU+SSE+TPCL)                              37.5 ± 0.7        63.2 ± 0.6        51.8 ± 0.6        53.3 ± 0.8        45.7 ± 6.9        40.2 ± 4.9        34.2 ± 1.6        12.3 ± 1.8
+  GRU+SSE, lô gom chủ đề (đối chứng)                    39.1 ± 1.0        63.6 ± 0.6        51.1 ± 1.1        50.7 ± 0.2        41.4 ± 1.8        35.3 ± 2.7        36.5 ± 4.8       13.3 ± 10.5
+  GRU+SSE+so trong chủ đề (đảo TPCL)                    37.8 ± 1.4        64.0 ± 1.6        49.3 ± 2.7        47.9 ± 0.8        59.4 ± 3.0        41.6 ± 3.3        22.2 ± 4.0        25.7 ± 9.0
+  GRU+SSE, loss CHỈ hỏi có/không lập trường                      —        62.9 ± 0.9                 —                 —                 —        37.6 ± 1.5                 —                 —
+
+### zscsd dev, PLM đóng băng, 3 seed
+                                                          Macro-F1         AUC có LT         AUC hướng      hướng/chủ đề      %hướng do CĐ  %trung lập do CĐ          tự ngược           cha-con
+  chỉ lượt cuối (không ngữ cảnh)                        37.6 ± 0.2        61.8 ± 0.2        48.6 ± 0.6        52.1 ± 0.3        72.3 ± 1.1        54.5 ± 0.6        23.1 ± 1.8         2.6 ± 0.3
+  LRKF đủ                                               38.7 ± 0.7        60.5 ± 0.3        51.0 ± 0.7        50.9 ± 1.0        33.7 ± 1.6        40.8 ± 3.1        36.5 ± 2.1       -32.7 ± 5.4
+  LRKF bỏ LKL                                           37.7 ± 0.5        59.9 ± 0.3        50.6 ± 2.0        50.6 ± 0.3        47.4 ± 6.1        48.7 ± 4.0        33.5 ± 4.2       -11.0 ± 2.1
+  LRKF bỏ CRL                                           38.6 ± 0.7        60.3 ± 0.2        51.2 ± 0.9        51.1 ± 1.3        34.0 ± 2.4        41.4 ± 3.8        36.6 ± 1.7       -31.8 ± 4.0
+  LRKF bỏ LRL                                           38.6 ± 0.3        60.3 ± 0.5        51.0 ± 0.9        51.5 ± 0.7        33.2 ± 2.7        41.1 ± 4.3        36.1 ± 3.8       -35.7 ± 4.1
+  LRKF đủ, loss CHỈ hỏi có/không lập trường                      —        60.1 ± 0.0                 —                 —                 —        43.9 ± 2.0                 —                 —
+  LRKF bỏ multi-hop                                     39.0 ± 0.3        59.5 ± 0.6        51.9 ± 1.0        51.1 ± 1.0        32.8 ± 1.6        42.6 ± 2.5        37.7 ± 4.7       -32.6 ± 6.2
+  GRU                                                   37.1 ± 1.1        62.0 ± 0.6        49.0 ± 0.6        48.3 ± 1.2        18.9 ± 1.6        49.3 ± 0.8        24.1 ± 0.9       -83.1 ± 2.2
+  GRU+SSE                                               37.3 ± 0.9        60.3 ± 1.2        48.6 ± 0.8        49.1 ± 0.3        34.8 ± 2.0        46.4 ± 2.3        48.8 ± 5.1         4.1 ± 4.4
+  GRU+TPCL                                              36.9 ± 0.8        61.4 ± 0.5        47.3 ± 1.2        46.9 ± 0.8        23.7 ± 2.6        52.9 ± 1.2        23.8 ± 2.7       -78.5 ± 4.4
+  SITPCL đủ (GRU+SSE+TPCL)                              38.0 ± 0.7        60.6 ± 0.2        48.9 ± 1.2        48.8 ± 1.3        40.3 ± 3.4        51.8 ± 2.8        42.5 ± 5.4         5.2 ± 3.2
+  GRU+SSE, lô gom chủ đề (đối chứng)                    37.4 ± 0.4        60.1 ± 0.6        49.1 ± 0.6        47.6 ± 0.4        38.8 ± 2.2        46.1 ± 2.9        45.7 ± 1.9         7.3 ± 1.2
+  GRU+SSE+so trong chủ đề (đảo TPCL)                    38.5 ± 0.5        62.3 ± 0.9        48.2 ± 0.3        48.0 ± 1.0        55.7 ± 0.4        50.9 ± 1.0        33.4 ± 2.6        30.6 ± 6.8
+  GRU+SSE, loss CHỈ hỏi có/không lập trường                      —        60.3 ± 1.0                 —                 —                 —        45.3 ± 3.1                 —                 —
+
+  hướng/chủ đề = AUC ủng hộ-phản đối sau khi trừ TB chủ đề; %... do CĐ = phần phương sai nằm giữa các chủ đề; tự ngược = % đoán ngược chính mình ở lượt trước; cha-con = tương quan hướng với bài cha (người khác), trong chủ đề
+
+================ 7_probe.py
+
+### zscsd: 3234 cặp train (bỏ trùng), 1439 cặp dev, 77% khác phe | AUC khác phe trên dev [95% theo chủ đề]
+  vector riêng, được dạy trực tiếp (chỉ câu trả lời             ) 58.9 [53.0, 66.0]
+  vector riêng, được dạy trực tiếp (cả hai, ghép + tích + hiệu  ) 58.3 [50.6, 66.0]
+
+### stance: 585 cặp train (bỏ trùng), 320 cặp dev, 46% khác phe | AUC khác phe trên dev [95% theo chủ đề]
+  vector riêng, được dạy trực tiếp (chỉ câu trả lời             ) 64.6 [55.2, 73.9]
+  vector riêng, được dạy trực tiếp (cả hai, ghép + tích + hiệu  ) 51.3 [40.3, 65.6]

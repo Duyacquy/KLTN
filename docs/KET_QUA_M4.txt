@@ -1,0 +1,57 @@
+=============================================================================
+KẾT QUẢ M4 — "PHE NÀO ỦNG HỘ CHỦ ĐỀ" (chạy Kaggle + phân tích 2026-12-27)
+Thiết kế + tiêu chí chốt trước: docs/M4_THIET_KE.txt. Số liệu: results/m4_local_output.txt, results/m4_diag_output.txt.
+Dump: results/m4_dump/ (2 dataset × 2 biến thể × 5 phần chia chéo). Chạy lại: tools/m4_local.py, tools/m4_diag.py.
+=============================================================================
+
+0. KẾT LUẬN
+  ZS-CSD TRƯỢT cổng G0: 61/134 chủ đề đúng hướng (45.5%), cần ≥ 88. Ngang may rủi (p = 0.34).
+  -> Theo luật đã chốt: DỪNG M4 ở dữ liệu hiện có, KHÔNG mở test. Các file m4_test_*.json chưa được dùng để tính số nào.
+  Stanceosaurus QUA cổng: 112/123 (91.1%), cần ≥ 108. Nhưng không giữ M4 riêng cho Stance (một phương pháp chung).
+
+1. ĐỐI CHIẾU TIÊU CHÍ (thước đo a: % chủ đề đúng hướng, phe thật; train chấm ngoài mẫu + dev)
+                                        ZS (134)                    Stance (123)
+    B3 điền khuyết zero-shot            87  64.9% [57, 72]           88  71.5% [63, 79]
+    B4 PLM đông cứng + tuyến tính       79  59.0% [50, 67]          107  87.0% [80, 92]
+    M4 'bai'                            61  45.5% [37, 54]          112  91.1% [85, 95]
+    M4 'phe'                            61  45.5% [37, 54]          112  91.1% [85, 95]
+    Tách ra, 'bai': ZS train ngoài mẫu 38/89, dev 23/45 ; Stance 83/92, 29/31.
+  H1 (loss theo phe giúp)   KHÔNG ĐẠT: 'phe' 173 = 'bai' 173 chủ đề (2 dataset gộp), mỗi bên đúng riêng 10. -> dùng 'bai'.
+  H2 (tăng theo số bài)     Stance đúng như dự đoán: 69.9% (1 bài mỗi phe) -> 89.3% (20 bài). ZS phẳng / giảm: 48.4% -> 44.7%.
+  G0                        ZS TRƯỢT, Stance QUA. Biến thể 'phe' cũng trượt ở ZS (61/134).
+  C1, C2                    KHÔNG XÉT (cần mở test).
+
+2. CÓ PHẢI LỖI CODE KHÔNG? KHÔNG THẤY DẤU HIỆU
+  - Tính lại G0 bằng code độc lập: khớp 61/134 và 112/123 ở cả 2 biến thể.
+  - Cùng code đó trên Stance đúng 91%.
+  - Loss train ZS giảm đều (0.68 -> 0.36): mô hình học được trên chủ đề train, chỉ không chuyển sang chủ đề mới.
+  - Không epoch nào cứu được: tổng đúng trên 89 chủ đề train ngoài mẫu qua 4 epoch là 39 / 38 / 35 / 38 ('bai'), 39 / 33 / 36 / 36 ('phe').
+
+3. ĐỌC KẾT QUẢ
+  (1) Trên ZS, huấn luyện hướng KÉM HƠN không huấn luyện: M4 61 so với câu hỏi điền khuyết 87 (McNemar p = 0.002).
+      M4 cùng hướng với mốc này ở 51% chủ đề = không liên quan. Tín hiệu yếu có sẵn trong PLM không còn sau khi tinh chỉnh.
+  (2) 5 mô hình ZS cùng hướng với nhau ở 64% chủ đề dev (Stance 90%): thứ chúng học phần lớn riêng cho từng tập chủ đề train.
+  (3) Khác biệt giữa 2 dataset: ở Stance chủ đề là các tin đồn cùng kiểu, cách bày tỏ tin / không tin lặp lại giữa các chủ đề.
+      Ở ZS mỗi chủ đề một kiểu (người, chính sách, sản phẩm, quan điểm), 89 nhóm chủ đề không đủ. (Đây là cách giải thích, chưa kiểm chứng.)
+  (4) Stance: huấn luyện chỉ hơn PLM đông cứng 5 chủ đề (112 so với 107, p = 0.36) -> chưa chắc hơn.
+
+4. CON SỐ DỄ GÂY HIỂU NHẦM (ghi lại để không ai dùng nó mở test)
+  Trên ZS dev, 'mềm, LRKF + M4' đạt 45.30, +3.84 [+0.22, +7.15] so với LRKF. Đối chứng hướng ngẫu nhiên theo chủ đề (200 lần):
+  41.18 ± 1.75, chỉ 2% số lần đạt ≥ 45.30. Tức dev có dấu hiệu tốt hơn ngẫu nhiên thật, NHƯNG:
+    - tiêu chí chốt trước là 134 chủ đề, và 89 chủ đề train ngoài mẫu cho kết quả ngược lại (42.7%);
+    - trên chính dev, M4 chỉ đúng hướng 23/45 chủ đề (chưa kiểm phần tăng đến từ đâu);
+    - đây là một trong nhiều con số dev, không phải tiêu chí.
+  -> Báo là quan sát, không dùng để đổi quyết định.
+
+5. VIẾT GÌ VÀO KHÓA LUẬN
+  - Phân rã M1 × M2/M3 × M4 cho biết chính xác nút thắt: ở ZS là hướng của phe trên chủ đề mới.
+  - Kết quả âm tính có kiểm soát: huấn luyện ở cấp bài hay cấp phe đều không chuyển được hướng sang chủ đề mới ở ZS, trong khi
+    cùng cách đó chuyển được ở Stance.
+  - Giới hạn: 89 nhóm chủ đề train, 1 bộ siêu tham số, 1 seed mỗi phần chia chéo.
+
+6. HƯỚNG TIẾP (chưa quyết)
+  (a) HM3: giải mã mềm với bằng chứng của chính LRKF. Không phụ thuộc M4, tiêu chí đã chốt, không cần GPU:
+        python -X utf8 tools/m4_local.py --hm3
+  (b) Vòng 2 với C-STANCE (thiết kế mục 9b): đánh đúng nguyên nhân nghi ngờ (thiếu chủ đề), nhưng là dữ liệu ngoài và phải chạy thêm
+      đối chứng LRKF. 'phe+guong' (mục 9a) không thêm chủ đề mới nên ít hi vọng hơn.
+  (c) Dừng làm module mới, viết khóa luận với LRKF + M1 (Stance +1.71, HC1 đạt) và phần phân tích nút thắt ở trên.

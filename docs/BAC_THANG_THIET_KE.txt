@@ -1,0 +1,139 @@
+=============================================================================
+THÍ NGHIỆM BẬC THANG N0 - N5 — THIẾT KẾ (2026-12-27)
+Đọc kèm: docs/PHAN_TICH_MODULE.txt (vì sao), docs/GIAI_PHAP_MOI.txt (hệ E - O - R).
+Phép thử trước: tools/ladder_pretest/ -> results/ladder_pretest_output.txt (chỉ train + dev).
+TRẠNG THÁI: ĐÃ DUYỆT 2026-12-27, tiêu chí mục 6 đã CHỐT. Đã viết code, chưa chạy trên GPU, chưa mở test.
+  Tiêu chí chốt TRƯỚC khi chạy; không sửa sau khi thấy kết quả.
+=============================================================================
+
+0. TÓM TẮT
+  Luận điểm cần chứng minh: module chỉ học qua loss 3 lớp ở lượt cuối thì không làm đúng việc mang tên nó; cho mỗi module một câu hỏi
+  có nhãn riêng thì làm được, và cả hệ tốt lên. Cách chứng minh: đi từ kiểu cũ (N0) tới hệ đầy đủ (N5), mỗi bậc đổi ĐÚNG MỘT thứ,
+  mỗi bậc được chấm bằng thước đo của chính module vừa đổi, trên các chủ đề mô hình chưa thấy.
+
+1. SÁU BẬC
+  Bậc  Đổi gì so với bậc trước                              Module cũ bị hỏng                    Thước đo của bậc
+  N0   (mốc) đọc riêng từng lượt, trộn vector, softmax 3    -                                    -
+  N1   E có PLM và loss RIÊNG, loss hướng không chạm vào    softmax 3 lớp của cả 3 mô hình       AUC có lập trường
+  N2   DẠY trực tiếp quan hệ cùng / khác phe                LRL, CRL: quan hệ không ai dạy       AUC quan hệ phe
+  N3   ĐỌC CHUNG [chủ đề | cha | lượt cũ] + bài, thay cho   mã hoá riêng rồi trộn; multi-hop     AUC quan hệ phe, AUC có lập trường
+       đọc riêng rồi trộn vector
+  N4   O: trừ TB chủ đề + thêm kiến thức sẵn của PLM gốc,   TPCL: hướng dính theo chủ đề         % chủ đề đúng hướng
+       trọng số học từ chủ đề ngoài mẫu
+  N5   Suy luận chung: mỗi người một biến, cạnh có dấu      SSE, CRL, multi-hop                  Macro-F1; % bài đúng hướng
+  N5 = HỆ ĐẦY ĐỦ. N4 và N5 không cần GPU: tính từ kết quả của N3.
+
+  KHÁC BẢN PHÁC BẠN ĐÃ XEM (N0-N4), và vì sao:
+   (1) N1: nếu E và hướng vẫn chung PLM thì "tách" chỉ là viết lại cùng một xác suất, gần như chắc chắn không ra gì. Vì vậy N1 tách hẳn
+       PLM và loss.
+   (2) Thêm bậc O (N4) TRƯỚC suy luận chung. Hướng ở ZS đang đúng khoảng 50%; lan truyền từ nguồn sai thì chỉ lan cái sai (bài học
+       STSP; và mục 4 của PHAN_TICH_MODULE: thêm R khi hướng còn hỏng làm SITPCL ở ZS giảm 2.05).
+
+2. MÔ HÌNH
+  Backbone chung: ZS hfl/chinese-roberta-wwm-ext (256 token), Stance vinai/bertweet-base (128 token). Một cách làm cho cả 2 bộ.
+  ĐỌC RIÊNG (N0, N1, N2)
+    h_j = [CLS] của PLM( chủ đề [SEP] lượt j ), mỗi lượt một lần đọc.
+    Trộn dọc nhánh:  s_j = LN( h_j + ρ_j · U s_{j-1} + κ_j · V s_{lượt trước của chính người đó} )
+      ρ_j = 1 − 2σ(r_j),  r_j = MLP[h_{j-1}; h_j; h_{j-1}⊙h_j]      cổng quan hệ, CÓ DẤU, trong khoảng (-1, 1)
+      κ_j = σ(MLP[h của lượt trước; h_j]), bằng 0 nếu người đó nói lần đầu
+    Cố ý làm mốc MẠNH hơn LRKF / SITPCL: cổng có dấu, biết người nói, thấy mọi lượt. Nếu quan hệ vẫn không tự hình thành thì không thể
+    đổ cho kiến trúc yếu. Không dùng code hay trọng số của LRKF.
+    N0: 1 PLM; softmax 3 lớp từ s_j; loss CE.
+    N1: PLM_E (BCE có / không lập trường, mọi bài) và PLM_D (BCE ủng hộ / phản đối, chỉ bài có lập trường). Cùng kiến trúc trộn.
+    N2: PLM_E dùng lại của N1. PLM_D thêm loss BCE cho r_j trên các cặp có nhãn: hai người khác nhau, cả hai có lập trường.
+  ĐỌC CHUNG (N3)
+    [CLS] của PLM( chủ đề | cha | các lượt cũ hơn, mới -> cũ [SEP] bài )  = đầu vào 'ctx-all' của M1 v2. Bỏ hẳn phần trộn vector.
+    PLM_E: đầu E.    PLM_D: đầu O và đầu R trên cùng [CLS]; loss = L_O + L_R.
+  N4  o' = w1 · (o − TB chủ đề) + w2 · (điền khuyết − TB chủ đề).  w1, w2 ≥ 0 học bằng hồi quy logistic trên hiệu TB hai phe của các
+      chủ đề NGOÀI MẪU; chủ đề thuộc phần k dùng trọng số học từ 4 phần kia. Dev / test dùng trọng số học từ cả 5 phần.
+  N5  Lan truyền niềm tin trên đồ thị người dùng của từng chủ đề, y hệt tools/gp_dev.py (tham số a, c, k, τ).
+  Trọng số các loss đều bằng 1, không dò. Không trọng số lớp ở mọi bậc.
+
+3. DỮ LIỆU VÀ CÁCH CHẤM
+  Train: mỗi nhóm chủ đề giữ 1 cách phát biểu (pick_phrasing, như M4): ZS 6051 bài / 89 nhóm, Stance 6780 bài / 110 nhóm.
+  Chia chéo 5 phần theo nhóm chủ đề (make_folds, đúng phần chia của M4). Mô hình phần k học 4 phần, chấm phần k + dev + test.
+  Mọi bậc học CÙNG các bài, cùng số lượt tính loss, cùng số bước mỗi epoch (khoảng 16 bài có nhãn mỗi bước).
+  TẬP CHẤM CHÍNH = train NGOÀI MẪU: mô hình chưa thấy chủ đề, và không có lựa chọn nào dựa trên nó.
+  Dev dùng để chọn epoch, τ, a, c, k -> số dev chỉ báo kèm.
+  Test: notebook không đọc nhãn test, không in số nào; dự đoán test ghi ra file riêng, chưa mở.
+  Số nhãn quan hệ: ZS 3566 cặp (59% số bài, 80% khác phe). STANCE CHỈ 805 CẶP (12%, 52% khác phe).
+
+4. HUẤN LUYỆN
+  AdamW, lr PLM 2e-5, lr phần mới 1e-4, wd 0.01, warmup 10%, AMP, clip 1.0. Tối đa 8 epoch (ZS), 10 (Stance).
+  Dừng sớm PATIENCE 3 (quy ước chung của đề tài). Mỗi câu hỏi lấy epoch tốt nhất THEO DEV CỦA CHÍNH NÓ:
+     N0 Macro-F1 3 lớp | E: AUC có lập trường | O: AUC hướng sau khi trừ TB chủ đề | R: AUC quan hệ phe
+     PLM_D có hai câu hỏi: dừng khi cả O và R đều không tăng trong 3 epoch; O và R có thể lấy ở hai epoch khác nhau của cùng lần chạy.
+     Lý do: hướng ở ZS quá khớp rất sớm, còn quan hệ cần học lâu (M2 chọn epoch cuối 8/9 lần).
+  Seed: phần k dùng seed gốc + k (ZS 1234.., Stance 42..), giống nhau ở mọi bậc.
+  Số lần huấn luyện mỗi phần: N0 1, N1 2, N2 1, N3 2 = 6; cả 5 phần = 30 lần cho mỗi dataset.
+  4 NOTEBOOK, chạy 2 lượt × 2 cái song song (chi phí so với notebook M1 v2 đã chạy, tính bằng số token):
+                         A: N0 + N1        B: N2 + N3
+       ZS                 1.4 lần           1.8 lần
+       Stance             1.4 lần           1.1 lần
+     (Giả định dừng ở khoảng epoch 6 / 8. Chưa đo thời gian thật. Notebook in thời gian còn lại sau lần huấn luyện đầu.)
+  Lưu file sau MỖI lần huấn luyện; chạy lại thì bỏ qua phần đã có -> hết giờ giữa chừng không mất gì.
+
+5. ĐỘ NHẠY: THẤY ĐƯỢC KHÁC BIỆT CỠ NÀO?  (mô phỏng từ dự đoán dev đã có, gồm nhiễu chủ đề và nhiễu huấn luyện)
+  Khác biệt nhỏ nhất thấy được với 80% lực, tập chấm chính:       ZS       Stance
+     AUC có lập trường                                           2.6      2.8
+     AUC quan hệ phe                                             2.3      2.7
+     Macro-F1 3 lớp                                              4.0      3.8
+  HỆ QUẢ, chốt trước:
+   (1) Macro-F1 của TỪNG bậc hầu như không thể có ý nghĩa thống kê -> mỗi bậc chấm bằng thước đo của module, không bằng Macro-F1.
+   (2) Macro-F1 chỉ dùng so đầu với cuối (N5 − N0). Nếu mức tăng thật giống trên dev: ZS khoảng +4.8 -> lực khoảng 0.92;
+       Stance khoảng +2.4 -> lực chỉ khoảng 0.42. TRƯỢT Ở STANCE LÀ CHUYỆN DỄ XẢY RA và không chứng minh hệ vô ích.
+
+6. TIÊU CHÍ (Δ trên train ngoài mẫu; CI 95% bootstrap theo chủ đề, 2000 lần; "rõ" = cận dưới > 0)
+  V0  MỐC HỢP LỆ, xét trước mọi thứ: N0 trên dev không kém mô hình cũ yếu nhất quá 2 điểm Macro-F1: ZS ≥ 38.7, Stance ≥ 54.3.
+      Trượt -> N0 là mốc rơm, DỪNG, không diễn giải các bậc.
+  B1  N1 − N0, AUC có lập trường: rõ ở cả 2 bộ -> được viết "hỏi chung hai câu làm hỏng câu có lập trường".
+      Kèm đối chứng dung lượng (N1 có 2 PLM): N1 phải hơn cả TB hai mô hình N0 trên dev.
+  B2  N2 − N1, AUC quan hệ phe: rõ ở cả 2 bộ -> được viết "phải dạy trực tiếp". Quan hệ ở N0, N1 lấy từ cổng ρ; dấu của ρ chọn trên dev
+      (có lợi cho N1).
+  B3  N3 − N2, AUC quan hệ phe: rõ ở cả 2 bộ -> được viết "phải đọc chung hai câu". AUC có lập trường: báo kèm, không quyết định.
+  B4  N4 so với N3, % chủ đề đúng hướng: ZS nhiều hơn với McNemar p < 0.05; Stance không kém quá 3 chủ đề.
+      LƯU Ý: nguồn điền khuyết đã được xem trên đúng các chủ đề này ở M4 (87/134) -> B4 chỉ là XÁC NHẬN LẠI, không phải bằng chứng độc lập.
+  B5  N5 − N4, Macro-F1: TB > 0 ở cả 2 bộ và không bộ nào có cận trên < 0 -> giữ suy luận chung.
+      % tự mâu thuẫn chỉ báo kèm: N5 ép mỗi người một phe nên số này giảm là do cách dựng, không phải thành tích.
+  LUẬN ĐIỂM CHÍNH, N5 − N0, Macro-F1:
+      MẠNH        rõ ở cả 2 bộ
+      VỪA         rõ ở 1 bộ, bộ kia TB > 0         -> viết đúng như vậy, nêu lực thống kê của bộ kia
+      KHÔNG ĐẠT   còn lại                           -> không viết "phương pháp cải thiện"
+  Mỗi tiêu chí chỉ đạt ở một bộ -> viết là chỉ đúng ở bộ đó. Báo đủ mọi bậc, kể cả trượt. Không chạy thêm biến thể để cứu một bậc trượt.
+
+7. SAU KHI CÓ KẾT QUẢ
+  B2 trượt, B3 đạt      -> "dạy thôi chưa đủ, phải đọc chung". Đây là điều phép đo hiện có gợi ý: vector đọc riêng, dạy trực tiếp chỉ đạt
+                           AUC 58 / 51 (PLM đóng băng), module R đọc chung đạt 79.5 / 84.3.
+  B2 và B3 đều trượt    -> trái với M2 đã có -> kiểm lỗi code trước khi kết luận.
+  B1 trượt              -> vẫn giữ E riêng vì suy luận chung cần biến đó, nhưng KHÔNG viết là tách câu hỏi giúp đoán tốt hơn.
+  HỆ CUỐI: N5 của bậc thang (2 PLM), trừ khi trên dev nó kém hệ E - O - R hiện có (3 PLM: M1 v2, M2, M4; 46.27 / 58.80) ở CẢ HAI bộ;
+    khi đó hệ cuối là bản 3 PLM và bậc thang chỉ là bằng chứng. Quyết định một lần.
+  Rồi đóng băng hệ cuối và mở test MỘT lần theo T1 - T3 của GIAI_PHAP_MOI mục 6.
+
+8. RỦI RO ĐÃ BIẾT
+  R1 N0 là mốc do ta dựng, không phải LRKF hay SITPCL -> bậc thang chứng minh nguyên tắc, không chứng minh "LRKF sai vì điều này".
+     LRKF, SITPCL, Stanceosaurus baseline vẫn là các dòng baseline ở bảng chính.
+  R2 Stance: đọc chung bị cắt ở 54% số bài (giới hạn 128 token của BERTweet), ZS 7%. N3 ở Stance đọc ÍT chữ hơn N2 -> B3 ở Stance bị
+     bất lợi. Luôn cắt lượt cũ nhất trước, báo riêng nhóm không bị cắt.
+  R3 Stance chỉ có khoảng 640 cặp quan hệ để học ở mỗi phần -> B2 ở Stance nhiễu.
+  R4 O và R chung một PLM: hướng ở ZS là nhiễu, có thể làm hỏng R. Kiểm bằng cách so AUC quan hệ của N3 với M2 trên dev (79.5 / 84.3).
+  R5 Mỗi mô hình chỉ học 80% chủ đề -> điểm tuyệt đối thấp hơn bản học đủ. So giữa các bậc vẫn công bằng.
+
+9. FILE (viết xong 2026-12-27)
+  tools/nbgen/bt_data.py    dựng nút, nhãn quan hệ, chuỗi lá — dùng chung cho notebook và script chấm
+  tools/nbgen/bt_model.py   huấn luyện N0 - N3          tools/nbgen/make_bt.js   sinh 4 notebook
+  notebooks/13_bac_thang/bt-{A,B}-{zscsd,stance}.ipynb
+  tools/bt_local.py         chấm N0 - N5 + tiêu chí mục 6 (CPU, vài giây). Những điểm mục 6 chưa ghi rõ được chốt ở đầu file này, trước khi chạy GPU.
+  results/gp_dump/cloze_train_*.json   điểm điền khuyết cho mọi bài train (tools/gp_cloze.py ... train), cần cho N4 - N5
+  CHẠY: 2 lượt, mỗi lượt 2 notebook. Tải bt_<dataset>_<A|B>.zip về results/bt_dump/ -> python -X utf8 tools/bt_local.py
+
+10. ĐÃ KIỂM TRƯỚC KHI GIAO (CPU; chưa chạy trên GPU)
+  - 4 notebook chạy trọn 5 phần × 3 mô hình với dữ liệu thu nhỏ, PLM 1 lớp; ngắt giữa chừng rồi chạy tiếp thì bỏ qua đúng phần đã có.
+  - PLM đủ 12 lớp, dữ liệu thật: mọi tham số có gradient; cắt bỏ lượt sau thì dự đoán lượt trước không đổi (không nhìn trộm);
+    mỗi bài có nhãn vào loss đúng 1 lần mỗi epoch; các bậc nhận cùng các lô; học thuộc được một lô nhỏ (Stance chậm hơn ZS).
+  - Script chấm: đưa hệ E - O - R cũ vào thì ra đúng 46.27 / 58.80, trùng từng bài; đồ thị, nhãn quan hệ khớp M2.
+    Dữ liệu giả có cài khác biệt -> B1, B2, B3 đạt; dữ liệu giả không có khác biệt -> B1, B2 trượt cả 2 bộ, B3 dương giả ở 1 bộ.
+  - KHOẢNG TIN CẬY HƠI HẸP: hai hệ mạnh như nhau, mô phỏng 480 lần, "cận dưới > 0" xảy ra 17 lần (3.5%; lý thuyết 2.5%), ZS nhiều hơn Stance.
+    Vì vậy một kết quả chỉ vừa chạm ngưỡng ở MỘT bộ thì viết dè dặt. Đòi đạt ở cả 2 bộ thì gần như không bị dương giả.
+  - Trên điểm M4 đã có, trộn thêm kiến thức sẵn đưa ZS từ 38 lên 60 / 89 chủ đề train đúng hướng -> B4 ở ZS nhiều khả năng đạt, và như đã
+    ghi ở mục 6, đó là xác nhận lại chứ không phải bằng chứng mới.

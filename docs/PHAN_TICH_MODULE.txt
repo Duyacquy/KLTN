@@ -1,0 +1,110 @@
+=============================================================================
+MỔ XẺ MODULE CỦA CÁC GIẢI PHÁP CŨ: LÀM ĐƯỢC GÌ, HỎNG Ở ĐÂU, VÌ SAO, SỬA BẰNG GÌ (2026-12-27)
+Câu hỏi xuất phát (của người làm đề tài): không đi từ lỗi của dữ liệu mà từ lỗi của MODULE. Vì sao LRKF, SITPCL sai như vậy?
+Chỉ dùng TRAIN + DEV, không đọc test. Script: tools/modules/. Output: results/mod_output.txt.
+=============================================================================
+
+0. TRẢ LỜI NGẮN
+  Các module cũ có TÊN của một nhiệm vụ (quan hệ logic, tương tác người nói, nhận biết chủ đề) nhưng không có gì BẮT chúng làm nhiệm
+  vụ đó: tất cả chỉ học qua một loss 3 lớp ở lượt cuối. Đo ra thì phần lớn không làm đúng việc mang tên:
+     - "multi-hop attention" của LRKF không nhìn thấy lượt nào ngoài chính lượt cuối;
+     - "quan hệ logic" có 92-97% cạnh rơi vào loại mặc định;
+     - "người nói" của SITPCL bị bỏ qua ở 58-62% bài; ở ZS, một người bị đoán tự mâu thuẫn đúng bằng mức may rủi.
+  -> Hướng: MỖI MODULE MỘT CÂU HỎI CÓ NHÃN, MỘT PHÉP ĐO RIÊNG, rồi suy luận chung có dấu. (mục 4)
+  Hiện tượng này đã có người mô tả ở mạng mô-đun: chỉ học từ loss cuối thì module không làm đúng việc được giao
+  (Subramanian et al. 2020, arXiv 2005.00724). Phải trích, không nhận là phát hiện mới.
+
+  Mức bằng chứng dùng trong file:
+     [A] đúng với MỌI bộ trọng số (suy từ code, đo lại bằng gradient)      [B] đo trên mô hình đã huấn luyện đầy đủ, dev, TB các seed
+     [C] bật / tắt module trên PLM ĐÓNG BĂNG, 3 seed (bản thay thế rẻ)     [G] giả thuyết, chưa tách được nguyên nhân
+
+1. LRKF (3 luồng LKL / CRL / LRL + multi-hop)
+  Module      Định làm gì                Làm được                            Hỏng ở đâu, vì sao
+  ----------  -------------------------  ----------------------------------  ---------------------------------------------------------------
+  LKL (CNN)   ngữ cảnh gần               Luồng duy nhất bỏ đi thấy giảm:      Chỉ thấy lùi tối đa 2 lượt [A]. 50.5% (ZS) / 44.0% (St) bài
+                                         -1.0 / -1.0 (±0.5 / ±1.8) [C]        có lượt nằm ngoài tầm. Tuy vậy mô hình chỉ đọc cha không kém
+                                                                             ở chuỗi dài (ZS 41.8 so với 40.2) [B] -> tầm xa KHÔNG phải
+                                                                             chỗ nghẽn chính.
+  CRL (GCN)   ngữ cảnh theo cây trả lời  Bỏ đi: -0.1 / -0.4, trong nhiễu [C]  Lấy TRUNG BÌNH với trọng số luôn dương (cha 0.41, mình 0.50),
+                                                                             ma trận đối xứng nên không biết ai trả lời ai, không nhận
+                                                                             tên người nói [A]. Trong khi 77% cặp trả lời ở ZS là KHÁC phe.
+  LRL (R-GCN) quan hệ giữa hai lượt      Bỏ đi: -0.1 / +0.2 [C]; ZS seed 1234 Luật từ nối gán 91.7% / 97.4% cạnh vào loại mặc định "tóm tắt"
+                                         bản đầy đủ hơn bản bỏ LRL +1.08      -> gần như GCN thứ hai. Quan hệ logic cũng không phải quan hệ
+                                         [-1.88, +4.19] trên dev [B]          lập trường: Stance chỉ có 8 cặp "tương phản", 3 cặp khác phe.
+                                                                             ZS có chút tín hiệu (41 cặp, 90% khác phe, chung 77%).
+  multi-hop   gộp thông tin nhiều bước   Bỏ đi: +0.3 / +0.2 [C]               Vector lượt cuối chỉ được nhân với CHÍNH NÓ. Độ nhạy với mọi
+                                                                             lượt khác = 0 tuyệt đối [A]. "3 bước" không đi tới đâu cả.
+                                                                             Công thức (6)-(7) của bài gốc cũng vậy vì chỉ lấy dòng cuối.
+  Điểm cộng: LRKF là mô hình gần quan hệ thật nhất trong 3 mô hình. Đoán con khác phe cha 46.5% ở ZS (thật 76.7; hai mô hình kia
+  26-34) và 39.3% ở Stance (thật 45.6; 16-30) [B]. Nhưng ở ZS khi con phản đối cha, nó vẫn chỉ đúng hướng 50.4%.
+
+2. SITPCL (GRU + SSE + TPCL)
+  GRU         trí nhớ dọc chuỗi          Thấy mọi lượt [A]. Stance: có ngữ    Tín hiệu mờ dần: lùi 4 lượt còn 0.11 so với chính nó.
+                                         cảnh hơn không: 30.7 -> 36.7 [C]
+  SSE         tương tác người nói        STANCE: LÀM TỐT. Tự mâu thuẫn 7.5%,   Người nói lần đầu -> SSE trả về y nguyên đầu vào [A]; đó là
+                                         giảm 74% so với hai người bất kỳ      61.9% / 57.8% số bài. ZS: tự mâu thuẫn 31.8%, bằng đúng hai
+                                         (St-base 39%, LRKF 61%) [B]. Bài đã   người bất kỳ (31.7%) -> KHÔNG có tác dụng [B]. Cả 3 mô hình
+                                         nói trước đó: +2.0 / +2.9 Macro-F1    đều vậy ở ZS. Thật: 1.8%. Attention "mềm" không ép được
+                                         so với St-base, bài nói lần đầu       ràng buộc gần như chắc chắn này.
+                                         không hơn [B]
+  TPCL        "nhận biết chủ đề"         Bài gốc báo +1.2 Macro-F1            Kéo MỌI lượt cùng chủ đề về một điểm, kể cả hai phe đối nghịch.
+                                                                             Khác biệt về hướng do CHỦ ĐỀ chiếm 44.8% / 53.0%, thật
+                                                                             8.8 / 12.7, hai mô hình kia 17-30 [B]. NHƯNG bật / tắt TPCL
+                                                                             chỉ đổi thêm 3-7 điểm [C] -> TPCL là MỘT phần nguyên nhân [G].
+  Ghi chú: theo bản chép code tác giả trong notebook, vector lấy ở vị trí -2 SAU KHI ĐỆM. Trên ZS dev chỉ 4.8% lượt cuối có vị trí này
+  đúng là [MASK], còn lại là ô đệm. Ảnh hưởng tới điểm: chưa đo. Phải đối chiếu repo gốc trước khi viết điều này vào khóa luận.
+
+3. STANCEOSAURUS BASELINE VÀ LỖI CHUNG
+  Ghép bài + cha   Mạnh ngang hai mô hình phức tạp hơn: LRKF hơn nó +0.78 [-1.51, +3.00] ở ZS, -0.70 [-3.22, +1.58] ở Stance; SITPCL cũng
+                   không khác có ý nghĩa [B]. -> các module thêm vào CHƯA chứng minh được giá trị trên dev.
+                   Hỏng: hai câu nối liền, không đánh dấu ai nói -> kéo con về phe cha: khác phe 33.8% (thật 76.7), 30.1% (thật 45.6).
+  Softmax 3 lớp    Cả 3 mô hình hỏi "có lập trường không?" và "phe nào?" trong MỘT quyết định. Cùng đọc chủ đề + bài + cha, bản chỉ hỏi
+                   có / không đạt AUC cao hơn: ZS +3.7 [+1.1, +6.8], Stance +3.0 [+0.3, +5.6] [B].
+                   CHƯA kết luận được nguyên nhân: hai bản còn khác lr, loss, cách chọn epoch; và khi PLM đóng băng, chỉ đổi loss
+                   KHÔNG tăng AUC (-0.4 / -0.2 ở LRKF, 0.0 / +0.2 ở GRU+SSE) [C]. -> [G], phải tách bằng thí nghiệm GPU.
+  Mã hoá riêng     LRKF, SITPCL đọc từng lượt RIÊNG rồi mới trộn vector. Dạy trực tiếp quan hệ phe trên các vector đó: AUC 58.3 [50.6, 66.0]
+  từng lượt        (ZS), 51.3 [40.3, 65.6] (Stance), thêm vector bài cha không giúp gì [C]. Module R đọc CHUNG hai câu: 79.5 / 84.3 [B].
+                   R còn được tinh chỉnh, nên phần nào do đọc chung, phần nào do tinh chỉnh thì chưa tách. Có thể đây là lý do STSP từng
+                   thất bại dù đã thêm loss dạy quan hệ (GIAI_THICH_GIAI_PHAP 11.9): thông tin không có sẵn trong vector [G].
+
+4. TỪ LỖI MODULE TỚI MODULE MỚI
+  Module cũ hỏng                              Module thay                                             Tiền lệ phải trích
+  ------------------------------------------  ------------------------------------------------------  ---------------------------------------
+  LRL: quan hệ theo từ nối, mã hoá riêng       R: đọc chung hai câu, học cùng / khác phe từ nhãn sẵn    DEBAGREEMENT 2021; STEntConv 2024
+  CRL: trung bình không dấu                    Cạnh CÓ DẤU: khác phe thì đẩy ngược                     FAGCN (2101.00797); SGCN; STEntConv
+  SSE: attention mềm, bỏ qua lần nói đầu       Mỗi NGƯỜI là một biến; mọi bài của họ cùng góp         Sridhar et al. 2015 (P15-1012)
+  multi-hop: không đi đâu                      Lan truyền niềm tin: thông tin thật sự đi qua người    như trên
+  Softmax 3 lớp                                E: câu hỏi có / không lập trường đứng riêng              Dey et al. 2017, 2018 (1801.03032)
+  TPCL: hướng dính theo chủ đề                 O: trừ TB chủ đề, tin nguồn nào đúng trên chủ đề lạ      Liang et al. 2022 (WWW)
+  -> Ra đúng 3 câu hỏi E - O - R + suy luận chung đã duyệt. Điểm MỚI là lý do: mỗi module sinh ra từ một module cũ bị hỏng, có
+     phép đo chỉ ra nó hỏng, và có nguyên tắc chung (mục 0). (Các bài trên mới đọc tóm tắt, phải đọc bản đầy đủ trước khi trích.)
+
+  THỬ THAY TỪNG MODULE TRÊN CHÍNH MÔ HÌNH CŨ (dev, Macro-F1, Δ so với chính nó; tools/modules/3_swap.py)
+                                         ZS: SITPCL      St-base     LRKF        Stance: SITPCL   St-base     LRKF
+    chỉ thêm "mỗi người một phe"          +0.38          -0.14       -1.05*          +0.09         -0.31       +1.13
+    thêm cả quan hệ có dấu (R)            -2.05          +0.72       -0.20           +1.50         +0.83       +1.29
+    chỉ thay E                            +2.60*         +3.10*      +1.42           +0.51         +0.54       +0.84
+    thay cả E + O + R                     +4.52*         +5.58*      +4.81*          +2.41         +1.77       +2.46
+    (* = CI 95% không chứa 0; LRKF dòng 1 là GIẢM có ý nghĩa)
+  Đọc: thay E giúp ở 6/6 trường hợp, thay cả ba giúp nhiều nhất ở 6/6. Nhưng chỉ sửa đồ thị / người nói phía sau thì KHÔNG cứu được
+  mô hình cũ, nhất là ở ZS: hướng đầu vào đã đúng chỉ khoảng 50% thì lan truyền có dấu cũng lan truyền cái sai.
+
+5. ĐÃ THỬ VÀ LOẠI
+  - Đảo TPCL (so các bài TRONG cùng chủ đề, đẩy hai phe ra xa): không hơn đối chứng cùng cách lấy lô (ZS 38.5 so với 37.4, Stance 37.8 so
+    với 39.1), phần hướng do chủ đề còn TĂNG (55.7 / 59.4%) [C].
+  - Thêm luồng / thêm lớp cho LRKF: ba luồng đã trùng việc nhau [C]; các bản SRL, LE, paper layers trước đây cũng không vượt.
+  Giới hạn của [C]: PLM đóng băng nên hướng gần như ngẫu nhiên ở cả hai bộ; không dùng để kết luận về hướng.
+
+6. BƯỚC TIẾP THEO ĐỀ XUẤT: THÍ NGHIỆM BẬC THANG (đã duyệt 2026-12-27, code xong, chờ chạy Kaggle)
+  BẢN THIẾT KẾ CHÍNH THỨC: docs/BAC_THANG_THIET_KE.txt (N0-N5; thay cho bản phác dưới đây, N1 và thứ tự các bậc có đổi).
+  Mục đích: chứng minh luận điểm chính bằng so sánh sạch. Cùng PLM, cùng dữ liệu, cùng epoch, cùng seed, mỗi bậc đổi đúng MỘT thứ:
+     N0  module chỉ học từ loss 3 lớp ở lượt cuối (kiểu LRKF / SITPCL)
+     N1  N0 + tách câu hỏi E khỏi hướng
+     N2  N1 + dạy trực tiếp quan hệ phe, vẫn mã hoá riêng từng lượt
+     N3  N2 nhưng đọc CHUNG hai câu
+     N4  N3 + mỗi người một biến, suy luận có dấu (= hệ đầy đủ, huấn luyện chung một PLM)
+  Mỗi bậc đo cả Macro-F1 lẫn "module có làm đúng việc của nó không": AUC có lập trường, AUC quan hệ phe, % tự mâu thuẫn.
+  Đây cũng là bản "một giải pháp từ đầu đến cuối": một PLM, ba nhiệm vụ, một lớp suy luận.
+  Chỉ chọn trên train / dev; tiêu chí từng bậc chốt trong bản thiết kế trước khi chạy; test mở một lần sau khi đóng băng.
+  Rủi ro nói trước: N1 có thể không hơn N0 (bản đóng băng không thấy lợi); N2 có thể không hơn N1 (STSP từng vậy). Khi đó phải viết
+  đúng như thế, và luận điểm "cần dạy trực tiếp" thu lại còn các bậc có bằng chứng.

@@ -5,10 +5,10 @@
 Dữ liệu: **ZS-CSD** (Weibo, tiếng Trung) và **Stanceosaurus** (Twitter, tiếng Anh).
 
 **Đọc gì trước:**
-1. [docs/HUONG_MOI_KLTN.txt](docs/HUONG_MOI_KLTN.txt): hướng hiện tại của khóa luận (M1–M4).
+1. [docs/HUONG_MOI_KLTN.txt](docs/HUONG_MOI_KLTN.txt): hướng hiện tại của khóa luận (M1–M4). Giải pháp đang đề xuất: [docs/GIAI_PHAP_MOI.txt](docs/GIAI_PHAP_MOI.txt).
    Kết quả M2 đã chạy và phân tích M3 nằm ở [docs/KET_QUA_M2_M3.txt](docs/KET_QUA_M2_M3.txt).
    Module đang làm: **M1** (có lập trường / trung lập). M1 cũ đã chạy và trượt: [docs/KET_QUA_M1.txt](docs/KET_QUA_M1.txt); phân tích lại (R1/R2): [docs/M1_PHAN_TICH.txt](docs/M1_PHAN_TICH.txt) mục 10.
-   M1 v2 bước 1 đã chạy: [docs/KET_QUA_M1V2.txt](docs/KET_QUA_M1V2.txt) (mục 6 = M1 bù cho LRKF: ghép tăng Stance có ý nghĩa).
+   M1 v2 bước 1 đã chạy: [docs/KET_QUA_M1V2.txt](docs/KET_QUA_M1V2.txt) (mục 7 = kiểm định M1 bù cho LRKF: tăng Stance có ý nghĩa, ZS trượt).
    **Việc đang chờ chạy:** 6 notebook LRKF v1 + SCD (3 seed × 2 dataset, patience 3), xem [docs/HUONG_MOI_KLTN.txt](docs/HUONG_MOI_KLTN.txt) mục 10.
    Tổng hợp cho báo cáo môn Dự án công nghệ (LRKF + SCD): [docs/TONG_HOP_KLTN_LRKF.txt](docs/TONG_HOP_KLTN_LRKF.txt).
 2. [docs/GIAI_THICH_GIAI_PHAP.txt](docs/GIAI_THICH_GIAI_PHAP.txt): giải thích từ đầu cho người mới: bài toán, LRKF, SCD, STSP, code M2 (Phần 13), cặp soi gương + code M1 + R1/R2 (Phần 14).
@@ -32,7 +32,9 @@ KLTN/
 │   ├── 04_scd/                ← LRKF + SCD: giải pháp dùng cho báo cáo tiến độ
 │   ├── 05_ablation/           ← ablation LRKF: bỏ từng luồng LKL / CRL / LRL
 │   ├── 10_m2/                 ← HƯỚNG MỚI: module M2 (cùng phe / khác phe)
-│   └── 11_m1/                 ← HƯỚNG MỚI: module M1 (có lập trường / trung lập)
+│   ├── 11_m1/                 ← HƯỚNG MỚI: module M1 (có lập trường / trung lập)
+│   ├── 12_m4/                 ← HƯỚNG MỚI: module M4 (phe nào ủng hộ chủ đề)
+│   └── 13_bac_thang/          ← HƯỚNG MỚI: thí nghiệm bậc thang N0 - N5
 ├── tools/
 │   ├── nbgen/                 ← script SINH notebook + các cell code dùng chung
 │   ├── m1_*.js, m2_local.js, m3_*.js ← phân tích local (CPU, node) từ file dump
@@ -40,7 +42,8 @@ KLTN/
 └── results/
     ├── scd_dump/              ← xác suất dự đoán xuất từ notebook SCD (dùng cho phân tích local)
     ├── m2_dump/               ← xác suất M2 + output phân tích M2/M3
-    └── m1_dump/               ← (chờ) xác suất M1 từ notebook 11_m1
+    ├── m1_dump/               ← (chờ) xác suất M1 từ notebook 11_m1
+    └── m4_dump/               ← điểm hướng M4 từ notebook 12_m4 + mốc B3, B4
 ```
 
 ---
@@ -50,8 +53,14 @@ KLTN/
 | File | Nội dung |
 |---|---|
 | `M1V2_DE_XUAT.txt`, `M1V2_BUOC1.txt` | M1 v2: đề xuất (R1/R2, phép thử quỹ đạo) + bước 1 (trí nhớ đọc cả chuỗi): code, dữ liệu, tiêu chí chốt trước |
+| `M4_THIET_KE.txt` | M4 (phe nào ủng hộ chủ đề): thiết kế, phép thử trước, tiêu chí chốt trước, cách chạy — đã chạy, kết quả ở `KET_QUA_M4.txt` |
 | `KET_QUA_M1.txt` | Kết quả M1 (Kaggle + local), đối chiếu tiêu chí, trộn với LRKF, chẩn đoán vì sao thua, lựa chọn tiếp |
-| `KET_QUA_M1V2.txt` | Kết quả M1 v2 bước 1 (3 seed), đối chiếu H1–H3, so LRKF; mục 6: phân tích bổ trợ M1 × LRKF + tiêu chí HC1/HC2 |
+| `KET_QUA_M1V2.txt` | Kết quả M1 v2 bước 1 (3 seed), đối chiếu H1–H3, so LRKF; mục 6: phân tích bổ trợ M1 × LRKF + tiêu chí HC1/HC2; mục 7: kết quả kiểm định (HC1 đạt, HC2 trượt) |
+| `KET_QUA_M4.txt` | Kết quả M4: ZS trượt cổng G0 (61/134), Stance qua (112/123); không mở test; chẩn đoán + hướng tiếp |
+| `GIAI_PHAP_MOI.txt` | **Giải pháp đầu cuối E – O – R của khóa luận (đề xuất, không dùng LRKF)**: lỗi đo được → module, kết quả thăm dò trên dev, việc còn lại |
+| `KET_QUA_E.txt` | Thử nâng module E: E sai kiểu gì, 7 ý tưởng đã thử (không đạt), vì sao chỗ tăng thực tế nhỏ, bước thay thế |
+| `PHAN_TICH_MODULE.txt` | Mổ xẻ module của LRKF, SITPCL, Stanceosaurus baseline: làm được gì, hỏng ở đâu, module thay thế, thí nghiệm bậc thang đề xuất |
+| `BAC_THANG_THIET_KE.txt` | Thiết kế thí nghiệm bậc thang N0-N5: mỗi bậc đổi một thứ, thước đo riêng, độ nhạy, tiêu chí chốt trước (đã duyệt, chờ chạy Kaggle) |
 | `TONG_HOP_KLTN_LRKF.txt` | Tổng hợp toàn bộ đề tài (bài toán, dữ liệu, LRKF, SCD, kết quả, phân tích) để viết báo cáo môn Dự án công nghệ |
 | `M1_THIET_KE.txt` | Thiết kế M1: động lực (trần), quyết định thiết kế từ phân tích, biến thể, mốc, **tiêu chí giữ/bỏ chốt trước**, cách chạy |
 | `M1_PHAN_TICH.txt` | Bài có lập trường / trung lập khác nhau ở đâu (cấu trúc, văn bản, theo người dùng; ZS + Stance), LRKF sai ở đâu |
@@ -152,7 +161,21 @@ Script sinh các bản rkf-*: `make_exps.py` (A, B), `make_exp_c.py`, `make_exp_
 | `m1-chain-{zscsd,stance}` | M1 v2 bước 1: `tgt+par` (chạy lại) / `ctx-all` / `chain` (GRU đọc cả chuỗi) × 3 seed; xuất `m1v2_dump_*.json` | đã chạy: `docs/KET_QUA_M1V2.txt`. `make_m1v2.js` + `m1_chain.py` |
 | `m1-presence-{zscsd,stance}` | Cross-encoder [chủ đề (+cha, +ông)] [SEP] [bài cuối]: có lập trường / trung lập; 3 biến thể × 3 seed; xuất `m1_dump_*.json` | AUC test (ensemble) 69.46 / 81.70 vs LRKF 73.73 / 82.67: **trượt** tiêu chí; trộn với LRKF: St AUC +1.42. Xem `docs/KET_QUA_M1.txt`. `make_m1.js` + `m1_presence.py` |
 
+### 12_m4: hướng mới, module M4
+| Notebook | Nội dung | Kết quả |
+|---|---|---|
+| `m4-camp-{zscsd,stance}` | Bộ chấm hướng (chủ đề + cha, bài): `bai` (loss từng bài) / `phe` (+ loss so trung bình 2 phe), chia chéo 5 phần; xuất `m4_dump_*.json`, `m4_test_*.json` | ZS 61/134 chủ đề đúng hướng = may rủi, **trượt** cổng G0; Stance 112/123, qua. Không mở test: `docs/KET_QUA_M4.txt`. `make_m4.js` + `m4_data.py` + `m4_camp.py`; thiết kế `docs/M4_THIET_KE.txt` |
+
 ---
+
+### 13_bac_thang: thí nghiệm bậc thang
+
+Thiết kế + tiêu chí: `docs/BAC_THANG_THIET_KE.txt`. Sinh từ `tools/nbgen/make_bt.js`.
+
+| Notebook | Nội dung |
+|---|---|
+| `bt-A-{zscsd,stance}` | N0 (kiểu cũ: đọc riêng, trộn vector, softmax 3 lớp) và N1 (tách câu hỏi "có lập trường không?"), 15 lần huấn luyện |
+| `bt-B-{zscsd,stance}` | N2 (dạy trực tiếp quan hệ) và N3 (đọc chung hai câu), 15 lần huấn luyện |
 
 ## tools/
 
@@ -202,6 +225,14 @@ Thử các biến thể SCD (SCD-Bayes, causal, bootstrap theo target) trên CPU
 python -X utf8 tools/scd_local.py results/scd_dump/scd_dump_zh_LRKFv1_seed1234.json
 python -X utf8 tools/scd_seeds.py                     # LRKF vs LRKF+SCD, TB ± std qua các seed (gom theo patience)
 python -X utf8 tools/m1v2_complement.py               # M1 v2 × LRKF: nhóm nào bên nào đúng, ghép trên dev (cần data/ZS-CSD/*.json)
+python -X utf8 tools/m1_hc_test.py                    # kiểm định HC1/HC2: LRKF ⊕ M1 vs LRKF, vs LRKF ⊕ LRKF -> results/m1_hc_output.txt
+python -X utf8 tools/m4_local.py                      # M4: cổng G0, H1, H2 trên train ngoài mẫu + dev (--mo-test, --hm3: xem đầu file)
+python -X utf8 tools/bt_local.py                      # bậc thang N0 - N5: bảng + tiêu chí (cần 4 file zip trong results/bt_dump/)
+python -X utf8 tools/m4_diag.py                       # M4: chẩn đoán vì sao ZS trượt -> results/m4_diag_output.txt
+python -X utf8 tools/gp_errors.py                     # Lỗi chung của SITPCL / Stanceosaurus baseline / LRKF trên dev
+python -X utf8 tools/gp_dev.py zscsd                  # Hệ E – O – R: bảng chính, ablation, trần trên dev (hoặc stance)
+python -X utf8 tools/gp_e_dev.py zscsd                # Soi module E trên dev (hoặc stance); các phép thử: tools/gp_e_pretest/
+python -X utf8 tools/modules/1_func.py               # Mổ xẻ module cũ (1_func ... 7_probe; output: results/mod_output.txt)
 ```
 
 ## results/
@@ -213,3 +244,6 @@ python -X utf8 tools/m1v2_complement.py               # M1 v2 × LRKF: nhóm nà
 | `m1_dump/` | `m1_dump_{zscsd,stance}*.json`: xác suất có lập trường mọi mẫu dev/test, 3 biến thể × 3 seed |
 | `m1_*_output.txt` | output của `m1_analysis.js`, `m1_analysis_zs.js`, `m1_local.js` |
 | `m2_dump/` | `m2_dump_{zscsd,stance}.json` (xác suất khác phe mọi cặp dev/test, 3 biến thể × 3 seed) + `m2_local_output.txt` (output của `node tools/m2_local.js`) |
+| `m4_dump/` | `m4_base_*.json` (mốc B3, B4 từ `tools/m4_baseline.py`); `m4_dump_*` (train ngoài mẫu + dev) và `m4_test_*` (chưa mở) từ `notebooks/12_m4/`; phân tích: `tools/m4_local.py` -> `results/m4_local_output.txt` |
+| `gp_dump/` | `rel_dev_*.json` (`tools/gp_e_pretest/1_rel.py`); `cloze_dev_*.json`: điểm điền khuyết zero-shot cho mọi bài dev (`tools/gp_cloze.py`), dùng trong `tools/gp_dev.py`; `cloze_train_*.json`: như trên cho mọi bài train, dùng trong `tools/bt_local.py` |
+| `bt_dump/` | `bt_{zscsd,stance}_{A,B}.zip` tải từ `notebooks/13_bac_thang/` (dự đoán ngoài mẫu + dev; phần `bt_test_*` bên trong CHƯA MỞ); chấm: `tools/bt_local.py` |

@@ -252,6 +252,22 @@ báo cáo; nếu có mâu thuẫn, theo file này.
     (1 lần chạy so với trung bình 5 seed).
 
 
+9.5. Ablation: bỏ luồng LRL (luồng dùng quan hệ logic gán bằng luật — phần thay cho ChatGPT của LLM-CRAN)
+  Cùng seed, cùng siêu tham số, chọn checkpoint theo dev; LRL không được tính, phần 768 chiều của nó trong vector ghép
+  bị nhân 0 (vẫn khởi tạo đủ module để chuỗi số ngẫu nhiên giống bản đầy đủ). Notebook: notebooks/05_ablation/;
+  tổng hợp: node tools/lrkf_ablation.js <thư mục dump>.
+    ZS-CSD         Favor / Against / Neutral / Macro-F1 / Acc / Noun / Claim
+      LRKF đầy đủ  44.13 / 33.26 / 59.45 / 45.61 / 47.06 / 47.65 / 44.36
+      bỏ LRL       44.13 / 27.77 / 51.21 / 41.04 / 41.60 / 40.62 / 41.31   Δ −4.58  CI95 [−7.46, −1.75] (có ý nghĩa)
+    Stanceosaurus  Supporting / Refuting / Other / Macro-F1 / Acc
+      LRKF đầy đủ  55.85 / 49.31 / 71.76 / 58.98 / 61.51
+      bỏ LRL       53.86 / 48.95 / 71.42 / 58.08 / 61.20                   Δ −0.90  CI95 [−2.73, +1.02] (chưa có ý nghĩa)
+  Tỉ lệ cạnh trả lời được luật gán quan hệ khác "tóm tắt": ZS-CSD train/dev/test 8.6 / 10.4 / 7.2 %;
+    Stanceosaurus 2.6 / 2.6 / 3.2 %.
+  Lưu ý khi viết: thí nghiệm bỏ CẢ LUỒNG LRL, chưa tách riêng tác dụng của nhãn quan hệ (biến thể "mọi cạnh cùng một
+  nhãn" chưa chạy); 1 lần chạy, CI chỉ tính dao động mẫu test.
+
+
 10. PHÂN TÍCH (trên đúng hai checkpoint của bảng chính)
 -----------------------------------------------------------------------------
   Bài toán thực chất gồm 2 câu hỏi con: (a) bình luận CÓ lập trường hay trung lập? (b) nếu có: ủng hộ hay phản đối?
@@ -260,12 +276,7 @@ báo cáo; nếu có mâu thuẫn, theo file này.
   24/45 trong 40-60%, 12/45 > 60%; Stanceosaurus 1/44, 11/44, 32/44.
   -> Trên ZS-CSD, điểm F1 của LRKF chủ yếu đến từ việc tách Trung lập; hướng trên target mới là nút thắt.
 10.2. Tách Trung lập: AUC phân biệt "có lập trường" (điểm 1 − P(Trung lập)) ZS-CSD 73.73, Stanceosaurus 81.56.
-10.3. Trần (thay một phần dự đoán bằng nhãn thật, giữ phần còn lại của LRKF), Macro-F1 test:
-                                              ZS-CSD   Stanceosaurus
-    LRKF                                       45.61     58.98
-    hướng hoàn hảo, quyết định Trung lập của LRKF  69.43     75.25
-    Trung lập hoàn hảo, hướng của LRKF          68.00     76.55
-  -> Cả hai câu hỏi con đều còn dư địa lớn (~+16 đến +24 điểm).
+10.3. (Đã bỏ phân tích oracle/trần khỏi báo cáo — không đưa vào.)
 10.4. Ma trận nhầm lẫn (hàng = nhãn thật, cột = dự đoán; thứ tự Ủng hộ, Phản đối, Trung lập):
     ZS-CSD         [[387, 260, 254], [299, 236, 216], [167, 172, 593]]
     Stanceosaurus  [[532, 249, 237], [134, 321, 98], [221, 179, 934]]
@@ -274,8 +285,10 @@ báo cáo; nếu có mâu thuẫn, theo file này.
   - CẶP SOI GƯƠNG: ~51% mẫu train là cặp cùng hội thoại với target "X" và "反对X" (phản đối X) hoặc hai mệnh đề ngược
     nhau, nhãn Ủng hộ/Phản đối đảo (2103/2104 cặp đảo). Dev/test không có cặp gương. Nội dung giống hệt mà nhãn ngược
     -> mô hình khó học hướng từ nội dung.
-  - MẸO VỊ TRÍ: LRKF đoán hướng theo vị trí trong cây — bài gốc bị đoán Phản đối ở 44/45 cây; bài ở độ sâu 2 bị đoán
-    Ủng hộ 93%.
+  - MẸO VỊ TRÍ: hướng LRKF nghiêng về (so P(Ủng hộ) với P(Phản đối)) bám theo độ sâu trong cây. Chỉ xét bài mang
+    lập trường (ZS test, seed 1234): bài gốc nghiêng Phản đối ở 43/44 cây (nhãn thật 22/22); độ sâu 2 nghiêng Ủng hộ
+    93,7% (nhãn thật 55,3%); độ sâu 3: 42,0% vs 55,4%; độ sâu 4: 53,6% vs 52,4%; độ sâu >=5: 47,1% vs 54,9%.
+    Số bài theo độ sâu 1/2/3/4/>=5: 44/380/590/332/306. (Bảng cũ 45/445/877/585 là đếm cả bài Trung lập -> SAI.)
   - Chỉ 13/45 target test có target liên quan trong train.
   - Lỗi chung khi tách Trung lập: báo nhầm bài "tranh cãi nhưng lệch mệnh đề" (bàn điểm phụ, công kích người đối thoại)
     là có lập trường; bỏ sót lập trường ngầm kế thừa từ bài cha (câu ngắn hưởng ứng).
@@ -289,7 +302,8 @@ báo cáo; nếu có mâu thuẫn, theo file này.
   2. Kết quả là một lần chạy; giữa các lần huấn luyện (đổi seed), Macro-F1 dao động (phụ lục 14.1). Trên ZS-CSD, mức
      hơn SITPCL chưa có ý nghĩa thống kê và không ổn định qua các lần chạy.
   3. ZS-CSD: hướng Ủng hộ/Phản đối trên target mới gần ngẫu nhiên; lớp Phản đối còn yếu (F1 33.26).
-  4. Luật từ nối chỉ gán quan hệ khác "tóm tắt" cho ~2-9% cạnh -> luồng LRL gần như một GCN thứ hai.
+  4. Luật từ nối chỉ gán quan hệ khác "tóm tắt" cho 7-10% cạnh (ZS-CSD) và ~3% cạnh (Stanceosaurus) -> trên
+     Stanceosaurus luồng LRL gần như không có thông tin quan hệ (khớp ablation 9.5).
   5. Multi-hop attention cập nhật vector lượt cuối chủ yếu từ chính nó; các luồng chỉ nhìn tối đa 2 lượt trước
      (~50% mẫu ZS-CSD / ~46% mẫu Stanceosaurus có lượt nằm ngoài tầm nhìn).
   6. Người nói chỉ được đưa vào qua tên trong prompt, chưa có cạnh/đặc trưng riêng theo người nói.
@@ -304,7 +318,7 @@ báo cáo; nếu có mâu thuẫn, theo file này.
       Stanceosaurus); trên ZS-CSD tương đương hoặc cao hơn số công bố của các LLM zero-shot.
   (2) Bộ dữ liệu Stanceosaurus dạng hội thoại dựng lại từ dữ liệu đã làm phẳng (quy trình + kiểm chứng, mục 3.2).
   (3) Phân tích dữ liệu và lỗi: cặp soi gương, mẹo vị trí, hướng gần ngẫu nhiên trên target mới, khác biệt hành vi
-      trả lời giữa 2 nền tảng, các trần oracle.
+      trả lời giữa 2 nền tảng.
 
 
 13. HƯỚNG PHÁT TRIỂN

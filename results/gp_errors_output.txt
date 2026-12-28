@@ -1,0 +1,38 @@
+
+### zscsd dev: 2576 bài, 45 chủ đề | cặp cùng người (đều có lập trường) 1448, NHÃN THẬT cùng hướng 98.2% | cặp trả lời người khác 1439, khác phe thật 76.7%
+                                                               SITPCL  Stance-base         LRKF   tham chiếu
+  Macro-F1                                                       41.7         40.7         41.5   
+  F1 ủng hộ                                                      34.7         38.5         33.8   
+  F1 phản đối                                                    41.4         33.1         37.8   
+  F1 trung lập                                                   49.1         50.5         52.9   
+  L1 đúng hướng, từng bài (50 = may rủi)                         51.7         50.3         50.5   
+  L1 đúng hướng nếu được lật cả chủ đề 1 lần (oracle)            61.9         58.2         60.2   
+  L1 % lỗi là NHẦM HƯỚNG                                         42.3         39.2         40.0   
+  L2 cùng người mà đoán NGƯỢC hướng nhau, %                      31.8         40.4         36.3   thật 1.8
+  L3 quan hệ cha-con suy từ mô hình: AUC khác phe                53.5         48.7         42.7   M2 79.5
+  L4 % lỗi là NHẦM có/không lập trường                           57.7         60.8         60.0   
+  L4 AUC có lập trường                                           65.4         65.0         68.7   
+  L4 trung lập bị gán lập trường, cha CÓ lập trường              61.1         54.2         49.7   
+  L4 trung lập bị gán lập trường, cha trung lập                  44.7         40.6         38.0   
+  L5 bài gốc đoán PHẢN ĐỐI, %                                    60.0         43.7         46.7   thật 55
+  L5 độ sâu 1 đoán PHẢN ĐỐI, %                                   63.3         43.3         38.2   thật 51
+  L5 độ sâu 2 đoán PHẢN ĐỐI, %                                   63.3         46.1         67.7   thật 59
+
+### stance dev: 2232 bài, 34 chủ đề | cặp cùng người (đều có lập trường) 2680, NHÃN THẬT cùng hướng 94.8% | cặp trả lời người khác 320, khác phe thật 45.6%
+                                                               SITPCL  Stance-base         LRKF   tham chiếu
+  Macro-F1                                                       56.4         57.0         56.3   
+  F1 ủng hộ                                                      57.4         53.1         52.6   
+  F1 phản đối                                                    45.1         52.0         50.8   
+  F1 trung lập                                                   66.6         66.0         65.7   
+  L1 đúng hướng, từng bài (50 = may rủi)                         67.9         67.7         67.3   
+  L1 đúng hướng nếu được lật cả chủ đề 1 lần (oracle)            71.2         69.0         68.4   
+  L1 % lỗi là NHẦM HƯỚNG                                         32.9         30.9         29.6   
+  L2 cùng người mà đoán NGƯỢC hướng nhau, %                       7.5         24.8         14.2   thật 5.2
+  L3 quan hệ cha-con suy từ mô hình: AUC khác phe                56.7         61.2         55.6   M2 84.3
+  L4 % lỗi là NHẦM có/không lập trường                           67.1         69.1         70.4   
+  L4 AUC có lập trường                                           79.0         76.6         78.8   
+  L4 trung lập bị gán lập trường, cha CÓ lập trường              57.1         45.5         46.5   
+  L4 trung lập bị gán lập trường, cha trung lập                  23.9         24.1         22.3   
+  L5 bài gốc đoán PHẢN ĐỐI, %                                    45.6         39.0         54.4   thật 30
+  L5 độ sâu 1 đoán PHẢN ĐỐI, %                                   37.4         34.2         39.0   thật 42
+  L5 độ sâu 2 đoán PHẢN ĐỐI, %                                   41.4         46.3         45.5   thật 47

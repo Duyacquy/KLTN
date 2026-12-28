@@ -87,7 +87,7 @@ Lưu ý máy local: data/ZS-CSD là gitlink trống -> đã chép ZS-CSD/*.json 
       c. Cách ghép có ngưỡng làm chính LRKF tụt ở ZS (44.45 < argmax 45.61) -> dùng cách ghép KHÔNG ngưỡng cứng:
          thay P(Neutral) của LRKF bằng 1 − xác suất "có lập trường" đã trộn, giữ tỉ lệ pF : pA, rồi argmax.
       d. CHƯA GIẢI THÍCH: m1_local α-blend (mục 4, Stance Δghép −0.10) khác LogReg blend (+1.47 so với LRKF ngưỡng dev).
-         Khác nhau: α trên thang xác suất chọn theo AUC dev vs hệ số + hằng số trên thang logit học trên dev. Phải đối chiếu.
+         Khác nhau: α trên thang xác suất chọn theo AUC dev vs hệ số + hằng số trên thang logit học trên dev. Phải đối chiếu. [ĐÃ GIẢI THÍCH: mục 7]
   KẾT LUẬN: M1 KHÔNG vô dụng — nó là module BÙ cho "có lập trường khi chủ đề đã trôi xa" (rõ ở Stance). Định vị lại M1:
   không thay LRKF/mô hình nền mà GHÉP với nó bằng MỘT công thức chung cho cả 2 dataset.
   KẾ HOẠCH KIỂM ĐỊNH (chốt trước khi có dump LRKF 3 seed patience 3):
@@ -96,3 +96,41 @@ Lưu ý máy local: data/ZS-CSD là gitlink trống -> đã chép ZS-CSD/*.json 
     Cách ghép cố định: LogReg 2 đặc trưng [logit P_LRKF(có LT), logit P_M1(có LT)] học trên dev, ghép không ngưỡng (mục 5c).
     Đối chứng LRKF ⊕ LRKF: ghép 2 seed LRKF bằng đúng công thức trên (thay logit M1 bằng logit LRKF seed khác).
     M1 dùng dump hiện có (3 seed, train số epoch cố định, chọn epoch theo dev — không có early stopping theo patience).
+
+7. KIỂM ĐỊNH HC1 / HC2 (2026-12-27) — python -X utf8 tools/m1_hc_test.py > results/m1_hc_output.txt
+  Tiêu chí: mục 6 (chốt 2026-12-09, không sửa). Các điểm tiêu chí chưa ghi rõ được chốt trong phần đầu script TRƯỚC khi chạy:
+  LRKF Stance = bản thống nhất, 3 seed; LRKF ZS = seed 1234 + 2025 (seed 42 không rõ patience -> không gộp); M1 = ensemble
+  3 seed của biến thể dev chọn; LogReg giữ như mục 6 (class_weight='balanced'). Đã tính lại bằng code độc lập: khớp.
+
+  Macro-F1 3 lớp test (TB các seed LRKF)       Stance (3 seed)                  ZS (2 seed)
+    LRKF argmax                                58.32                            43.12
+    LRKF ⊕ M1                                  60.03  +1.71 [+0.82, +2.58]      40.02  −3.10 [−5.90, −0.51]
+    LRKF ⊕ LRKF (seed khác)                    58.61  +0.29 [−0.39, +1.02]      38.34  −4.79 [−7.26, −2.15]
+    LRKF tự hiệu chỉnh, KHÔNG M1               57.40  −0.92 [−1.55, −0.22]      34.63  −8.50 [−11.19, −5.68]
+    ⊕ M1 trừ ⊕ LRKF (seed khác)                +1.43 [+0.47, +2.35]             +1.68 [+0.02, +3.14]
+  Stance từng seed (42 / 1234 / 2025): +0.84 [−0.31, +1.96] | +1.69 [+0.20, +3.21] | +2.61 [+1.03, +4.16].
+
+  KẾT LUẬN THEO TIÊU CHÍ:
+    HC1 (Stance) ĐẠT cả 2 vế: hơn LRKF có ý nghĩa, và hơn việc ghép thêm 1 LRKF khác -> phần tăng đến từ M1, không phải từ ensemble.
+      Bền với: chỉ 1 seed M1 (+1.51 [+0.75, +2.28]); biến thể ctx-all (+1.48) / tgt+par (+1.55); LogReg không cân lớp (+1.79).
+    HC2 (ZS) TRƯỢT: cận dưới −5.90 < −1.
+
+  VÌ SAO HC2 TRƯỢT — do CÔNG THỨC GHÉP, không do M1:
+    LogReg cân lớp kéo xác suất "có lập trường" TB xuống ~54% (thật trên test 64%), rồi ghép không ngưỡng coi nó là xác suất thật
+    -> đoán Neutral 63-67% số bài (thật 36%). LRKF tự hiệu chỉnh, không có M1, còn tụt nặng hơn (−8.50).
+    'balanced' vô hại khi có ngưỡng chọn trên dev (mục 6) nhưng không hợp với ghép không ngưỡng. Stance gần cân bằng nên ít bị.
+  ĐỘ NHẠY đã khai trước, LogReg KHÔNG cân lớp:
+                                               Stance                           ZS
+    ⊕ M1 − LRKF argmax                         +1.79 [+0.95, +2.59]             +1.03 [−0.16, +2.19]
+    ⊕ LRKF khác − LRKF argmax                  +1.08 [+0.51, +1.67]             +0.83 [+0.11, +1.56]
+    ⊕ M1 − ⊕ LRKF khác                         +0.72 [+0.03, +1.39]             +0.20 [−0.84, +1.27]
+    -> với công thức này ZS hết bị hại (cận dưới −0.16 > −1), NHƯNG đây là kết quả độ nhạy, không được dùng để nói HC2 đạt.
+       Trên ZS, M1 không hơn việc ghép thêm 1 LRKF khác -> M1 không mang thông tin riêng cho ZS (AUC cũng vậy: −0.26 [−1.59, +1.15]).
+
+  GIẢI ĐÁP MỤC 6.5d (α-blend −0.10 vs LogReg +1.47 trên LRKF cũ): hai cách cho CÙNG một điểm số (LogReg tương đương α = 0.26, bản kia
+    α = 0.25). Khác nhau chỉ do NGƯỠNG chọn trên dev (0.42 vs 0.54): các ngưỡng có dev kém nhau ≤0.3 điểm cho test từ 61.1 tới 63.9.
+    -> con số +1.58 ở mục 6 có phần do may ở ngưỡng; ghép không ngưỡng tránh được việc này. Dùng số của mục 7.
+
+  GIỚI HẠN: CI chỉ tính dao động do mẫu test; ZS mới có 2 seed đúng patience; seed 42 (riêng): 41.93 -> 40.78 (−1.14 [−2.77, +0.43]).
+  ĐỀ XUẤT (CHƯA DUYỆT, chưa chạy): sửa công thức ghép thành LogReg KHÔNG cân lớp, chốt trước, rồi kiểm lại HC2 khi có LRKF ZS seed 42
+    chạy lại đúng patience 3. Lưu ý 2 seed còn lại đã xem số -> chỉ seed mới là bằng chứng độc lập.

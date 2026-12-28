@@ -1,0 +1,11 @@
+### zscsd
+  bai: tính lại độc lập 61/134, p hai phía so may rủi 0.342 | từng bài train ngoài mẫu 48.0% | tổng đúng theo epoch (train ngoài mẫu /89): [39, 38, 35, 38] | dev: 5 mô hình cùng hướng 64% số chủ đề, tương quan điểm 0.41, từng mô hình đúng [27, 23, 21, 26, 25]
+  phe: tính lại độc lập 61/134, p hai phía so may rủi 0.342 | từng bài train ngoài mẫu 47.5% | tổng đúng theo epoch (train ngoài mẫu /89): [39, 33, 36, 36] | dev: 5 mô hình cùng hướng 66% số chủ đề, tương quan điểm 0.41, từng mô hình đúng [24, 27, 28, 25, 23]
+  cùng hướng với dien_khuyet: bai 51%, phe 51% (may rủi ≈ 50%)
+  cùng hướng với dong_cung: bai 51%, phe 57% (may rủi ≈ 50%)
+### stance
+  bai: tính lại độc lập 112/123, p hai phía so may rủi 0.000 | từng bài train ngoài mẫu 63.2% | tổng đúng theo epoch (train ngoài mẫu /92): [86, 83, 83, 83, 83] | dev: 5 mô hình cùng hướng 90% số chủ đề, tương quan điểm 0.62, từng mô hình đúng [31, 27, 29, 28, 28]
+  phe: tính lại độc lập 112/123, p hai phía so may rủi 0.000 | từng bài train ngoài mẫu 62.0% | tổng đúng theo epoch (train ngoài mẫu /92): [83, 79, 81, 81, 82] | dev: 5 mô hình cùng hướng 91% số chủ đề, tương quan điểm 0.62, từng mô hình đúng [31, 29, 27, 27, 28]
+  cùng hướng với dien_khuyet: bai 72%, phe 72% (may rủi ≈ 50%)
+  cùng hướng với dong_cung: bai 85%, phe 86% (may rủi ≈ 50%)
+### ZS dev, 'mềm, LRKF + M4': thật 45.30 | hướng ngẫu nhiên theo chủ đề (200 lần): TB 41.18 ± 1.75, 2.5–97.5% [38.37, 44.67], tỉ lệ ≥ thật 2.0%
