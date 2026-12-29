@@ -1,0 +1,90 @@
+=============================================================================
+GIẢI PHÁP 2: CHUYÊN GIA THEO VAI + PHIẾU CÓ DẤU, RỒI CHƯNG CẤT VỀ MỘT MẠNG       (ĐÃ DUYỆT 2026-12-28, trước khi chạy vòng 1; mục 5 CỐ ĐỊNH)
+Đi từ lỗi đo được của baseline (docs/PHAN_TICH_MODULE.txt + mục 1). Chỉ dùng TRAIN NGOÀI MẪU và DEV, không đọc test.
+Script: tools/g2_pretest/1..6. Kết quả gốc: results/g2_pretest/1..6.txt.
+=============================================================================
+
+0. TÓM TẮT
+  Trên DEV, hệ mới cao hơn cả 3 baseline ở cả 2 bộ. Bộ ghép học hoàn toàn trên train ngoài mẫu, không học gì từ dev.
+                                   ZS-CSD (hệ mới 43.53)        Stanceosaurus (hệ mới 60.57)
+    − SITPCL                       +1.79 [−1.49, +5.25]         +4.17 [+1.59, +6.93]
+    − Stanceosaurus baseline       +2.85 [−0.02, +5.96]         +3.54 [+1.46, +5.54]
+    − LRKF                         +2.07 [−1.22, +5.27]         +4.23 [+2.27, +6.31]
+    − N0 (mốc tự làm)              +1.94 [−0.57, +4.44]         +2.91 [+1.73, +4.11]
+    − N0, train ngoài mẫu          +2.55 [−0.21, +5.22]         +2.60 [+1.38, +3.87]
+  Stance: rõ. ZS: cùng chiều nhưng CHƯA chắc chắn (mọi CI chứa 0).
+  ĐIỀU PHẢI NÓI THẲNG: hệ dùng 6 mạng, baseline dùng 1. Ghép 3 bản N0 giống nhau đã được phần lớn mức tăng ở Stance, khoảng nửa ở ZS. Hơn N0 × 3
+  chỉ +1.06 [−1.68, +3.79] (ZS) và +0.61 [−0.62, +1.74] (Stance). Vòng 1 dưới đây là để biết phần còn lại có thật không.
+
+1. LỖI CỦA BASELINE MÀ GIẢI PHÁP NÀY SỬA (dev, TB các seed)
+  (L1) TỰ TIN QUÁ MỨC VÀ KHÔNG ỔN ĐỊNH. Đổi seed thì bao nhiêu % bài bị đoán khác đi, và khi tự tin ≥ 90% thì sai bao nhiêu %:
+                                ZS-CSD: đổi / sai khi tự tin       Stance: đổi / sai khi tự tin
+         SITPCL                 37.2% / 46.6%                      26.8% / 20.5%
+         Stanceosaurus baseline 43.3% / 44.0%                      25.3% / 33.3%
+         LRKF                   48.0% / 30.4%                      28.1% / 22.6%
+       Nguyên nhân khả dĩ [giả thuyết]: học nhãn cứng của chủ đề đã thấy tới gần thuộc lòng (loss N0 ở Stance 1.0 -> 0.03), không gì dạy mô hình rằng với
+       chủ đề LẠ thì nên bớt chắc.
+  (L2) MỘT SOFTMAX LÀM MỌI VIỆC: có lập trường không, phe nào, quan hệ với bài cha (PHAN_TICH_MODULE mục 3; bậc thang B2: dạy thẳng thì AUC quan hệ
+       tăng 14 - 20 điểm).
+  (L3) MỖI BÀI ĐOÁN RIÊNG. Cùng một người, cùng chủ đề mà N0 tự mâu thuẫn 30.6% (ZS) / 24.9% (Stance).
+
+2. GIẢI PHÁP
+  Bước         Làm gì                                                                                  Sửa lỗi   Bằng chứng hiện có
+  -----------  --------------------------------------------------------------------------------------  --------  ----------------------------------------------
+  (A) Chuyên   6 mạng đã có của bậc thang: N0; 2 mạng hỏi "có lập trường?" (đọc riêng / chung);         L2        Bỏ N2D (hướng, được dạy quan hệ): ZS −2.59
+      gia      3 mạng hỏi "phe nào?" (N1D, N2D, N3D), trong đó 2 mạng được dạy quan hệ cùng/khác phe.              [−5.01, −0.31], Stance +0.35 [−0.00, +0.70]
+  (B) Ghép     Hai hồi quy logistic (có lập trường? / phe nào?) học trên dự đoán cho CHỦ ĐỀ MÀ MẠNG     L1        Có trong số liệu mục 0
+               CHƯA THẤY, nên trọng số và ngưỡng phản ánh đúng độ tin trên chủ đề lạ.
+  (C) Phiếu    Hướng của bài = điểm của nó + phiếu bài khác của cùng người + phiếu cha + phiếu con;     L3        Cùng 6 mạng, có C so với không: ngoài mẫu
+      có dấu   phiếu cha, con mang dấu 1 − 2·P(khác phe). MỘT bước, trọng số học được.                            +0.43 / +0.49*, dev +0.20 / +0.62*
+               Thay cho lan truyền niềm tin của E - O - R (ở ZS nó không hội tụ).                                 (* = CI không chứa 0). Tự mâu thuẫn 30.6 -> 16.9%,
+                                                                                                                  24.9 -> 19.1%
+  (D) Chưng    Một mạng duy nhất (kiến trúc N0) học nhãn thật + nhãn mềm của (A+B+C), nhãn mềm lấy từ    L1        CHƯA THỬ (cần GPU). Nhãn mềm có thông tin:
+      cất      thầy CHƯA THẤY chủ đề đó. Khi dùng thật chỉ chạy 1 mạng nên so ngang được với baseline.            NLL 1.036 so với 1.097 (tần suất nhãn) ở ZS;
+                                                                                                                  0.801 so với 1.033 ở Stance
+  Không dùng LRKF, không dùng LLM, một phương pháp cho cả 2 bộ.
+  Giới hạn biết trước: ở ZS nhãn mềm ít thông tin, AUC phe chỉ 55.7. (D) có thể không giúp ZS.
+
+3. TIỀN LỆ PHẢI TRÍCH (mới đọc tóm tắt qua tìm kiếm, phải đọc bản gốc trước khi viết bài)
+  Nhãn mềm từ thầy chưa thấy mẫu (cross-fitting): Dao et al. 2021, arXiv 2104.09732. Chưng cất cho stance: EMNLP 2021 main.511; Li & Caragea, Findings ACL
+  2023 (393), có chỉnh độ tự tin của thầy. Ghép mô hình và stacking là kỹ thuật quen thuộc.
+  -> KHÔNG nhận từng kỹ thuật là mới. Phần của đề tài: chia vai theo lỗi đo được, thầy lấy theo CHỦ ĐỀ, phiếu có dấu, và đối chứng tách từng phần tăng.
+
+4. VÒNG 1 TRÊN KAGGLE: 2 notebook (mỗi bộ một), mỗi notebook 19 lần huấn luyện (bậc thang: 15), lưu sau mỗi lần, chạy tiếp được
+  (V1) N0 thêm 2 seed cho mỗi phần trong 5 phần = 10 lần -> đối chứng N0 × 3 trên TRAIN NGOÀI MẪU (89 / 110 chủ đề, nhiều hơn dev).
+  (V2) Một mạng kiến trúc N0, học 100% train, 3 seed mỗi bản = 9 lần:
+         nhãn cứng (đối chứng) | nhãn cứng + nhãn mềm ngoài chủ đề (phương pháp) | nhãn cứng + làm mượt đều, cùng độ mềm (đối chứng "chỉ do nhãn mềm hơn").
+       Tỉ lệ trộn cố định 0.5, không dò. Lưu dự đoán dev MỌI epoch; epoch chọn chéo theo chủ đề trên dev cho cả 3 bản.
+       Không chấm V2 trên train ngoài mẫu vì thầy đã gián tiếp thấy nhãn của phần đó.
+
+5. TIÊU CHÍ, CHỐT TRƯỚC KHI CHẠY (Macro-F1; không sửa sau khi thấy số)
+  G1  Không chỉ do ghép: hệ (A+B+C) − N0 × 3 > 0 ở CẢ 2 bộ và TB hai bộ ≥ +1.0, trên train ngoài mẫu. Đối chứng được lấy bản tốt hơn trong 2 bản:
+      argmax, hoặc qua đúng bước B + C như hệ.
+  G2  Chưng cất có ích: nhãn mềm − nhãn cứng > 0 ở CẢ 2 bộ và TB hai bộ ≥ +1.0, trên dev; đồng thời TB hai bộ cao hơn bản làm mượt đều.
+  Viết "có ý nghĩa thống kê" chỉ khi CI 95% theo chủ đề không chứa 0.
+    G1 đạt, G2 đạt      -> hệ cuối = một mạng đã chưng cất + phiếu có dấu.         Sang vòng 2.
+    chỉ G1 đạt          -> hệ cuối = 6 mạng + phiếu có dấu, so với baseline ghép.  Sang vòng 2.
+    chỉ G2 đạt          -> hệ cuối = một mạng đã chưng cất.                         Sang vòng 2.
+    trượt cả hai        -> mức tăng chủ yếu do ghép mô hình: viết đúng như vậy, dừng hướng này.
+  VÒNG 2 (chỉ khi qua vòng 1): huấn luyện 3 baseline trên đúng 5 phần đó để so trên 89 / 110 chủ đề. Tốn GPU: một lần chạy SITPCL ở Stance đã đo là 4.1 giờ,
+  5 phần khoảng 20 giờ. Mục tiêu: hơn cả 3 baseline ≥ +1.0 ở cả 2 bộ.
+
+6. DỰ ĐOÁN TRƯỚC KHI CHẠY
+  G1: ZS nhiều khả năng dương; Stance sát 0 (N0 × 3 trên dev đã tăng 2.30 trong tổng 2.91). TB hai bộ quanh +1.0, tức khoảng 50 / 50.
+  G2: Stance khá hơn ZS. Không dám chắc đạt cả hai bộ.
+
+7. NHỮNG CHỖ DỄ TỰ LỪA MÌNH
+  - Đã thử 13 cách thêm nguồn và 11 cách dùng hàng xóm trên train ngoài mẫu. Dòng được chọn (cùng người + cha, con) chọn vì sửa L3, KHÔNG phải dòng cao nhất ở bộ nào;
+    chênh giữa các dòng gần nhau nằm trong nhiễu.
+  - Dev đã dùng nhiều lần, và mọi mạng (cả baseline) chọn epoch trên dev. Số dev lạc quan cho tất cả.
+  - E - O - R cũng từng đẹp trên dev rồi trượt test. Lần này không có bước dao động theo số vòng, nhưng ZS vẫn yếu ở hướng (dev 50.5%).
+  - Phiếu có dấu không giúp khi nền chỉ là một N0 (dev −0.12 ở ZS), và ở ZS làm giảm khi ghép cả 30 mạng (44.49 -> 43.78).
+  - TEST ĐÃ MỞ. Hệ này nghĩ ra sau khi thấy test: nếu chấm test thì chỉ một lần, sau vòng 2, và ghi rõ "thiết kế sau khi đã thấy test". Bằng chứng chính là
+    train ngoài mẫu.
+
+8. CÁCH CHẠY VÒNG 1
+  (1) Kaggle: notebooks/14_giai_phap_2/g2-zscsd.ipynb và g2-stance.ipynb, mỗi cái 1 phiên (được chạy song song). Save Version -> Save & Run All.
+  (2) Tải g2_zscsd_V1V2.zip và g2_stance_V1V2.zip về D:/KLTN, để nguyên file zip.
+  (3) python -X utf8 tools/g2_local.py  -> bảng, G1, G2, kết luận. Script không mở file g2_test_*.
+  Các chi tiết chưa ghi ở mục 4 - 5 (cách lấy N0 × 3, cách chọn epoch, xử lý lần bị sập) đã chốt trước khi chạy, ở đầu file tools/g2_local.py.
+  Notebook cũng ghi dự đoán test ra file riêng cho vòng sau, không chấm.

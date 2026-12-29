@@ -1,0 +1,83 @@
+=============================================================================
+ĐÓNG BĂNG HỆ E - O - R VÀ TIÊU CHÍ MỞ TEST (viết 2026-12-28)
+Script: tools/final_test.py. Tham số + mã SHA-256 của 45 file: results/final/dong_bang.json (mã file này bắt đầu bằng f9adad59d91ace3f).
+TRẠNG THÁI: ĐÃ DUYỆT 2026-12-28, trước khi mở test. Tiêu chí mục 4 CỐ ĐỊNH.
+  ĐÃ MỞ TEST 2026-12-28 22:30: KHÔNG ĐẠT, xem docs/KET_QUA_TEST.txt.
+=============================================================================
+
+0. TÓM TẮT
+  Hệ, tham số, baseline, tiêu chí và cả câu được phép viết đều chốt ở đây. Mở test đúng MỘT lần. Kết quả ra sao thì báo như vậy.
+  Hệ KHÔNG đổi sau khi mở: kết quả test chỉ quyết định được viết gì, không quyết định dùng module nào.
+
+1. HỆ
+  E  có lập trường không?   M1 v2, biến thể 'ctx-all' (chủ đề | cha | các lượt cũ + bài), 3 seed.        results/m1v2_dump/
+  R  cùng hay khác phe?     M2, biến thể 'pair+ctx', 3 seed.                                             results/m2_dump/
+  O  nghiêng về đâu?        w1 · [bộ chấm hướng đã huấn luyện, M4 'bai'] + w2 · [điền khuyết của PLM chưa huấn luyện];
+                            mỗi nguồn trừ TB của chính chủ đề đó.                                        results/m4_dump/, results/gp_dump/
+  Suy luận chung            mỗi người trong một chủ đề là một biến; cạnh có dấu lấy từ R; lan truyền niềm tin (40 vòng).
+  Quyết định                trung lập nếu E < τ; còn lại theo dấu của a·o + k·H.
+  Ba bản: bản i = seed thứ i của E + seed thứ i của R + mô hình phần i của O. Số báo cáo là TB 3 bản, KHÔNG gộp phiếu, vì baseline cũng là mô hình đơn.
+  Dùng dữ liệu của cả chủ đề ở đúng 2 chỗ: trừ TB chủ đề và đồ thị người dùng. Không chỗ nào dùng nhãn test. Phải nói rõ trong bài: hệ dự đoán
+    cho cả chủ đề một lượt, không phải từng bài riêng.
+
+2. THAM SỐ (học từ train ngoài mẫu và dev; không đổi nữa)
+                                   ZS-CSD                       Stanceosaurus
+    w1 (đã huấn luyện)             0.00                         2.95
+    w2 (kiến thức sẵn)             0.87                         0.95
+    (a, c, k, τ)                   (0.1, 1.0, 100, 0.4)         (1.0, 0.5, 100, 0.3)
+  Mỗi hệ dùng cho phép bỏ module có bộ tham số riêng, cũng chọn trên dev, ghi trong dong_bang.json.
+  Ở ZS, w1 = 0: phần hướng đã huấn luyện KHÔNG được dùng. Phải viết rõ điều này.
+
+3. BẢNG CHÍNH SẼ CÓ NHỮNG DÒNG NÀO
+  SITPCL (3 seed), Stanceosaurus baseline (3 seed), LRKF (ZS 2 seed, Stance 3 seed; patience 3; seed 42 của ZS không rõ patience nên không gộp),
+  N0 (mốc tự làm, 5 mô hình chia chéo), E - O - R (3 bản).
+  N0 chỉ học 80% chủ đề train nên chịu thiệt; ghi chú ngay dưới bảng. N0 phần 2 Stance là lần huấn luyện lại (KET_QUA_BAC_THANG mục 3).
+
+4. TIÊU CHÍ (Macro-F1; CI 95% bootstrap theo chủ đề, 2000 lần; hiệu = TB các bản)
+  T1  E - O - R cao hơn CẢ 3 baseline (SITPCL, Stanceosaurus baseline, LRKF) ở CẢ 2 bộ, hiệu TB > 0.
+  T2  Câu được viết cho từng so sánh:  cận dưới > 0 -> "cải thiện" ;  hiệu > 0 -> "nhỉnh hơn, chưa chắc chắn" ;
+                                       hiệu ≤ 0 -> "không hơn" ;  cận trên < 0 -> "kém hơn rõ".
+  T3  Một module được nhận là có đóng góp nếu bỏ nó thì hiệu TB giảm ở CẢ 2 bộ, và không bộ nào có CI chứng tỏ module gây hại.
+        bỏ E = thay bằng xác suất có lập trường của SITPCL           bỏ R = chỉ giữ "cùng người = cùng phe"
+        bỏ O = đảo hướng ngẫu nhiên theo từng chủ đề, TB 300 lần      bỏ suy luận chung = mỗi bài quyết định riêng
+  T4  So với N0 theo đúng cách viết của T2. Bộ nào hệ không hơn N0 thì không được viết "hơn mọi mốc so sánh" ở bộ đó.
+  KẾT LUẬN CHUNG
+    MẠNH        cả 6 so sánh ở T1 có cận dưới > 0        "cải thiện so với cả ba baseline trên cả hai bộ dữ liệu"
+    VỪA         T1 đạt                                   "cao hơn cả ba baseline trên cả hai bộ; có ý nghĩa thống kê ở: <liệt kê>"
+    MỘT BỘ      T1 chỉ đúng ở một bộ                     "cao hơn ở <bộ>; ở <bộ kia> thì không"
+    KHÔNG ĐẠT   còn lại                                  "chưa vượt được baseline"; phần đóng góp dựa vào phân tích module và bậc thang
+  T1 - T3 giữ nguyên ý của GIAI_PHAP_MOI mục 6. Thêm mới: T4 (vì bậc thang cho thấy N0 mạnh ngang baseline), định nghĩa "bỏ O", và bốn mức kết luận.
+
+5. TEST ĐÃ TỪNG BỊ NHÌN NHỮNG GÌ (phải viết trong bài)
+  - ĐÃ từng tính điểm trên test ở các bước trước: 3 baseline; E riêng, mọi biến thể (KET_QUA_M1V2); R riêng, và R ghép với hướng của LRKF
+    (KET_QUA_M2_M3); E ghép với LRKF (HC1, HC2).
+  - CHƯA từng: O, N0, và cả hệ E - O - R.
+  - Biến thể 'ctx-all' và 'pair+ctx' được chọn theo DEV, nhưng lúc chọn thì điểm test của chúng đã có người xem. Vì vậy đừng viết "test chưa từng dùng"; viết
+    "cả hệ và module hướng được chấm trên test đúng một lần, sau khi đóng băng; hai module còn lại từng được đo riêng trước đó".
+  - Điểm điền khuyết cho test đã tính sẵn ngày 2026-12-28 để khoá được mọi file đầu vào. Chỉ dùng câu và chủ đề, không dùng nhãn, không in điểm.
+  - Bước --kiem có nạp nhãn test vào bộ nhớ để đối chiếu thứ tự bài giữa các file. Không tính, không in điểm nào.
+
+6. DỰ ĐOÁN TRƯỚC KHI MỞ (để sau này đối chiếu)
+  Số dev bên dưới lạc quan, vì hệ được dò trên chính dev. Nếu mức tăng thật chỉ bằng một nửa dev thì xác suất thấy rõ (cận dưới > 0) là:
+                         tăng trên dev (chọn chéo)     nếu đúng bằng dev     nếu bằng một nửa
+    ZS      SITPCL             +4.52                        79%                  28%
+            St-base            +5.58                        92%                  39%
+            LRKF               +4.80                        91%                  37%
+            N0                 +4.67                        78%                  28%
+    Stance  SITPCL             +2.41                        28%                  10%
+            St-base            +1.77                        19%                   8%
+            LRKF               +2.46                        39%                  13%
+            N0                 +1.14                        12%                   6%
+  -> Dự đoán: "VỪA" hoặc "MỘT BỘ". "MẠNH" rất khó xảy ra vì Stance chỉ có 44 chủ đề test. Ở ZS, O chỉ đúng hướng 27 / 45 chủ đề dev nên kết quả
+     dao động nhiều theo may rủi của hướng.
+
+7. SAU KHI MỞ, KHÔNG ĐƯỢC
+  Đổi hệ, tham số, seed, baseline hay tiêu chí. Thử biến thể khác trên test rồi chọn. Bỏ dòng N0 hoặc bỏ phần báo cáo trượt.
+  Nếu phát hiện LỖI CODE sau khi mở: sửa, chấm lại, và báo cả hai lần kèm lý do.
+
+8. CÁCH CHẠY
+  python -X utf8 tools/final_test.py --thu         chạy thử, dev đóng vai test   -> results/final_thu_output.txt
+  python -X utf8 tools/final_test.py --kiem        kiểm 45 file còn y nguyên
+  python -X utf8 tools/final_test.py --mo-test     MỞ TEST (chỉ sau khi được duyệt)   -> lưu vào results/final_test_output.txt
+  Đã kiểm: chọn chéo trên dev ra đúng 12 / 12 con số của results/gp_dev_output.txt; đổi 1 file thì script từ chối; dữ liệu test dựng được, đủ
+  2584 và 2905 bài, khớp thứ tự với mọi baseline.

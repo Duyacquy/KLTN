@@ -1,0 +1,235 @@
+{
+ "he": {
+  "zscsd": {
+   "w1": 0.0,
+   "w2": 0.873638452867455,
+   "sd1": 1.4717774366074767,
+   "sd2": 1.1840234966426473,
+   "he": {
+    "E - O - R": {
+     "tham_so": [
+      0.1,
+      1.0,
+      100,
+      0.4
+     ],
+     "sd_dev": [
+      0.6882648954585147,
+      0.6882648954585147,
+      0.6882648954585147
+     ],
+     "dev": 46.72
+    },
+    "E thay bằng SITPCL": {
+     "tham_so": [
+      0.1,
+      1.0,
+      100,
+      0.5
+     ],
+     "sd_dev": [
+      0.6882648954585147,
+      0.6882648954585147,
+      0.6882648954585147
+     ],
+     "dev": 44.84
+    },
+    "bỏ R (giữ cùng người = cùng phe)": {
+     "tham_so": [
+      0.25,
+      0,
+      1,
+      0.4
+     ],
+     "sd_dev": [
+      0.6882648954585147,
+      0.6882648954585147,
+      0.6882648954585147
+     ],
+     "dev": 44.76
+    },
+    "bỏ R và cùng người (từng bài riêng)": {
+     "tham_so": [
+      1.0,
+      0,
+      0,
+      0.4
+     ],
+     "sd_dev": [
+      0.6882648954585147,
+      0.6882648954585147,
+      0.6882648954585147
+     ],
+     "dev": 45.21
+    },
+    "O chỉ có phần huấn luyện": {
+     "tham_so": [
+      0.5,
+      1.0,
+      100,
+      0.4
+     ],
+     "sd_dev": [
+      0.9385483640774603,
+      1.0115647158906977,
+      1.0238500729876012
+     ],
+     "dev": 44.61
+    },
+    "O chỉ có kiến thức sẵn": {
+     "tham_so": [
+      0.1,
+      1.0,
+      100,
+      0.4
+     ],
+     "sd_dev": [
+      0.7878143334917236,
+      0.7878143334917236,
+      0.7878143334917236
+     ],
+     "dev": 46.72
+    }
+   }
+  },
+  "stance": {
+   "w1": 2.9457636689261393,
+   "w2": 0.954269832839276,
+   "sd1": 2.8360743781333917,
+   "sd2": 0.7617051027900246,
+   "he": {
+    "E - O - R": {
+     "tham_so": [
+      1.0,
+      0.5,
+      100,
+      0.3
+     ],
+     "sd_dev": [
+      3.045182929450599,
+      3.457050620559295,
+      3.077431709538358
+     ],
+     "dev": 58.92
+    },
+    "E thay bằng SITPCL": {
+     "tham_so": [
+      1.0,
+      0.5,
+      1,
+      0.45
+     ],
+     "sd_dev": [
+      3.045182929450599,
+      3.457050620559295,
+      3.077431709538358
+     ],
+     "dev": 58.17
+    },
+    "bỏ R (giữ cùng người = cùng phe)": {
+     "tham_so": [
+      0.25,
+      0,
+      100,
+      0.3
+     ],
+     "sd_dev": [
+      3.045182929450599,
+      3.457050620559295,
+      3.077431709538358
+     ],
+     "dev": 57.93
+    },
+    "bỏ R và cùng người (từng bài riêng)": {
+     "tham_so": [
+      1.0,
+      0,
+      0,
+      0.3
+     ],
+     "sd_dev": [
+      3.045182929450599,
+      3.457050620559295,
+      3.077431709538358
+     ],
+     "dev": 57.15
+    },
+    "O chỉ có phần huấn luyện": {
+     "tham_so": [
+      0.5,
+      0.5,
+      100,
+      0.3
+     ],
+     "sd_dev": [
+      0.9287221563692138,
+      1.0704854099050123,
+      0.9446964838887394
+     ],
+     "dev": 59.0
+    },
+    "O chỉ có kiến thức sẵn": {
+     "tham_so": [
+      0.5,
+      0.5,
+      1,
+      0.3
+     ],
+     "sd_dev": [
+      1.0117617960332586,
+      1.0117617960332586,
+      1.0117617960332586
+     ],
+     "dev": 51.82
+    }
+   }
+  }
+ },
+ "sha256": {
+  "data/ZS-CSD/train_data.json": "859a269b83d1d4837954386e11bfd88bc6c7e96a7084c87dbb2bda06f4046c4b",
+  "data/ZS-CSD/dev_data.json": "d206e528ff6e8af3d67b1dcd586d0e95169e134aa034a9a94b6a67e0c7d64b1e",
+  "data/ZS-CSD/test_data.json": "82f6488b27a6af80204c67f598ff4a6ce92d86865edf8bfd07647e39625ccb0b",
+  "data/Stanceosaurus_reconstructed_dialogues/train_conversations.json": "682f750c6d4b2b39af867c9597acb70d7175d3f53f9d79601c77d622e6ef0994",
+  "data/Stanceosaurus_reconstructed_dialogues/dev_conversations.json": "b4ee5f3b4df721d5df02e071d817c0f1304b12db81a22fe0bf17d6aba0ca4baf",
+  "data/Stanceosaurus_reconstructed_dialogues/test_conversations.json": "f4024aa13129c12029cc6d80851815c45a0fca40ac60ff38246cda7310f0ca90",
+  "results/sitpcl_dump/sitpcl_dump_zh_seed42.json": "d139f87d8ef6bbd83009bd2fef20ae802b6a66c374be1a17d1473a96faa9193c",
+  "results/sitpcl_dump/sitpcl_dump_zh_seed1234.json": "b88fa2e58a7440bb7871457aa82c4eb6e83caaac3c4b962e423f7f5f1110a2ad",
+  "results/sitpcl_dump/sitpcl_dump_zh_seed2025.json": "aef8a09210e41dee65cfc865c40abc45c09378afb58716bcd264a6fe3f8d9f19",
+  "results/stbase_dump/stbase_dump_zh_seed42.json": "c34d1fe90dea780b73d45425e8a7504b8b3da1426184678c0112fa44d951ecc7",
+  "results/stbase_dump/stbase_dump_zh_seed1234.json": "31b72d4697ecdaaf82133c58c3d4dce43961cc68be69592b4130592c3b2fe61d",
+  "results/stbase_dump/stbase_dump_zh_seed2025.json": "98e97bdf9efd28e536945b8451f482f5f6748be021f5f1fe6e872eab45dbf5e8",
+  "results/scd_dump/scd_dump_zh_LRKFv1_seed1234_p3.json": "b0a87d40cb8aa64407c4169512a2129041a1f6e80ec4e72ae4619178ec27f7cd",
+  "results/scd_dump/scd_dump_zh_LRKFv1_seed2025_p3.json": "b072e527d374cef696dcd3fa82fc64201d8a412f044969cddaf25570d5673528",
+  "results/sitpcl_dump/sitpcl_dump_en_seed42.json": "4a9545e229f87c3efab5f0155e2144239bbfff08722f8021c6f968cd9936a61d",
+  "results/sitpcl_dump/sitpcl_dump_en_seed1234.json": "af4022df3c6e1e46973fefa760d6baceca305ef5532ac231e08dbe3748e7401e",
+  "results/sitpcl_dump/sitpcl_dump_en_seed2025.json": "98431d34c1e9e05b0f0c4c9cb8e1244900ed251ecd60a0f64b44d5c8690cf2e1",
+  "results/stbase_dump/stbase_dump_en_seed42.json": "9e1b73a1c25a91755de3a5bbe121df2c9b243d35349a07c7011b299c6dad56c1",
+  "results/stbase_dump/stbase_dump_en_seed1234.json": "5af0ad0f2f0ebc04c04f6549157a74bf8752b1619950037e042fe03021b3a8f4",
+  "results/stbase_dump/stbase_dump_en_seed2025.json": "38ae718201656740907c5c29a5c1fbdcebb16b018a747552a43b0709c86ea29e",
+  "results/scd_dump/scd_dump_en_LRKFunified_seed42_p3.json": "2d9c01ae57d7ad6b8c7238c7b0e4e6c6821391314bd56eead944d13566175400",
+  "results/scd_dump/scd_dump_en_LRKFunified_seed1234_p3.json": "4ef3738af056816f503317218e16a06d4c5b758963eb95b807d15390db24a227",
+  "results/scd_dump/scd_dump_en_LRKFunified_seed2025_p3.json": "12617c8f6bd232344490dfff0906a14040112ef2448503581009adb6764af3aa",
+  "results/m1v2_dump/m1v2_dump_zscsd.json": "f61b12d56bd5415ad0014aaa4e8d63dd30c73b0fe710cbe815d201eeeca422e7",
+  "results/m2_dump/m2_dump_zscsd.json": "f32a2a6e72eea39382e90e2d2c00965ef4d4114e339806750e981118339d7a8b",
+  "results/m4_dump/m4_dump_zscsd_bai.json": "e42000fce1e346f323572515fa6235f3e9a7266196cce86b49f2e3c708cbf6dd",
+  "results/m4_dump/m4_test_zscsd_bai.json": "c14b3b3f51348f3867808c2fe3365f7f861e7b0e931257ecc6ddbb11bf7f68ef",
+  "results/bt_dump_sua/bt_zscsd_A.zip": "53215338257b14fb4909af867cf27d2fb303637ea0609e4adf379599b3661e6e",
+  "results/m4_dump/m4_base_zscsd.json": "83b381c2cd498ee8ae8d894bd0a6426199c0a8f12481c96e8a4097a74cf50ee1",
+  "results/gp_dump/cloze_dev_zscsd.json": "3e919312bb8aff76ac400995b949d2d07c7f4b498e82b03d2c9cfb8302de2e4c",
+  "results/gp_dump/cloze_test_zscsd.json": "8c7ea625bfe3c08572d9da169213d5fc0c8695b3a013dddcd3bc86d2f7cf9b6c",
+  "results/m1v2_dump/m1v2_dump_stance.json": "02b3c5ce833813ca9818faccee8b34ebaf461d7775a06a2151811b40a940d56a",
+  "results/m2_dump/m2_dump_stance.json": "79d32331321d5149dd09bfa48cbe4ae04353781f11128ca834e58abeb0521a47",
+  "results/m4_dump/m4_dump_stance_bai.json": "fdc5bb12837d05ace799c13147b1c700aaee16a04112eb1b8c39708518519c4d",
+  "results/m4_dump/m4_test_stance_bai.json": "4239551e2e62538158c2f97c063d2ecbb997e079c16ccfc7ca9d3600b32109d9",
+  "results/bt_dump_sua/bt_stance_A.zip": "b16f00a06f63ee2212b41eb6a4c11e4c6ae177e7906f6b9e3eb175da23afc310",
+  "results/m4_dump/m4_base_stance.json": "746e91f52c3a24c3d15e510f77f81749ba5a9b04239b2fad1688c08d98fad1bb",
+  "results/gp_dump/cloze_dev_stance.json": "1e079ecd24a8832ef539a4e491c22901febf8300498ec25d7a3998f3c3b4001d",
+  "results/gp_dump/cloze_test_stance.json": "f3e041295a7a3943d9ecd35cb03271b81de1ee25c74443344c2989baefce1c54",
+  "tools/final_test.py": "faa279e586679c6373dc733f3713e9d3084747fc15df499232abf5a76b4ec13b",
+  "tools/bt_local.py": "d7beadae669188d13e7bc21b36cef7b9f57b1a0e23fc920a8ae8dcb224c45a07",
+  "tools/m4_local.py": "37f15a2f224f5c3a992b91d4451807076723f0b30c86084eb8d9a98f178b8350",
+  "tools/m1_hc_test.py": "b527414cb792d076d4fa40c0ae76c2b69904a06d30f614461d44bfc6bbfd494d",
+  "tools/nbgen/m4_data.py": "89728cd4d29debc3a843abe27e3415b43e7ce7848c054f7c12423656ec8572f7",
+  "tools/nbgen/bt_data.py": "904bffa2a858fcaf730ce0032b7fffad48cdb1daccb25789b1aea8816f3b407d"
+ }
+}

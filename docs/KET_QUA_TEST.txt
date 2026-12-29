@@ -1,0 +1,64 @@
+=============================================================================
+KẾT QUẢ TEST CỦA HỆ E - O - R (mở test 2026-12-28 22:30, một lần, sau khi tiêu chí được duyệt)
+Hệ + tiêu chí chốt trước: docs/DONG_BANG_HE.txt. Bảng gốc: results/final_test_output.txt.
+Kiểm lại bằng code viết riêng: results/final_check_output.txt. Kiểm hội tụ: results/bp_check_output.txt.
+=============================================================================
+
+0. KẾT LUẬN THEO TIÊU CHÍ: KHÔNG ĐẠT
+  Câu được phép viết: "E - O - R chưa vượt được baseline". Phần đóng góp dựa vào phân tích module và bậc thang.
+
+  Macro-F1 (TB các bản ± ĐLC)        ZS-CSD             Stanceosaurus
+    SITPCL                           43.42 ± 0.43       56.70 ± 0.72
+    Stanceosaurus baseline           39.87 ± 0.40       56.64 ± 0.80
+    LRKF                             43.12 ± 2.49       58.32 ± 0.72
+    N0 (mốc tự làm, học 80% chủ đề)  42.12 ± 1.33       58.56 ± 2.52
+    E - O - R                        41.49 ± 0.23       57.02 ± 0.53
+
+  E - O - R trừ                      ZS-CSD                        Stanceosaurus
+    SITPCL                           −1.93 [−6.26, +2.55]          +0.33 [−2.77, +3.56]
+    Stanceosaurus baseline           +1.62 [−1.79, +5.16]          +0.38 [−1.68, +2.43]
+    LRKF                             −1.63 [−5.94, +2.50]          −1.30 [−3.90, +1.28]
+    N0                               −0.63 [−4.59, +3.58]          −1.54 [−3.38, +0.17]
+  T1 TRƯỢT ở cả 2 bộ.   T2: không so sánh nào được viết "cải thiện"; cũng không so sánh nào "kém hơn rõ".   T4: không hơn N0 ở cả 2 bộ.
+  T3 (bỏ module thì giảm ở cả 2 bộ): E, R, suy luận chung ĐẠT;  O KHÔNG (ZS +0.59, Stance −9.29).
+     Nhưng với E, R, suy luận chung, mọi CI đều chứa 0 -> viết "bỏ đi thì giảm nhẹ ở cả hai bộ, chưa có ý nghĩa thống kê", không viết "chứng minh".
+  Dự đoán trước khi mở là "VỪA" hoặc "MỘT BỘ": SAI, kết quả kém hơn dự đoán.
+
+1. KẾT QUẢ CÓ ĐÚNG KHÔNG
+  Tính lại từ file gốc bằng code viết riêng: 4 baseline trùng cả 8 số; E - O - R ở Stance trùng (57.02); ở ZS ra 41.82 thay vì 41.49.
+  Nguyên nhân lệch: ở ZS, bước LAN TRUYỀN NIỀM TIN KHÔNG HỘI TỤ, nó dao động, nên kết quả phụ thuộc dừng ở vòng nào (Stance hội tụ tốt).
+    Số vòng                          20      30      40*     50      80      200         (* = bản đóng băng, số chính thức)
+    ZS test                         42.13   39.92   41.49   42.10   41.58   41.23      -> mọi giá trị đều dưới SITPCL và LRKF: kết luận không đổi
+    ZS dev, chọn chéo               43.40   42.08   46.27   44.49   44.43   41.75      -> 46.27 là giá trị CAO NHẤT trong 6
+    ZS bậc thang, N5 − N0           +3.72   +3.95   +3.55   +4.38   +2.89   +4.57      -> chiều không đổi; ở 80 vòng CI chứa 0
+    Stance                          không đổi quá 0.4 ở cột nào
+  Đây là điểm yếu của thiết kế (đồ thị ZS nhiều cạnh "khác phe" và cạnh mạnh), không phải lỗi gõ code. Không sửa rồi chấm lại, vì sửa bây giờ là chọn
+    cách làm sau khi đã thấy test. Trong bài phải nêu.
+
+2. ĐÍNH CHÍNH
+  Số dev của ZS đã báo trước đây (46.27, hơn baseline khoảng 4.5 - 5.6 điểm, "có ý nghĩa") LẠC QUAN: trúng số vòng cho giá trị cao nhất. Khoảng thật là
+  41.8 - 46.3, tức mức tăng so với baseline từ gần 0 tới khoảng 5. Đừng dùng "+4.5" hay "có ý nghĩa trên dev" trong bài.
+
+3. VÌ SAO KHÔNG VƯỢT ĐƯỢC
+  Thước đo riêng (dev -> test)               ZS-CSD               Stanceosaurus
+    E, AUC có lập trường                     71.0 -> 71.1         79.1 -> 79.8        giữ vững
+    R, AUC quan hệ                           78.6 -> 80.5         83.8 -> 82.4        giữ vững
+    O, chủ đề đúng hướng                     27/45 -> 24/45       28/31 -> 32/35      ZS gần như tung đồng xu
+  (a) ZS hỏng ở HƯỚNG. Đảo hướng ngẫu nhiên theo chủ đề còn được TB 42.08, không kém hệ thật (41.49). Cả 5 hệ đều chỉ đúng hướng 49 - 55% số bài. Chưa hệ
+      nào biết một người ủng hộ hay phản đối một chủ đề tiếng Trung chưa từng thấy.
+  (b) Stance: module làm đúng việc riêng nhưng Macro-F1 không hơn, giống bài học của bậc thang.
+  (c) Khác biệt giữa các hệ nhỏ hơn nhiễu. So từng cặp trong 5 hệ: ZS chỉ 2 / 10 cặp, Stance chỉ 1 / 10 cặp có CI không chứa 0, đều là hơn
+      Stanceosaurus baseline (chưa hiệu chỉnh cho việc so nhiều cặp). Với khoảng 45 chủ đề test, khác biệt dưới khoảng 4 điểm hầu như không thấy được.
+
+4. NHỮNG GÌ VẪN VIẾT ĐƯỢC
+  (1) Quan hệ cùng / khác phe: không dạy thì module không tự học được (AUC 52 - 66); dạy trực tiếp lên khoảng 80 và chuyển được sang chủ đề mới ở cả 2 ngôn
+      ngữ (test 80.5 / 82.4).
+  (2) Nhưng quan hệ tốt không kéo Macro-F1 lên. Kết quả âm này được kiểm có tiêu chí chốt trước.
+  (3) Mốc đơn giản N0 ngang các mô hình đã công bố ở cả 2 bộ.
+  (4) So sánh trên khoảng 45 chủ đề test với một vài seed chưa đủ để xếp hạng các mô hình; nên báo CI theo chủ đề.
+  (5) Nút thắt ở ZS là hướng, và huấn luyện trên chủ đề khác không giải được nút thắt đó (M4: 61 / 134).
+  (6) Bản dựng lại Stanceosaurus dạng hội thoại, và 3 baseline chạy lại trên cả 2 bộ.
+
+5. TEST TỪ NAY
+  Đã mở. Mọi hệ mới nghĩ ra sau thời điểm này mà chấm trên test này thì phải ghi "chọn sau khi đã thấy test". Muốn có xác nhận sạch thì cần dữ liệu khác, hoặc
+  chấm chéo trên train với tiêu chí chốt trước.

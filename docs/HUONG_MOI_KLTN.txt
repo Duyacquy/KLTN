@@ -16,10 +16,13 @@ TRẠNG THÁI HIỆN TẠI (cập nhật cuối ngày 2026-12-09): M2 đạt; M3
     thông tin riêng. Số +1.58 ở trên (LRKF cũ, có ngưỡng) được thay bằng số này.
   CẬP NHẬT 2026-12-27: M4 ĐÃ CHẠY (KET_QUA_M4). ZS trượt cổng G0: 61/134 = may rủi; Stance 112/123. Dừng M4, không mở test.
   CẬP NHẬT 2026-12-27 (cuối ngày): ĐỀ XUẤT GIẢI PHÁP ĐẦU CUỐI E – O – R, không dùng LRKF: docs/GIAI_PHAP_MOI.txt (đã duyệt).
-    Dev: ZS 46.27, Stance 58.80, hơn cả 3 baseline (ZS có ý nghĩa, Stance chưa). Chưa có số test.
+    Dev: ZS 46.27, Stance 58.80, hơn cả 3 baseline (ZS có ý nghĩa, Stance chưa).
+    [ĐÍNH CHÍNH 2026-12-28: số ZS 46.27 lạc quan do lan truyền niềm tin không hội tụ; đổi số vòng thì ra 41.8 - 46.3. Trên TEST hệ KHÔNG ĐẠT. docs/KET_QUA_TEST.txt]
     Nâng E: thử 7 ý trên CPU, không ý nào đạt -> giữ nguyên E (docs/KET_QUA_E.txt).
     Mổ xẻ module của LRKF / SITPCL / Stance-base: docs/PHAN_TICH_MODULE.txt.
-    Thí nghiệm bậc thang N0-N5: đã duyệt, code xong, chờ chạy Kaggle (docs/BAC_THANG_THIET_KE.txt).
+    Thí nghiệm bậc thang N0-N5: đã xong 2026-12-28, luận điểm chính KHÔNG ĐẠT (ZS +3.55, Stance −1.83); hệ cuối giữ E - O - R (docs/KET_QUA_BAC_THANG.txt).
+    Đã đóng băng hệ (docs/DONG_BANG_HE.txt) và MỞ TEST 2026-12-28: KHÔNG ĐẠT, chưa vượt được baseline (docs/KET_QUA_TEST.txt).
+    GIẢI PHÁP 2 (duyệt 2026-12-28, đang chạy vòng 1): chuyên gia theo vai + phiếu có dấu + chưng cất, docs/GIAI_PHAP_2.txt.
 =============================================================================
 
 0. QUYẾT ĐỊNH ĐÃ CHỐT

@@ -33,7 +33,8 @@ Output: results/gp_errors_output.txt, results/gp_dev_output.txt.
 
 2. TỪNG MODULE
   E — CÓ THAM GIA KHÔNG (sửa lỗi 4)
-    Đọc chủ đề + cả chuỗi từ bài gốc, có trí nhớ dọc chuỗi, học từ nhãn của MỌI lượt. Hiện có: M1 v2, biến thể 'ctx-all'.
+    Đọc chủ đề + bài cha + các lượt cũ hơn + bài, trong một lần đọc. Hiện có: M1 v2, biến thể 'ctx-all'.
+    (Sửa 2026-12-28: bản cũ ghi "có trí nhớ dọc chuỗi", đó là biến thể 'chain', KHÔNG phải bản đang dùng.)
     Vì sao: 63% bài có lập trường ở ZS không nhắc tới chủ đề, và chủ đề trôi dần theo chuỗi (docs/M1_PHAN_TICH.txt mục 8, 10).
   R — CÙNG PHE VỚI AI (sửa lỗi 3)
     Đọc bình luận + bình luận nó trả lời, đoán cùng / khác phe. Nhãn cặp suy từ nhãn cây hội thoại, không phải gán thêm. Hiện có: M2.
@@ -50,6 +51,7 @@ Output: results/gp_errors_output.txt, results/gp_dev_output.txt.
     Nút = người dùng trong một chủ đề (cùng người = cùng phe). Cạnh = R. Bằng chứng tại nút = tổng (E × O) các bài của người đó.
     Lan truyền niềm tin (belief propagation), 4 tham số, chọn trên dev.
 
+  [ĐÍNH CHÍNH 2026-12-28: số ZS 46.27 lạc quan do lan truyền niềm tin không hội tụ; đổi số vòng thì ra 41.8 - 46.3. Trên TEST hệ KHÔNG ĐẠT. docs/KET_QUA_TEST.txt]
 3. KẾT QUẢ THĂM DÒ TRÊN DEV (Macro-F1, TB 3 bản, tham số chọn chéo theo chủ đề; CI 95% bootstrap theo chủ đề)
                                         ZS-CSD                         Stanceosaurus
   SITPCL                                41.75                          56.40
@@ -103,8 +105,9 @@ Output: results/gp_errors_output.txt, results/gp_dev_output.txt.
      báo nhầm trung lập thành có lập trường). Cách làm: cho mô hình thấy cùng bình luận với một chủ đề KHÁC cùng lĩnh vực và buộc
      điểm E ở chủ đề đó thấp hơn (ý đã ghi ở M1V2_DE_XUAT bước 2). Cần thử nhanh trên CPU trước, rồi mới viết notebook.
   Bước 1b (đề xuất thay thế, chờ quyết định) — chấm chéo cả hệ trên train để biết chắc module nào đáng giữ (KET_QUA_E mục 5).
-  Bước 1c (ĐÃ DUYỆT 2026-12-27, thay cho 1b; code xong, chờ chạy Kaggle) — thí nghiệm bậc thang N0-N5, gộp luôn bước 2. Thiết kế: docs/BAC_THANG_THIET_KE.txt.
+  Bước 1c (ĐÃ DUYỆT 2026-12-27, thay cho 1b; ĐÃ XONG 2026-12-28: luận điểm chính KHÔNG ĐẠT (ZS +3.55, Stance −1.83), hệ cuối giữ E - O - R; docs/KET_QUA_BAC_THANG.txt) — thí nghiệm bậc thang N0-N5, gộp luôn bước 2. Thiết kế: docs/BAC_THANG_THIET_KE.txt.
   Bước 2 (tùy chọn) — huấn luyện chung 3 module qua lớp suy luận, so với huấn luyện riêng. Chỉ giữ nếu không kém.
+  [2026-12-28: bản đóng băng và tiêu chí T1 - T4 chính thức ở docs/DONG_BANG_HE.txt; ĐÃ MỞ TEST, KHÔNG ĐẠT: docs/KET_QUA_TEST.txt]
   Bước 3 — đóng băng hệ, mở test MỘT lần. Tiêu chí ĐỀ XUẤT (chốt khi được duyệt, trước khi tính bất kỳ số test nào):
      T1  Macro-F1 cao hơn SITPCL, Stanceosaurus baseline và LRKF ở cả hai dataset (hiệu TB > 0).
      T2  Chỉ viết "cải thiện" ở so sánh nào có cận dưới CI > 0; còn lại viết "nhỉnh hơn" hoặc "ngang".

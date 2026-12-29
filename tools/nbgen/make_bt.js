@@ -54,3 +54,54 @@ for (const [ds, key] of [['ZS-CSD', 'zscsd'], ['Stanceosaurus', 'stance']]) for 
   fs.writeFileSync(NB(fn), JSON.stringify(nb, null, 1) + '\n');
   console.log('wrote', path.relative(path.resolve(__dirname, '..', '..'), NB(fn)));
 }
+
+// Sửa mốc bị hỏng (docs/KET_QUA_BAC_THANG.txt mục 3): huấn luyện lại đúng 1 lần N0 phần 2 của Stance, seed khác. Code huấn luyện giữ nguyên văn.
+{
+  n = 0;
+  const fn = 'bt-sua-N0-stance.ipynb';
+  const md = [
+    '# Bậc thang — sửa mốc N0 bị sập (Stanceosaurus, phần 2)',
+    '',
+    '**Vì sao:** trong 60 lần huấn luyện có đúng 1 lần bị sập (loss 1.05 → 1.02 suốt 5 epoch), rơi vào mốc N0, làm mốc yếu giả. Quy tắc chốt trước khi chạy lại: `docs/KET_QUA_BAC_THANG.txt` mục 3.',
+    '',
+    '**1 lần huấn luyện** với seed 144 (= 44 + 100). Nếu vẫn sập (loss epoch cuối > 90% loss epoch đầu) thì tự chạy thêm 1 lần với seed 244. Mọi thứ khác giữ nguyên.',
+    '',
+    '**Notebook không in số nào trên test.**',
+    '',
+    '**Cần tải về đúng 1 file:** `bt_stance_rieng.zip` (tab Output) → để vào thư mục gốc `D:/KLTN`, rồi chạy `python -X utf8 tools/bt_merge.py`.',
+    '',
+    '**Cài đặt Kaggle:** GPU T4 hoặc P100, Internet ON, dataset Stanceosaurus reconstructed (train_conversations.json…), bật secret `HF_TOKEN` cho notebook này.',
+  ].join('\n');
+  const last = `# --- Quy tắc sập (chốt trước khi chạy): loss epoch cuối > 90% loss epoch đầu -> chạy lại 1 lần với seed + 200. Không nhìn điểm. ---
+SAP = 0.9
+_a, _b = 'bt_stance_N0_2.json', 'bt_test_stance_N0_2.json'
+_sap = lambda d: d['log'][-1]['loss'] > SAP * d['log'][0]['loss']
+_d = json.load(open(os.path.join(OUT, _a), encoding='utf-8')); _keep = [_a, _b]
+if _sap(_d):
+    print(f"[SỬA] seed {_d['seed']} vẫn sập -> chạy lại với seed {_d['seed'] + 100}")
+    os.replace(os.path.join(OUT, _a), os.path.join(OUT, 'sap_1.json')); _keep.append('sap_1.json')
+    CFG['seed'] += 100; _r, _t = train_run('N0', 2)
+    json.dump(_t, open(os.path.join(OUT, _b), 'w', encoding='utf-8')); json.dump(_r, open(os.path.join(OUT, _a), 'w', encoding='utf-8')); _d = _r
+with zipfile.ZipFile(os.path.join(OUT, 'bt_stance_rieng.zip'), 'w', zipfile.ZIP_DEFLATED) as z:
+    for f in _keep:
+        z.write(os.path.join(OUT, f), f)
+print('=' * 100)
+print(f"seed {_d['seed']}: loss {[e['loss'] for e in _d['log']]} -> {'VẪN SẬP, dừng ở đây' if _sap(_d) else 'KHÔNG sập, dùng được'}")
+print('TẢI VỀ (tab Output) đúng 1 file: bt_stance_rieng.zip -> để vào D:/KLTN, rồi chạy: python -X utf8 tools/bt_merge.py')`;
+  const nb = {
+    cells: [
+      cell('markdown', md),
+      cell('code', "!pip install -q transformers scikit-learn emoji\nDATASET = 'stance'\nPART = 'A'\nRUNS = ['N0']\nFOLDS = [2]"),
+      cell('code', H('hf_login_cell.py')),
+      cell('code', H('m4_data.py')),
+      cell('code', "CFG_ALL['stance']['seed'] += 100      # seed gốc 42 -> 142, nên phần 2 dùng seed 144 thay cho 44; cách chia phần không đổi"),
+      cell('code', H('bt_data.py')),
+      cell('code', H('bt_model.py')),
+      cell('code', last),
+    ],
+    metadata: { kernelspec: { display_name: 'Python 3', language: 'python', name: 'python3' }, language_info: { name: 'python' } },
+    nbformat: 4, nbformat_minor: 5,
+  };
+  fs.writeFileSync(NB(fn), JSON.stringify(nb, null, 1) + '\n');
+  console.log('wrote', path.relative(path.resolve(__dirname, '..', '..'), NB(fn)));
+}

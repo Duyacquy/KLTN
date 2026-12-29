@@ -1,0 +1,22 @@
+D:\KLTN\tools\g2_pretest\4_diag.py:15: RuntimeWarning: Mean of empty slice.
+  print(f'  {n:<13}{100 * np.mean([(p.argmax(1) == y).mean() for p in v]):>8.1f}{100 * np.mean([p.max(1).mean() for p in v]):>10.1f}{np.mean([ece(p, y) for p in v]):>7.1f}{100 * np.mean([(p.argmax(1) != y)[m].mean() for p, m in zip(v, q)]):>14.1f}% của {100 * np.mean([m.mean() for m in q]):.0f}%{100 * np.mean([d[0] for d in ds_]):>19.1f}%{100 * np.mean([d[1] for d in ds_]):>24.1f}%')
+numpy\_core\_methods.py:144: RuntimeWarning: invalid value encountered in scalar divide
+  ret = ret.dtype.type(ret / rcount)
+
+### ZS-CSD DEV
+                 đúng %  tự tin %    ECE  tự tin ≥ 90% mà sai  hai seed đoán khác nhau   ... đảo ủng hộ/phản đối
+  SITPCL           42.0      73.9   31.9          46.6% của 27%               37.2%                    18.3%
+  Stance-base      41.4      61.0   19.9          44.0% của 22%               43.3%                    23.5%
+  LRKF             42.6      58.0   15.4          30.4% của 13%               48.0%                    26.6%
+  N0               42.4      53.1   10.8           nan% của 2%               43.0%                    21.8%
+  N0 trên train NGOÀI MẪU: đúng 43.5%, tự tin 53.3%, ECE 9.8; theo chủ đề đúng từ 34% (10% thấp nhất) đến 54%
+  loss huấn luyện N0 epoch đầu -> cuối: 1.10->0.46, 1.11->0.37, 1.11->0.26, 1.11->0.17, 1.13->0.20 | epoch được chọn: 1, 1, 2, 2, 2
+
+### Stanceosaurus DEV
+                 đúng %  tự tin %    ECE  tự tin ≥ 90% mà sai  hai seed đoán khác nhau   ... đảo ủng hộ/phản đối
+  SITPCL           58.5      75.3   17.0          20.5% của 29%               26.8%                     9.3%
+  Stance-base      58.4      84.9   26.6          33.3% của 58%               25.3%                     8.4%
+  LRKF             57.9      77.4   19.6          22.6% của 37%               28.1%                     8.2%
+  N0               59.1      85.9   26.8          32.1% của 58%               26.4%                     9.2%
+  N0 trên train NGOÀI MẪU: đúng 60.5%, tự tin 86.1%, ECE 25.8; theo chủ đề đúng từ 46% (10% thấp nhất) đến 77%
+  loss huấn luyện N0 epoch đầu -> cuối: 1.08->0.04, 1.02->0.29, 1.03->0.03, 1.04->0.05, 1.02->0.02 | epoch được chọn: 6, 2, 6, 6, 7

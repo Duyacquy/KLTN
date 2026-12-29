@@ -1,0 +1,87 @@
+*** CHẠY THỬ: dev đóng vai test, tham số chọn trên chính dev -> số bị LẠC QUAN, không phải kết quả ***
+
+[zscsd] dev chọn chéo, để đối chiếu với results/gp_dev_output.txt: {'E - O - R': 46.27, 'E thay bằng SITPCL': 42.64, 'bỏ R (giữ cùng người = cùng phe)': 44.59, 'bỏ R và cùng người (từng bài riêng)': 45.21, 'O chỉ có phần huấn luyện': 42.21, 'O chỉ có kiến thức sẵn': 46.27}
+
+================================================================================================================
+ZS-CSD — DEV: 2576 bài, 45 chủ đề | w huấn luyện 0.00, kiến thức sẵn 0.87 | (a, c, k, τ) = (0.1, 1.0, 100, 0.4)
+================================================================================================================
+                                          Macro-F1 (TB ± ĐLC)   ủng hộ / phản đối / trung lập  đúng hướng
+  SITPCL                                        41.75 ± 0.23               34.7 / 41.4 / 49.1       51.3%
+  Stance-base                                   40.69 ± 1.52               38.5 / 33.1 / 50.5       50.3%
+  LRKF                                          41.46 ± 0.74               33.8 / 37.8 / 52.9       50.3%
+  N0                                            41.60 ± 1.07               34.3 / 37.6 / 52.9       48.9%
+  E - O - R                                     46.72 ± 1.26               41.8 / 44.3 / 54.0       56.0%
+
+  Hiệu Macro-F1, CI 95% bootstrap theo chủ đề:
+    E - O - R − SITPCL        +4.98 [+1.57, +8.36]
+    E - O - R − Stance-base   +6.04 [+2.50, +9.37]
+    E - O - R − LRKF          +5.26 [+2.21, +8.35]
+    E - O - R − N0            +5.13 [+1.81, +8.60]
+
+  Bỏ từng module (hiệu so với hệ đầy đủ; âm = bỏ đi thì kém hơn):
+    E               E thay bằng SITPCL                       44.84   -1.88 [-5.15, +0.99]
+    R               bỏ R (giữ cùng người = cùng phe)         44.76   -1.96 [-4.35, +0.35]
+    Suy luận chung  bỏ R và cùng người (từng bài riêng)      45.21   -1.51 [-4.11, +0.87]
+    O               O có hướng ngẫu nhiên theo chủ đề        43.62   -3.10 [-5.68, -0.47]
+    (báo kèm)       O chỉ có phần huấn luyện                 44.61   -2.11 [-5.73, +1.09]
+    (báo kèm)       O chỉ có kiến thức sẵn                   46.72   +0.00 [+0.00, +0.00]
+    Hướng ngẫu nhiên 300 lần: TB 43.62 ± 1.39; tỉ lệ ≥ hệ thật 0.7%
+
+  Thước đo riêng: E, AUC có lập trường 71.0 | R, AUC quan hệ 78.6 (1438 cặp) | O, chủ đề đúng hướng 27 27 27 / 45
+  Tỉ lệ bootstrap mà hệ hơn CẢ 3 baseline cùng lúc: 100%
+
+[stance] dev chọn chéo, để đối chiếu với results/gp_dev_output.txt: {'E - O - R': 58.8, 'E thay bằng SITPCL': 57.75, 'bỏ R (giữ cùng người = cùng phe)': 57.84, 'bỏ R và cùng người (từng bài riêng)': 57.08, 'O chỉ có phần huấn luyện': 58.62, 'O chỉ có kiến thức sẵn': 51.43}
+
+================================================================================================================
+Stanceosaurus — DEV: 2232 bài, 34 chủ đề | w huấn luyện 2.95, kiến thức sẵn 0.95 | (a, c, k, τ) = (1.0, 0.5, 100, 0.3)
+================================================================================================================
+                                          Macro-F1 (TB ± ĐLC)   ủng hộ / phản đối / trung lập  đúng hướng
+  SITPCL                                        56.40 ± 1.59               57.4 / 45.1 / 66.6       69.3%
+  Stance-base                                   57.03 ± 0.21               53.1 / 52.0 / 66.0       70.3%
+  LRKF                                          56.34 ± 1.69               52.6 / 50.8 / 65.7       70.5%
+  N0                                            57.66 ± 1.32               53.9 / 52.2 / 66.9       70.5%
+  E - O - R                                     58.92 ± 0.93               56.1 / 53.7 / 67.0       70.7%
+
+  Hiệu Macro-F1, CI 95% bootstrap theo chủ đề:
+    E - O - R − SITPCL        +2.52 [-0.87, +5.93]
+    E - O - R − Stance-base   +1.89 [-1.30, +5.07]
+    E - O - R − LRKF          +2.58 [-0.21, +5.51]
+    E - O - R − N0            +1.26 [-1.55, +4.07]
+
+  Bỏ từng module (hiệu so với hệ đầy đủ; âm = bỏ đi thì kém hơn):
+    E               E thay bằng SITPCL                       58.17   -0.76 [-2.64, +1.13]
+    R               bỏ R (giữ cùng người = cùng phe)         57.93   -0.99 [-1.81, -0.19]
+    Suy luận chung  bỏ R và cùng người (từng bài riêng)      57.15   -1.77 [-2.91, -0.46]
+    O               O có hướng ngẫu nhiên theo chủ đề        48.28   -10.64 [-12.26, -8.91]
+    (báo kèm)       O chỉ có phần huấn luyện                 59.00   +0.08 [-0.88, +0.96]
+    (báo kèm)       O chỉ có kiến thức sẵn                   51.82   -7.10 [-10.38, -4.14]
+    Hướng ngẫu nhiên 300 lần: TB 48.28 ± 2.20; tỉ lệ ≥ hệ thật 0.0%
+
+  Thước đo riêng: E, AUC có lập trường 79.1 | R, AUC quan hệ 83.8 (319 cặp) | O, chủ đề đúng hướng 30 27 28 / 31
+  Tỉ lệ bootstrap mà hệ hơn CẢ 3 baseline cùng lúc: 83%
+
+################################################################################################################
+TIÊU CHÍ T1 - T4 (docs/DONG_BANG_HE.txt mục 4)
+################################################################################################################
+
+T1 hơn cả 3 baseline ở cả 2 bộ (hiệu TB > 0): ĐẠT   ZS-CSD: có, Stanceosaurus: có
+
+T2 câu được phép viết cho từng so sánh:
+   ZS-CSD        so với SITPCL       +4.98 [+1.57, +8.36]  -> CẢI THIỆN
+   ZS-CSD        so với Stance-base  +6.04 [+2.50, +9.37]  -> CẢI THIỆN
+   ZS-CSD        so với LRKF         +5.26 [+2.21, +8.35]  -> CẢI THIỆN
+   Stanceosaurus so với SITPCL       +2.52 [-0.87, +5.93]  -> nhỉnh hơn, chưa chắc chắn
+   Stanceosaurus so với Stance-base  +1.89 [-1.30, +5.07]  -> nhỉnh hơn, chưa chắc chắn
+   Stanceosaurus so với LRKF         +2.58 [-0.21, +5.51]  -> nhỉnh hơn, chưa chắc chắn
+
+T3 module nào được nhận là có đóng góp (bỏ đi thì giảm ở cả 2 bộ, và không bộ nào chứng tỏ module gây hại):
+   E               ĐƯỢC   ZS-CSD -1.88 [-5.15, +0.99], Stanceosaurus -0.76 [-2.64, +1.13]
+   R               ĐƯỢC   ZS-CSD -1.96 [-4.35, +0.35], Stanceosaurus -0.99 [-1.81, -0.19]
+   Suy luận chung  ĐƯỢC   ZS-CSD -1.51 [-4.11, +0.87], Stanceosaurus -1.77 [-2.91, -0.46]
+   O               ĐƯỢC   ZS-CSD -3.10 [-5.68, -0.47], Stanceosaurus -10.64 [-12.26, -8.91]
+
+T4 so với mốc đơn giản N0:
+   ZS-CSD        +5.13 [+1.81, +8.60]  -> CẢI THIỆN
+   Stanceosaurus +1.26 [-1.55, +4.07]  -> nhỉnh hơn, chưa chắc chắn
+
+KẾT LUẬN CHUNG: VỪA

@@ -2,7 +2,7 @@
 THÍ NGHIỆM BẬC THANG N0 - N5 — THIẾT KẾ (2026-12-27)
 Đọc kèm: docs/PHAN_TICH_MODULE.txt (vì sao), docs/GIAI_PHAP_MOI.txt (hệ E - O - R).
 Phép thử trước: tools/ladder_pretest/ -> results/ladder_pretest_output.txt (chỉ train + dev).
-TRẠNG THÁI: ĐÃ DUYỆT 2026-12-27, tiêu chí mục 6 đã CHỐT. Đã viết code, chưa chạy trên GPU, chưa mở test.
+TRẠNG THÁI: ĐÃ DUYỆT 2026-12-27, tiêu chí mục 6 đã CHỐT. ĐÃ XONG 2026-12-28: sửa 1 lần huấn luyện N0 bị sập rồi chấm lại, luận điểm chính KHÔNG ĐẠT, xem docs/KET_QUA_BAC_THANG.txt. Chưa mở test.
   Tiêu chí chốt TRƯỚC khi chạy; không sửa sau khi thấy kết quả.
 =============================================================================
 

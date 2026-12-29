@@ -62,6 +62,8 @@ Chỉ dùng TRAIN + DEV, không đọc test. Script: tools/modules/. Output: res
                    có / không đạt AUC cao hơn: ZS +3.7 [+1.1, +6.8], Stance +3.0 [+0.3, +5.6] [B].
                    CHƯA kết luận được nguyên nhân: hai bản còn khác lr, loss, cách chọn epoch; và khi PLM đóng băng, chỉ đổi loss
                    KHÔNG tăng AUC (-0.4 / -0.2 ở LRKF, 0.0 / +0.2 ở GRU+SSE) [C]. -> [G], phải tách bằng thí nghiệm GPU.
+  [CẬP NHẬT 2026-12-28: bậc thang KHÔNG ủng hộ ý dưới đây. Khi PLM được tinh chỉnh, đọc riêng + dạy trực tiếp đạt AUC 79.9 / 80.2, đọc chung
+   77.7 / 76.6. Đừng viết "phải đọc chung hai câu". docs/KET_QUA_BAC_THANG.txt mục 2.]
   Mã hoá riêng     LRKF, SITPCL đọc từng lượt RIÊNG rồi mới trộn vector. Dạy trực tiếp quan hệ phe trên các vector đó: AUC 58.3 [50.6, 66.0]
   từng lượt        (ZS), 51.3 [40.3, 65.6] (Stance), thêm vector bài cha không giúp gì [C]. Module R đọc CHUNG hai câu: 79.5 / 84.3 [B].
                    R còn được tinh chỉnh, nên phần nào do đọc chung, phần nào do tinh chỉnh thì chưa tách. Có thể đây là lý do STSP từng
@@ -95,7 +97,7 @@ Chỉ dùng TRAIN + DEV, không đọc test. Script: tools/modules/. Output: res
   - Thêm luồng / thêm lớp cho LRKF: ba luồng đã trùng việc nhau [C]; các bản SRL, LE, paper layers trước đây cũng không vượt.
   Giới hạn của [C]: PLM đóng băng nên hướng gần như ngẫu nhiên ở cả hai bộ; không dùng để kết luận về hướng.
 
-6. BƯỚC TIẾP THEO ĐỀ XUẤT: THÍ NGHIỆM BẬC THANG (đã duyệt 2026-12-27, code xong, chờ chạy Kaggle)
+6. BƯỚC TIẾP THEO ĐỀ XUẤT: THÍ NGHIỆM BẬC THANG (đã xong 2026-12-28, luận điểm chính KHÔNG ĐẠT (ZS +3.55, Stance −1.83), xem docs/KET_QUA_BAC_THANG.txt)
   BẢN THIẾT KẾ CHÍNH THỨC: docs/BAC_THANG_THIET_KE.txt (N0-N5; thay cho bản phác dưới đây, N1 và thứ tự các bậc có đổi).
   Mục đích: chứng minh luận điểm chính bằng so sánh sạch. Cùng PLM, cùng dữ liệu, cùng epoch, cùng seed, mỗi bậc đổi đúng MỘT thứ:
      N0  module chỉ học từ loss 3 lớp ở lượt cuối (kiểu LRKF / SITPCL)

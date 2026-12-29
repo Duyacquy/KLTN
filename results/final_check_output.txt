@@ -1,0 +1,26 @@
+
+### zscsd test, tính lại độc lập (Macro-F1 của sklearn, TB các bản): E - O - R 41.82, SITPCL 43.42, Stance-base 39.87, LRKF 43.12, N0 42.12
+  Từng cặp (CI 95% bootstrap theo chủ đề, 4000 lần, seed khác):
+    SITPCL       − LRKF        +0.30 [-2.21, +2.71]
+    SITPCL       − N0          +1.31 [-1.32, +3.75]
+    SITPCL       − E - O - R   +1.61 [-3.30, +6.20]
+    SITPCL       − Stance-base +3.55 [+1.06, +5.87]   <- CI không chứa 0
+    LRKF         − N0          +1.01 [-1.56, +3.59]
+    LRKF         − E - O - R   +1.31 [-2.91, +5.48]
+    LRKF         − Stance-base +3.26 [+1.05, +5.47]   <- CI không chứa 0
+    N0           − E - O - R   +0.30 [-3.66, +4.01]
+    N0           − Stance-base +2.25 [-0.09, +4.57]
+    E - O - R    − Stance-base +1.95 [-1.82, +5.65]
+
+### stance test, tính lại độc lập (Macro-F1 của sklearn, TB các bản): E - O - R 57.02, SITPCL 56.70, Stance-base 56.64, LRKF 58.32, N0 58.56
+  Từng cặp (CI 95% bootstrap theo chủ đề, 4000 lần, seed khác):
+    N0           − LRKF        +0.24 [-1.64, +2.26]
+    N0           − E - O - R   +1.54 [-0.21, +3.35]
+    N0           − SITPCL      +1.87 [-0.68, +4.50]
+    N0           − Stance-base +1.92 [+0.33, +3.61]   <- CI không chứa 0
+    LRKF         − E - O - R   +1.30 [-1.39, +3.95]
+    LRKF         − SITPCL      +1.62 [-0.39, +3.98]
+    LRKF         − Stance-base +1.68 [-0.64, +3.95]
+    E - O - R    − SITPCL      +0.33 [-2.87, +3.59]
+    E - O - R    − Stance-base +0.38 [-1.74, +2.51]
+    SITPCL       − Stance-base +0.05 [-2.61, +2.46]

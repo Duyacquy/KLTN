@@ -1,0 +1,14 @@
+
+### ZS-CSD dev, Macro-F1 (TB các bản): E - O - R 46.27, N0 41.60, N5 43.26, SITPCL 41.75, Stance-base 40.69, LRKF 41.46
+  E - O - R  − N0           +4.67 [+1.39, +8.08]
+  N5         − N0           +1.66 [-1.78, +5.19]
+  N0         − SITPCL       -0.15 [-2.71, +2.43]
+  N0         − Stance-base  +0.91 [-1.29, +3.10]
+  N0         − LRKF         +0.13 [-2.03, +2.24]
+
+### Stanceosaurus dev, Macro-F1 (TB các bản): E - O - R 58.80, N0 57.66, N5 58.52, SITPCL 56.40, Stance-base 57.03, LRKF 56.34
+  E - O - R  − N0           +1.14 [-1.68, +3.97]
+  N5         − N0           +0.86 [-1.90, +3.62]
+  N0         − SITPCL       +1.26 [-1.38, +4.10]
+  N0         − Stance-base  +0.62 [-1.92, +3.17]
+  N0         − LRKF         +1.32 [-1.01, +3.74]

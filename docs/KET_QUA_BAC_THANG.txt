@@ -1,0 +1,78 @@
+=============================================================================
+KẾT QUẢ THÍ NGHIỆM BẬC THANG N0 - N5 (chấm 2026-12-28)
+Thiết kế + tiêu chí chốt trước: docs/BAC_THANG_THIET_KE.txt. Bảng đầy đủ: results/bt_output.txt (tools/bt_local.py).
+Tìm nguyên nhân, làm SAU khi thấy kết quả: results/bt_diag_output.txt (tools/bt_diag.py). Test CHƯA mở.
+Sau khi sửa mốc (mục 3): results/bt_output_sua.txt. So với hệ E - O - R trên dev: results/bt_vs_eor_output.txt.
+=============================================================================
+
+0. KẾT LUẬN CUỐI (sau khi sửa mốc theo mục 3; V0 ĐẠT: N0 dev ZS 41.60, Stance 57.66)
+  LUẬN ĐIỂM CHÍNH: KHÔNG ĐẠT. Macro-F1 ngoài mẫu, N5 − N0:  ZS +3.55 [+0.12, +6.67] ;  Stance −1.83 [−3.63, −0.12] (N5 KÉM N0, có ý nghĩa).
+    -> Theo tiêu chí: không được viết "phương pháp cải thiện" từ bậc thang này.
+  Từng bậc:
+    B1 tách câu có lập trường   chỉ đạt ở Stance: +1.62 [+0.32, +2.62], và chỉ hơn đối chứng dung lượng 0.10 điểm (79.31 / 79.21) -> viết dè dặt.
+                                ZS +0.88 [−0.25, +1.95]: không rõ.
+    B2 dạy trực tiếp quan hệ    ĐẠT ở cả 2: +20.14 và +14.01 AUC. Kết quả chắc nhất của bậc thang.
+    B3 đọc chung hai câu        TRƯỢT ở cả 2, ngược chiều (−2.17 ; −3.57).
+    B4 thêm kiến thức sẵn       TRƯỢT ở ZS (50 -> 58 / 89, p = 0.20).
+    B5 suy luận chung           ĐẠT theo tiêu chí (TB > 0 ở cả 2), nhưng cả hai CI đều chứa 0.
+    Hệ cuối                     giữ E - O - R 3 PLM (dev 46.27 / 58.80; N5 43.26 / 58.52).
+  ĐỌC CHUNG LẠI
+    (a) Module không được dạy thì không tự làm đúng việc mang tên nó: AUC quan hệ của cổng học ngầm là 52 - 66, dạy trực tiếp lên 80. Viết được, cả 2 bộ.
+    (b) Nhưng làm đúng việc CHƯA ĐỦ để cả hệ tốt lên: quan hệ tăng 20 / 14 điểm mà Macro-F1 không tăng (N1 -> N2: ZS 41.64 -> 40.53, Stance
+        57.90 -> 57.80). Phần tăng ở ZS nằm ở N4 và N5 (hướng + suy luận chung). Nửa sau của luận điểm ban đầu ("và cả hệ tốt lên") không đứng vững.
+    (c) Hệ E - O - R trên dev so với N0: ZS +4.67 [+1.39, +8.08], Stance +1.14 [−1.68, +3.97]. N0 chỉ học 80% chủ đề nên phép so này còn có lợi cho
+        E - O - R. Ở Stance, một mốc đơn giản huấn luyện cẩn thận đã ngang cả 3 baseline (57.66 so với 56.34 - 57.03) và gần bằng hệ mới.
+        -> Nên đưa N0 vào bảng chính như một baseline tự làm.
+        [ĐÍNH CHÍNH 2026-12-28: +4.67 của ZS lạc quan vì lan truyền niềm tin không hội tụ; N5 − N0 ở ZS đổi số vòng vẫn dương (+2.89 đến +4.57),
+         nhưng ở 80 vòng CI chứa 0. docs/KET_QUA_TEST.txt mục 1 - 2.]
+  Các mục 0b, 1, 2 dưới đây là bản ghi LẦN CHẤM ĐẦU, giữ nguyên để đối chiếu. Mọi số có dính N0 ở Stance trong đó đều bị mốc sập làm lệch.
+
+0b. LẦN CHẤM ĐẦU (V0 trượt)
+  V0 TRƯỢT ở Stance (N0 dev 52.02, cần ≥ 54.3). Theo mục 6 của thiết kế: DỪNG, chưa được kết luận gì từ bậc thang.
+  Nguyên nhân: 1 trong 60 lần huấn luyện bị sập, đúng vào mốc N0 (Stance, phần 2): loss đứng ở 1.05 -> 1.02 suốt 5 epoch, dev 28.8.
+  Script có in "LUẬN ĐIỂM CHÍNH: MẠNH". KHÔNG ĐƯỢC DÙNG: ở Stance, phần tăng đó là do mốc bị sập.
+
+                                        mọi phần                    bỏ phần bị sập (xem sau, chỉ để hiểu)
+    Stance  N0 dev                      52.02 (trượt V0)            57.77 (qua V0)
+            Macro-F1  N5 − N0           +3.43 [+1.19, +5.96]        −0.44 [−2.30, +1.52]
+            Macro-F1  N1 − N0           +5.62 [+2.88, +8.35]        +1.30 [−0.72, +3.20]
+            AUC có LT N1 − N0           +6.61 [+4.57, +8.64]        +2.46 [+1.08, +3.58]
+    ZS      Macro-F1  N5 − N0           +3.55 [+0.12, +6.67]        (không có phần nào sập)
+
+1. SỐ ĐO THEO TỪNG TIÊU CHÍ (ghi lại đủ, kể cả trượt; chưa phải kết luận vì V0 trượt)
+  Tiêu chí                      ZS                          Stance                       Script báo
+  B1 tách câu có lập trường     +0.88 [−0.25, +1.95]        +6.61 [+4.57, +8.64]         chỉ Stance; dính N0 bị sập
+  B2 dạy trực tiếp quan hệ      +20.14 [+16.60, +23.57]     +14.01 [+9.12, +18.57]       ĐẠT cả 2; không dính N0
+  B3 đọc chung hai câu          −2.17 [−4.07, +0.12]        −3.57 [−6.50, −0.24]         TRƯỢT cả 2, ngược chiều; không dính N0
+  B4 thêm kiến thức sẵn         50 -> 58 / 89, p = 0.20     86 -> 86 / 92                TRƯỢT ở ZS (cần p < 0.05)
+  B5 suy luận chung             +2.35 [−0.35, +4.99]        +0.58 [−0.18, +1.37]         ĐẠT theo tiêu chí "TB > 0", nhưng cả 2 CI đều chứa 0
+  Hệ cuối (dev)                 43.26 < 46.27               58.52 < 58.80                giữ hệ E - O - R 3 PLM
+
+  Macro-F1 ngoài mẫu      N0      N1      N2      N3      N4      N5
+    ZS                  43.44   41.64   40.53   41.46   44.63   46.98
+    Stance              52.28   57.90   57.80   55.88   55.12   55.71      (N0 gồm phần bị sập; bỏ phần đó: 56.51)
+
+2. NHỮNG ĐIỀU ĐÃ NÓI TRƯỚC ĐÂY MÀ SỐ LIỆU KHÔNG ỦNG HỘ
+  (1) "Quan hệ phe phải đọc chung hai câu mới đoán được" (PHAN_TICH_MODULE mục 4, dựa trên PLM ĐÓNG BĂNG: AUC 58 / 51). Khi PLM được tinh
+      chỉnh, đọc riêng + dạy trực tiếp đạt 79.9 / 80.2, còn cao hơn đọc chung (77.7 / 76.6). Phần chưa tách được ở đó nay đã rõ: cái cần là
+      DẠY TRỰC TIẾP và TINH CHỈNH, không phải đọc chung. Stance: kém hơn cả trên các cặp không bị cắt (−5.03) -> không phải do giới hạn 128 token.
+  (2) "B4 ở ZS nhiều khả năng đạt" (thiết kế mục 10): sai. Ở M4, bộ chấm hướng chỉ đúng 38 / 89 nên thêm kiến thức sẵn tăng nhiều; ở đây N3 đã
+      đúng 50 / 89 nên chỉ còn tăng 8 chủ đề, 19 đúng thêm nhưng 11 hỏng đi.
+  (3) Ở Stance, N5 thấp hơn N1 2.19 điểm [0.54, 3.92] và N2 2.09 điểm [0.18, 3.88] về Macro-F1: ba bậc cuối không giúp gì ở bộ này.
+
+3. SỬA MỐC BỊ HỎNG (duyệt 2026-12-28, TRƯỚC khi chạy lại)
+  Quyết định SAU khi thấy kết quả lần đầu, nên phải nói rõ trong bài. Huấn luyện lại đúng 1 lần, N0 phần 2 của Stance.
+    - Quy tắc sập, áp cho cả 60 lần: loss epoch cuối > 90% loss epoch đầu. Chỉ N0 phần 2 Stance vi phạm (0.98); lần cao thứ nhì là
+      0.42 (N0 phần 0 của ZS).
+    - Seed mới = seed cũ + 100 (44 -> 144). Vẫn sập thì + 200 (244). Lấy lần ĐẦU TIÊN không sập, không chọn theo điểm. Cả hai đều sập -> dừng hẳn,
+      báo là N0 không huấn luyện ổn định được ở Stance.
+    - Các lần khác, tiêu chí, script chấm: giữ nguyên. V0 xét lại từ đầu; vẫn trượt -> dừng hẳn, không sửa thêm lần nữa.
+    - Notebook: notebooks/13_bac_thang/bt-sua-N0-stance.ipynb. Ghép: tools/bt_merge.py -> results/bt_dump_sua/ (results/bt_dump/ giữ nguyên bản gốc).
+    - Trong bài: báo cả kết quả lần đầu (V0 trượt) lẫn kết quả sau khi sửa.
+  Dự đoán trước khi chạy: V0 sẽ qua, và luận điểm chính TỤT từ "MẠNH" xuống "VỪA" hoặc "KHÔNG ĐẠT". Việc sửa này bất lợi cho hệ mới, nên không
+    phải là chạy lại để cứu kết quả.
+  KHÔNG làm nếu chưa bàn: ghép thử hệ "N2 + trộn hướng + suy luận chung" (bỏ đọc chung). Số liệu gợi ý hướng này, nhưng thiết kế cấm chạy thêm biến
+    thể để cứu bậc trượt; muốn làm thì phải là thiết kế mới, tiêu chí mới.
+
+  KẾT QUẢ CHẠY LẠI (2026-12-28): seed 144 không sập ngay lần đầu (loss 1.03 -> 0.03), không cần seed 244. V0 qua. Luận điểm chính từ "MẠNH" thành
+    "KHÔNG ĐẠT", đúng chiều đã dự đoán. Bậc thang đóng lại ở đây, không sửa thêm.
