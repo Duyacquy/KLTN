@@ -1,0 +1,56 @@
+=============================================================================
+NHẬT KÝ 2026-12-29: GIẢI PHÁP 2, CHẤM VÒNG 1 + THIẾT KẾ VÀ CODE VÒNG 2
+Ghi để làm tiếp trên máy khác. Chi tiết nằm ở các file được dẫn; file này chỉ tóm tắt việc trong ngày và bước kế tiếp.
+=============================================================================
+
+0. ĐANG Ở ĐÂU
+  Vòng 1 đã chấm xong: G1 TRƯỢT, G2 ĐẠT -> hệ cuối = một mạng đã chưng cất.
+  Vòng 2 đã duyệt thiết kế, code đợt A đã viết và thử trên CPU. CHƯA chạy GPU, nên CHƯA có kết quả vòng 2 nào.
+  Việc đang chờ: chạy 2 notebook A1 trên Kaggle (mục 2).
+
+1. ĐÃ LÀM HÔM NAY
+  (1) Chấm vòng 1 (docs/KET_QUA_G2_VONG1.txt, bảng gốc results/g2_output.txt)
+                                             ZS-CSD     Stance     TB
+        G1  hệ 6 mạng − N0 × 3               +1.34      −0.24      +0.55     cần cả 2 > 0 và TB ≥ +1.0    TRƯỢT
+        G2  nhãn mềm − nhãn cứng (dev)       +1.68      +2.95      +2.31     cần cả 2 > 0 và TB ≥ +1.0    ĐẠT
+            nhãn mềm − làm mượt đều          +2.10      +1.99      +2.05     cần TB > 0                   ĐẠT
+      Ở ZS, mức tăng của G2 chưa có ý nghĩa thống kê (CI chứa 0); ở Stance thì có.
+  (2) Sửa một phép tự kiểm trong tools/g2_local.py: bản cũ so điểm theo bài với nhật ký chấm theo nút nên dừng nhầm ở Stance.
+      Sửa SAU khi đã thấy một phần kết quả, nên đã ghi rõ (KET_QUA_G2_VONG1 mục 4). Cách tính điểm và tiêu chí không đổi.
+  (3) Phát hiện vòng 2 theo bản cũ bị RÒ RỈ NHÃN: nhãn mềm đến từ các mạng thầy đã học nhãn của chính phần đem ra chấm.
+      Thiết kế lại (docs/G2_VONG2_THIET_KE.txt): mỗi mạng thầy bỏ cả phần đang gán nhãn lẫn phần sẽ chấm -> 10 cặp × 6 mạng = 60 mạng thầy mỗi bộ.
+      Đo trước khi thiết kế: giờ GPU, chất lượng các kiểu thầy, độ nhạy (tools/g2_v2_pretest/, results/g2_v2_pretest/).
+  (4) ĐÃ DUYỆT thiết kế: tiêu chí mục 4 cố định; có chạy đối chứng "làm mượt đều"; mở test đúng một lần ở đợt C, sau khi K1 đã chốt.
+  (5) Viết code đợt A
+        notebooks/15_giai_phap_2_vong2/v2-thay-{zscsd,stance}.ipynb     A1: 60 mạng thầy, SẴN SÀNG CHẠY
+        tools/nbgen/v2_teacher.py, v2_student.py, make_v2.js            nguồn sinh notebook thầy và học trò
+        tools/v2_soft.py                                                A2: nhãn mềm + phép thử rò rỉ
+        tools/v2_local.py                                               chấm cổng A, K2 (và K0, K1 khi có baseline)
+        tools/v2_test.py                                                kiểm hai script trên bằng dữ liệu giả
+  (6) Kiểm trên CPU (danh sách đầy đủ: G2_VONG2_THIET_KE mục 10)
+        Đổi hết nhãn của phần đang chấm -> mạng thầy, nhãn mềm, học trò giữ nguyên từng số. Nhãn mềm kiểu vòng 1 lệch tới 0.12 - 0.27.
+        Học trò học bằng nhãn cứng trùng khít N0 cũ -> chênh lệch sau này chỉ do nhãn học.
+        Chạy trọn chuỗi với mạng tí hon, cả ngắt giữa chừng rồi chạy tiếp. Lỗi tìm được và đã sửa: nhãn mềm nhúng sai cú pháp làm notebook học trò dừng ngay.
+
+2. LÀM TIẾP
+  Chuẩn bị máy:  git pull;  Python có numpy, scipy, scikit-learn;  Node.js. Không cần torch. Chạy mọi lệnh ở thư mục gốc repo.
+    (Trên máy viết file này, "python" mở Microsoft Store nên phải gõ "py -X utf8" thay cho "python -X utf8".)
+    Thử máy, khoảng 1 phút:   python -X utf8 tools/v2_test.py <một thư mục tạm trống>        phải ra 20/20 đúng
+
+  A1  Kaggle, chạy song song được: v2-thay-zscsd (khoảng 6.5 giờ), v2-thay-stance (khoảng 9.5 giờ, cần secret HF_TOKEN).
+      GPU T4 / P100, Internet ON, gắn dataset, Save & Run All. Đây là giờ ƯỚC TÍNH.
+      Notebook tự dừng trước giờ thứ 11. Dòng cuối ghi "CHƯA ĐỦ" -> phiên mới, gắn Output cũ làm Input, chạy lại.
+      Tải v2_zscsd_thay.zip và v2_stance_thay.zip về results/g2_v2_dump/ hoặc thư mục gốc repo.
+  A2  python -X utf8 tools/v2_soft.py
+      node tools/nbgen/make_v2.js tro            sinh v2-tro-{zscsd,stance}.ipynb
+  A3  Kaggle: 2 notebook v2-tro-* (khoảng 4 giờ ZS, 7 giờ Stance) -> tải v2_<bộ>_tro.zip
+      python -X utf8 tools/v2_local.py           cổng A và K2
+  Qua cổng A  -> đợt B: viết 6 notebook baseline (CHƯA viết), chấm K0 và K1. Rồi đợt C: chấm test một lần (script CHƯA viết).
+  Không qua   -> DỪNG, không chạy baseline.
+
+3. NHỚ KHI LÀM TIẾP
+  - KHÔNG mở các file g2_test_* trong g2_zscsd_V1V2.zip và g2_stance_V1V2.zip trước đợt C. Hai file zip này nằm ở thư mục gốc repo;
+    tools/v2_local.py cần chúng (đối chứng nhãn cứng) nên đừng xoá.
+  - KHÔNG đổi tiêu chí mục 4. Trượt K1 thì không đổi thầy, tỉ lệ trộn hay seed rồi chấm lại.
+  - Chưa được viết "vượt cả ba baseline". Câu được / không được viết: KET_QUA_G2_VONG1 mục 6.
+  - Chưa kiểm được: chạy trên GPU với mô hình thật, và giờ chạy thật của mạng học 3 phần.

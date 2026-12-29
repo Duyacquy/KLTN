@@ -1,0 +1,26 @@
+
+### zscsd
+  N0      13 lần đo được, TB   7.0 phút, 5.5 epoch
+  S_cung   3 lần đo được, TB  11.3 phút, 7.3 epoch
+  S_mem    3 lần đo được, TB   9.8 phút, 6.3 epoch
+  S_deu    3 lần đo được, TB   9.3 phút, 6.0 epoch
+  N1E      5 lần đo được, TB   6.6 phút, 5.0 epoch
+  N1D      5 lần đo được, TB   6.6 phút, 5.0 epoch
+  N3E      5 lần đo được, TB   7.0 phút, 5.4 epoch
+  N3D      5 lần đo được, TB   9.6 phút, 7.4 epoch
+  N2D      4 lần đo được, TB  10.6 phút, 7.5 epoch
+  phút / epoch của N0: học 5 phần 1.54, 4 phần 1.29, 3 phần (ngoại suy) 1.03
+  ƯỚC TÍNH vòng 2: 60 mạng thầy (học 3 phần) 6.4 giờ | 15 học trò nhãn mềm 2.0 giờ | 15 học trò làm mượt đều 1.9 giờ
+
+### stance
+  N0      13 lần đo được, TB  12.3 phút, 8.0 epoch
+  S_cung   3 lần đo được, TB  12.9 phút, 7.0 epoch
+  S_mem    3 lần đo được, TB  18.4 phút, 10.0 epoch
+  S_deu    3 lần đo được, TB  14.2 phút, 7.7 epoch
+  N1E      5 lần đo được, TB  14.6 phút, 9.0 epoch
+  N1D      5 lần đo được, TB  12.7 phút, 8.0 epoch
+  N3E      5 lần đo được, TB   8.4 phút, 9.0 epoch
+  N3D      5 lần đo được, TB   8.6 phút, 9.2 epoch
+  N2D      4 lần đo được, TB  14.4 phút, 9.2 epoch
+  phút / epoch của N0: học 5 phần 1.84, 4 phần 1.54, 3 phần (ngoại suy) 1.24
+  ƯỚC TÍNH vòng 2: 60 mạng thầy (học 3 phần) 9.5 giờ | 15 học trò nhãn mềm 3.8 giờ | 15 học trò làm mượt đều 3.0 giờ

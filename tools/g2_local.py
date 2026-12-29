@@ -10,8 +10,11 @@ NHỮNG ĐIỂM THIẾT KẾ CHƯA GHI RÕ — CHỐT 2026-12-28, TRƯỚC KHI C
       Báo kèm: epoch tốt nhất trên cả dev, như baseline đã làm.
   (3) Lần bị sập: dùng bản chạy lại "_lai" nếu có; in ra mọi lần sập. Chạy lại vẫn sập thì vẫn dùng bản chạy lại.
   (4) TB 3 seed rồi mới trừ. CI 95%: bootstrap theo chủ đề, 2000 lần. "TB hai bộ" = trung bình cộng hiệu của 2 bộ.
-  (5) G2 phần phụ: (mem − deu) TB hai bộ > 0."""
-import glob, json, os, sys, zipfile
+  (5) G2 phần phụ: (mem − deu) TB hai bộ > 0.
+
+SỬA 2026-12-29, SAU KHI CÓ KẾT QUẢ: chỉ sửa phép tự kiểm "điểm dev khớp nhật ký". Bản cũ so điểm theo bài với nhật ký chấm theo nút nên dừng nhầm ở Stance.
+Nay so theo nút (node_sc), ngưỡng 0.5 -> 0.05. Cách tính điểm, tiêu chí, kết luận không đổi. Chi tiết: docs/KET_QUA_G2_VONG1.txt mục 4."""
+import contextlib, glob, io, json, os, sys, zipfile
 import numpy as np
 A = sys.argv[1:]; sys.argv = sys.argv[:1]; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'g2_pretest'))
 from common import L, Boot, View, council_oof, macro, right, sig, fmt      # noqa: E402
@@ -49,6 +52,13 @@ def cross_epoch(P, y, t):
     return out
 
 
+def node_sc(V, P):
+    """Macro-F1 dev theo NÚT (gộp bài trùng, nhãn đa số), y hệt cách notebook ghi nhật ký. Chỉ để đối chiếu; mọi kết quả vẫn chấm theo bài."""
+    with contextlib.redirect_stdout(io.StringIO()):
+        nd = [n for n in L.D.build_nodes(V.ex, 'dev').values() if n['y'] is not None]
+    ix, y = [V.pos[n['idx'][0]] for n in nd], np.array([n['y'] for n in nd]); return [macro(p[ix], y) for p in P]
+
+
 def g1(ds, D, X, B):
     T = X.T; V = View(T, X.oof, T.fold); S, _ = council_oof(V, T.y, T.fold); old = X.oof['N0', '3L'][0]; ver = [soft(old)]
     for j in (1, 2):
@@ -72,7 +82,7 @@ def g2(ds, D, X, B, thu):
             d = pick(D, f'S_{k}_s{s}'); P = []
             for e in d['dev']:
                 p = np.full(V.n, -1); ok = [i in V.pos for i in e['idx']]; p[[V.pos[i] for i in e['idx'] if i in V.pos]] = np.array(e['out'], float)[ok].argmax(1); assert (p >= 0).all(); P.append(p)
-            sc = [macro(p, y) for p in P]; assert thu or max(abs(a - r['3L']) for a, r in zip(sc, d['log'])) < .5, 'điểm dev lệch với nhật ký huấn luyện'
+            sc = [macro(p, y) for p in P]; assert thu or max(abs(a - r['3L']) for a, r in zip(node_sc(V, P), d['log'])) < .05, 'điểm dev lệch với nhật ký huấn luyện'
             R[k].append(cross_epoch(P, y, t)); R1[k].append(P[int(np.argmax(sc))]); EP[k].append(int(np.argmax(sc)) + 1)
     F, F1 = ({k: np.mean([B.f1(p) for p in v], 0) for k, v in q.items()} for q in (R, R1))
     print(f'\n  V2 — DEV ({V.n} bài, {len(set(t))} chủ đề), MỘT mạng, TB 3 seed\n  {"":<26}{"Macro-F1":>9}{"± seed":>8}{"đúng hướng":>12}   {"trừ nhãn cứng":<24}| {"epoch chọn trên cả dev":>22}   {"trừ nhãn cứng":<24}epoch')

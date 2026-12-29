@@ -1,0 +1,152 @@
+=============================================================================
+GIẢI PHÁP 2, VÒNG 2: MẠNG CHƯNG CẤT CÓ HƠN 3 BASELINE KHÔNG?       (ĐÃ DUYỆT 2026-12-29, TRƯỚC KHI VIẾT CODE VÀ CHẠY GPU)
+Trước đó: docs/GIAI_PHAP_2.txt (thiết kế gốc), docs/KET_QUA_G2_VONG1.txt (G1 trượt, G2 đạt -> hệ cuối = một mạng đã chưng cất).
+Số đo dùng trong file này: tools/g2_v2_pretest/1..3, kết quả gốc results/g2_v2_pretest/1..3.txt. Không đọc file g2_test_*, không dùng số test nào.
+=============================================================================
+
+0. TÓM TẮT
+  Câu hỏi chính (K1): một mạng học nhãn mềm có hơn SITPCL, Stanceosaurus baseline và LRKF trên chủ đề CHƯA THẤY, ở cả 2 bộ không?
+  Nơi chấm: 5 phần của train (89 chủ đề ZS, 110 chủ đề Stance), gấp 2 - 3 lần dev. Mọi mô hình học 4 phần, chấm phần còn lại.
+  Khác bản gốc: thầy phải được huấn luyện lại sao cho KHÔNG thầy nào thấy phần đang chấm (mục 1). Phương pháp giữ nguyên như vòng 1.
+  Làm theo 3 đợt, đợt A có cổng dừng:
+    A  60 mạng thầy + 30 mạng học trò mỗi bộ        ước tính 10 giờ GPU (ZS), 16 giờ (Stance)       -> K2, cổng A
+    B  3 baseline × 5 phần mỗi bộ                   SITPCL ở Stance khoảng 16 giờ, phần còn lại chưa đo   -> K1
+    C  chấm test đúng một lần, không tốn GPU        chỉ là báo kèm, không đổi kết luận
+  NÓI TRƯỚC: kể cả khi mức tăng thật đúng bằng trên dev, xác suất đạt "6/6 so sánh ≥ +1.0" chỉ khoảng 0.32 (mục 5).
+
+  ĐÃ QUYẾT 2026-12-29 (duyệt cả ba như đề xuất; tiêu chí mục 4 CỐ ĐỊNH từ đây):
+    (1) Tiêu chí và các mức kết luận ở mục 4                      duyệt như đã viết
+    (2) Có chạy 15 học trò "làm mượt đều" mỗi bộ không            có (thêm khoảng 2 + 3 giờ): không có nó thì không loại được "chỉ do nhãn mềm hơn"
+    (3) Có mở phần test ở đợt C không                             có, một lần, sau khi K1 đã chốt, dù K1 ra sao
+
+1. VÌ SAO PHẢI HUẤN LUYỆN LẠI THẦY
+  Bản gốc: "huấn luyện 3 baseline trên đúng 5 phần đó để so". Làm thẳng như vậy thì rò rỉ nhãn:
+    chấm học trò trên phần k -> học trò học nhãn mềm của phần j -> nhãn mềm đó do mạng thầy đã học 4 phần khác j, TRONG ĐÓ CÓ PHẦN k.
+  Cách sửa: với phần k giữ lại, nhãn mềm của phần j do mạng thầy KHÔNG thấy cả j lẫn k (học 3 phần còn lại).
+    Mạng bỏ cặp {j, k} dùng được cho cả hai chiều (chấm j khi giữ k, chấm k khi giữ j) -> 10 cặp × 6 mạng = 60 lần huấn luyện mỗi bộ.
+  Phần k có lọt vào đâu không, với học trò chấm trên phần k:
+    Thành phần                             Học từ                                                              Thấy nhãn phần k?
+    6 mạng thầy gán nhãn mềm cho phần j    3 phần khác j, k                                                    không
+    Bộ ghép + phiếu + ngưỡng cho phần j    nhãn của 3 phần khác j, k; điểm đầu vào từ mạng cũng không thấy k   không
+    Chia độ lệch chuẩn, trừ TB chủ đề      không dùng nhãn                                                     không
+    Học trò                                nhãn thật + nhãn mềm của 4 phần khác k                              không
+    Chọn epoch (thầy, học trò, baseline)   dev                                                                 không
+    Các cách phát biểu của một chủ đề      luôn nằm cùng một phần (kể cả cặp gương "X" / "反对X")              không
+  Điều KHÔNG xoá được: cấu trúc của thầy (6 mạng, loại phiếu) từng được chọn khi nhìn chính các chủ đề train này (GIAI_PHAP_2 mục 7). Phải nêu trong bài.
+
+2. VÌ SAO VẪN DÙNG THẦY 6 MẠNG
+  [ĐÍNH CHÍNH: KET_QUA_G2_VONG1 mục 5 nghiêng về thầy N0 "vì rẻ hơn nhiều". Lúc đó mới đếm số lần huấn luyện, chưa đo thời gian. Đo rồi thì đổi ý.]
+                                 Giờ GPU cho thầy (ước tính)      NLL của nhãn mềm ngoài mẫu (thấp = tốt)
+                                 ZS         Stance                ZS                                 Stance
+    N0 × 1, chỉnh thang          0.9        1.7                   1.048                              0.843
+    N0 × 3, chỉnh thang          2.8        5.0                   1.033                              0.818
+    6 mạng + phiếu (vòng 1)      6.4        9.5                   1.036                              0.801
+    N0 × 3 trừ 6 mạng                                             −0.003 [−0.021, +0.014]            +0.017 [+0.004, +0.029]
+  - N0 × 3 ngang ở ZS, kém hơn một chút ở Stance. Đổi sang nó tiết kiệm khoảng 8 giờ cho cả 2 bộ, nhưng đó là phương pháp KHÁC: G2 của vòng 1 không còn áp
+    dụng được, và 3 học trò đã huấn luyện trên toàn bộ train (dùng cho đợt C) cũng phải làm lại.
+  - Dùng N0 nguyên bản (không chỉnh thang) thì hỏng ở cả 2 bộ: NLL tệ hơn cả khi chỉ biết tần suất nhãn (1.320 so với 1.097; 1.536 so với 1.033).
+  -> Giữ đúng phương pháp đã qua G2. Không đổi thầy, tỉ lệ trộn 0.5, kiến trúc, số epoch tối đa (8 / 10), patience 3.
+
+3. CHẠY NHỮNG GÌ
+  Đợt A, mỗi bộ dữ liệu
+    A1  60 mạng thầy: 6 mạng của bậc thang × 10 cặp phần bỏ ra. Code huấn luyện nguyên văn bt_model.py, chỉ đổi tập học. Lưu dự đoán cho 2 phần bị bỏ.
+        Notebook không tạo dự đoán test.
+    A2  Trên máy (CPU): 5 bộ nhãn mềm, mỗi phần giữ lại một bộ, cùng code ghép + phiếu của vòng 1. Chạy phép thử rò rỉ ở mục 7.
+    A3  Học trò: 5 phần × 3 bản × {nhãn mềm; làm mượt đều cùng entropy} = 30 lần. Seed lấy ĐÚNG seed của lần N0 đối chứng cùng phần, cùng bản
+        -> cùng khởi tạo, cùng lô, chỉ khác nhãn học.
+        Đối chứng nhãn cứng = N0 × 3 bản × 5 phần, ĐÃ CÓ từ bậc thang và vòng 1: không tốn thêm GPU.
+  Đợt B, mỗi bộ dữ liệu (chỉ khi qua cổng A)
+    3 baseline × 5 phần × 1 seed (ZS 1234 + k, Stance 42 + k). Code, siêu tham số, cách chọn epoch nguyên như bản đã tái hiện; chỉ đổi tập học và tập chấm.
+    Baseline học MỌI cách phát biểu của các chủ đề trong 4 phần (ZS khoảng 9.500 bài), như bản gốc của chúng; học trò chỉ học 1 cách (khoảng 4.850 bài).
+      Điều này có lợi cho baseline. Tất cả chấm trên cùng 6051 / 6780 bài.
+    Vì sao 1 seed: lên 3 seed thì xác suất "6/6 ≥ +1.0" chỉ từ 0.32 lên 0.40, mà tốn gấp 3. Mỗi phần có seed riêng nên nhiễu huấn luyện đã được trung bình một phần.
+    Thứ tự: LRKF và Stanceosaurus baseline trước, SITPCL sau (đắt nhất).
+  Đợt C: chấm 3 học trò nhãn mềm đã huấn luyện trên toàn bộ train ở vòng 1 (dự đoán test nằm sẵn trong 2 file zip) với 3 baseline.
+
+  CHI PHÍ GPU (đo từ giờ ghi file trên Kaggle; phần học 3 phần là ngoại suy theo cỡ dữ liệu)
+                                          ZS-CSD            Stance
+    A1  60 mạng thầy                      6.4 giờ           9.5 giờ
+    A3  15 học trò nhãn mềm               2.0 giờ           3.8 giờ
+    A3  15 học trò làm mượt đều           1.9 giờ           3.0 giờ
+    Tổng đợt A                            10.3 giờ          16.3 giờ
+    B   SITPCL × 5 phần                   chưa đo           khoảng 16 giờ (một lần trên toàn bộ train: 4.1 giờ)
+    B   LRKF, Stanceosaurus baseline      chưa đo           chưa đo       -> notebook in thời gian còn lại sau phần đầu tiên
+  Phiên Kaggle dài tối đa 12 giờ, nên đợt A ở Stance và SITPCL phải chia phiên. Mọi notebook lưu sau mỗi lần huấn luyện và chạy tiếp được.
+
+4. TIÊU CHÍ (Macro-F1 trên train ngoài mẫu, TB các bản rồi mới trừ; CI 95% bootstrap theo chủ đề, 2000 lần). Duyệt xong là CỐ ĐỊNH.
+  K0  HỢP LỆ, xét trước, chỉ nhìn DEV. Baseline chạy lại không bị hỏng: TB dev của 5 phần không thấp hơn dev đã biết quá 3 điểm.
+                        SITPCL     Stanceosaurus baseline     LRKF
+        ZS      ≥       38.7       37.7                       38.5
+        Stance  ≥       53.4       54.0                       53.3
+      Trượt -> kiểm code và nhật ký, chưa được nhìn điểm ngoài mẫu của baseline đó.
+      Lần bị sập (loss epoch cuối > 90% epoch đầu): chạy lại đúng 1 lần, seed + 100, báo cả hai. Áp cho mọi mô hình.
+  K2  CHƯNG CẤT CÓ ÍCH, xác nhận lại G2 trên tập lớn hơn:
+        nhãn mềm − nhãn cứng > 0 ở CẢ 2 bộ và TB hai bộ ≥ +1.0;  đồng thời nhãn mềm − làm mượt đều, TB hai bộ > 0.
+      CỔNG A (nới hơn K2, chỉ để quyết định có chi GPU cho đợt B không): nhãn mềm − nhãn cứng > 0 ở CẢ 2 bộ.
+        Không qua cổng A -> DỪNG, không chạy baseline. Viết: "lợi ích trên dev không lặp lại trên tập lớn hơn".
+  K1  CÂU HỎI CHÍNH, 6 so sánh = 3 baseline × 2 bộ:
+        MẠNH            6/6 ≥ +1.0 và 6/6 cận dưới > 0      "cải thiện so với cả ba baseline trên cả hai bộ dữ liệu"
+        ĐẠT MỤC TIÊU    6/6 ≥ +1.0                          "cao hơn cả ba baseline trên cả hai bộ; có ý nghĩa thống kê ở: <liệt kê>"
+        NHỈNH HƠN       6/6 > 0                             "nhỉnh hơn cả ba baseline trên cả hai bộ, mức tăng nhỏ; có ý nghĩa thống kê ở: <liệt kê>"
+        MỘT BỘ          3/3 > 0 ở đúng một bộ               "cao hơn ở <bộ>; ở <bộ kia> thì không"
+        KHÔNG ĐẠT       còn lại                             "chưa vượt được baseline"
+      Mục tiêu ≥ +1.0 của GIAI_PHAP_2 giữ nguyên. Mức NHỈNH HƠN là thêm mới, để gọi đúng tên một kết quả ở giữa, KHÔNG được tính là đạt mục tiêu.
+      Từng so sánh viết theo quy tắc T2 của DONG_BANG_HE. Danh sách "có ý nghĩa" báo kèm bản hiệu chỉnh Holm cho 6 so sánh.
+  Báo kèm, không quyết định gì: đúng hướng, F1 từng lớp, học trò so với hệ 6 mạng + phiếu ở vòng 1, và đợt C.
+
+5. ĐỘ NHẠY (mô phỏng từ dự đoán dev, gồm nhiễu chủ đề và nhiễu huấn luyện; học trò 3 seed, baseline 1 seed)
+    Nếu mức tăng thật       qua cổng A    K2 (*)    6/6 > 0    6/6 ≥ +1.0    MẠNH
+      đúng bằng dev         0.94          0.93      0.74       0.32          0.02
+      bằng nửa dev          0.76          0.51      0.35       0.05          0.00
+      bằng 0                0.25          0.04      0.04       0.00          0.00
+    (*) mới tính phần nhãn mềm − nhãn cứng.
+  Đọc:
+    - "MẠNH" gần như không thể xảy ra với cỡ dữ liệu này. Đừng đặt kỳ vọng vào đó.
+    - Chỗ nghẽn là ZS: trên dev học trò chỉ hơn SITPCL +1.17 và LRKF +1.46, trong khi sai số chuẩn của hiệu là 1.1 - 1.3.
+    - Nếu phương pháp vô ích, xác suất vẫn được mức "NHỈNH HƠN" trở lên khoảng 0.04: tiêu chí đủ chặt.
+    - Dev lạc quan (epoch chọn trên chính dev), nên thực tế có lẽ nằm giữa hai dòng đầu.
+
+6. DỰ ĐOÁN TRƯỚC KHI CHẠY
+  Cổng A: qua. K2: khoảng 60 / 40 nghiêng về đạt; học trò yếu đi vì thầy chỉ học 3 phần.
+  K1: Stance 3/3 > 0 nhiều khả năng; ZS không chắc, nhất là với SITPCL. Kết quả dễ gặp nhất: "NHỈNH HƠN" hoặc "MỘT BỘ" (Stance).
+
+7. KIỂM TRƯỚC KHI GIAO NOTEBOOK (CPU)
+  - Phép thử rò rỉ: xáo toàn bộ nhãn của phần k rồi tạo lại nhãn mềm dành cho phần k giữ lại -> phải giống hệt từng số. Làm cho cả 5 phần, 2 bộ.
+  - Mỗi file kết quả ghi danh sách chủ đề đã học; script chấm từ chối nếu có chủ đề nào thuộc phần đang chấm. Áp cho thầy, học trò và baseline.
+  - Baseline: đưa toàn bộ train vào code mới thì lô dữ liệu đầu tiên phải trùng với notebook cũ (chứng minh chỉ đổi tập học).
+  - Chạy thử trọn vẹn với dữ liệu thu nhỏ, kể cả ngắt giữa chừng rồi chạy tiếp. Lần này KHÔNG bỏ qua phép tự kiểm nào khi chạy thử (bài học của vòng 1).
+  - Script chấm viết xong và chạy trên dữ liệu giả (có và không cài khác biệt) TRƯỚC khi có kết quả GPU.
+
+8. NHỮNG CHỖ DỄ TỰ LỪA MÌNH
+  - Học trò ở đây học 80% chủ đề, thầy 60%: yếu hơn bản dùng thật. Baseline cũng chỉ học 80%, nên so sánh vẫn công bằng, còn điểm tuyệt đối thì không so được
+    với bảng test.
+  - Không còn tập nào hoàn toàn sạch: train đã dùng để chọn cấu trúc thầy, dev dùng nhiều lần, test đã mở. Vì vậy đợt C phải ghi "thiết kế sau khi đã thấy test".
+  - Trượt K1 thì KHÔNG đổi thầy, đổi tỉ lệ trộn hay thêm seed rồi chấm lại trên cùng các phần này.
+  - ZS vẫn không đoán được hướng (học trò 48.2% trên dev). Dù K1 đạt cũng không được viết là đã giải quyết nút thắt đó.
+
+9. SAU KHI DUYỆT, VIẾT THEO THỨ TỰ
+  tools/nbgen/v2_teacher.py -> notebook A1 (2 cái)            tools/v2_soft.py -> nhãn mềm + phép thử rò rỉ (A2)
+  tools/nbgen/v2_student.py -> notebook A3 (2 cái)            tools/v2_local.py -> chấm K0, K1, K2
+  notebook baseline × 5 phần (6 cái): chỉ viết khi đã qua cổng A
+
+10. CODE ĐỢT A ĐÃ VIẾT XONG (2026-12-29), CHƯA CHẠY GPU
+  CHẠY THEO THỨ TỰ
+    A1  Kaggle: notebooks/15_giai_phap_2_vong2/v2-thay-{zscsd,stance}.ipynb (chạy song song được) -> tải v2_<ds>_thay.zip về results/g2_v2_dump/ hoặc thư mục gốc
+    A2  python -X utf8 tools/v2_soft.py          nhãn mềm + phép thử rò rỉ; trượt thì không ghi file
+        node tools/nbgen/make_v2.js tro          sinh notebook A3 (nhãn mềm nhúng sẵn, nên chỉ sinh được sau A1)
+    A3  Kaggle: v2-tro-{zscsd,stance}.ipynb -> tải v2_<ds>_tro.zip
+        python -X utf8 tools/v2_local.py         cổng A, K2
+  CHỖ THIẾT KẾ CHƯA GHI RÕ, CHỐT TRƯỚC KHI CHẠY (đầy đủ ở đầu tools/v2_local.py)
+    - Seed của thầy = seed gốc + 3000 + số thứ tự cặp; 6 mạng của một cặp nhận cùng các lô.
+    - "Sập" ở học trò xét phần loss vượt trên entropy của nhãn học, như vòng 1: loss nhãn mềm không bao giờ về 0 nên so loss thô sẽ báo nhầm.
+    - Mạng thầy cho điểm gần như hằng số (|điểm| / độ lệch chuẩn ≥ 50; 60 mạng của bậc thang cao nhất 6.1) -> v2_soft dừng, phải huấn luyện lại mạng đó.
+    - Holm: p hai phía từ chính 2000 lần bốc chủ đề. Không qua cổng A thì script không chấm đợt B, kể cả khi có file.
+    - Notebook tự dừng trước giờ thứ 11 và vẫn ra file zip; phiên sau gắn Output cũ làm Input thì chạy tiếp.
+  ĐÃ KIỂM TRÊN CPU
+    Dữ liệu thu nhỏ, mạng tí hon, cả 2 bộ: chạy trọn thầy -> nhãn mềm -> học trò -> chấm; dừng vì hết giờ rồi chạy tiếp; nhánh sập -> chạy lại. Không file nào có dự đoán test.
+    Rò rỉ, mức mạng: đổi hết nhãn của 2 phần bị bỏ -> cả 6 mạng thầy giống hệt; đổi nhãn phần đang chấm -> học trò giống hệt. Đổi nhãn phần được học -> mạng đổi.
+    Rò rỉ, mức ghép: 10/10 phần giống hệt từng bit. Cùng phép thử đó, nhãn mềm kiểu vòng 1 lệch tới 0.12 - 0.27 -> rò rỉ là có thật và phép thử bắt được.
+    Học trò học bằng nhãn cứng trùng N0 của bậc thang từng số (lệch 0) -> hiệu với đối chứng chỉ do nhãn học.
+    Dữ liệu đủ cỡ (mạng tí hon, 1 epoch): cả 10 cặp học và chấm đúng số bài.
+    Script chấm trên dữ liệu giả: tools/v2_test.py, 20/20 đúng, gồm các ca phải từ chối (học nhầm chủ đề, sai nhãn mềm, sai seed, baseline trượt K0).
+    CHƯA kiểm được: chạy trên GPU với PLM thật; thời gian thật của mạng học 3 phần.

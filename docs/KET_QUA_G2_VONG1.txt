@@ -1,0 +1,78 @@
+=============================================================================
+KẾT QUẢ GIẢI PHÁP 2, VÒNG 1 (chấm 2026-12-29)
+Thiết kế + tiêu chí chốt trước: docs/GIAI_PHAP_2.txt mục 4 - 5. Bảng gốc: results/g2_output.txt (tools/g2_local.py).
+Dữ liệu: g2_zscsd_V1V2.zip, g2_stance_V1V2.zip, mỗi file đủ 19 / 19 lần huấn luyện, không lần nào bị sập. Các file g2_test_* bên trong CHƯA MỞ.
+=============================================================================
+
+0. KẾT LUẬN THEO TIÊU CHÍ: G1 TRƯỢT, G2 ĐẠT
+  -> "chỉ G2 đạt": hệ cuối = MỘT MẠNG ĐÃ CHƯNG CẤT. Được sang vòng 2, nhưng thiết kế vòng 2 phải sửa trước (mục 5).
+
+                                          ZS-CSD                    Stanceosaurus             TB hai bộ   Cần
+    G1  hệ 6 mạng − N0 × 3                +1.34 [−1.22, +4.06]      −0.24 [−1.49, +1.00]      +0.55       cả 2 > 0, TB ≥ +1.0   TRƯỢT
+    G2  nhãn mềm − nhãn cứng              +1.68 [−0.13, +3.36]      +2.95 [+1.49, +4.44]      +2.31       cả 2 > 0, TB ≥ +1.0   ĐẠT
+        nhãn mềm − làm mượt đều           +2.10 [+0.74, +3.51]      +1.99 [+0.47, +3.52]      +2.05       TB > 0                ĐẠT
+
+1. V1: TRAIN NGOÀI MẪU (Macro-F1; ZS 89 chủ đề, Stance 110 chủ đề)
+                                    ZS-CSD    hệ trừ dòng này            Stance    hệ trừ dòng này
+    N0 × 1 (TB 3 bản)               42.10     +3.89 [+1.03, +6.67]       57.85     +2.28 [+1.26, +3.33]
+    N0 × 3, argmax                  42.33     +3.66 [+0.45, +6.94]       59.77     +0.36 [−0.88, +1.56]
+    N0 × 3, qua ghép + phiếu  (*)   44.65     +1.34 [−1.22, +4.06]       60.37     −0.24 [−1.49, +1.00]
+    HỆ (6 mạng + phiếu)             45.99                                60.13
+  (*) = đối chứng của G1: bản cao hơn trong 2 bản N0 × 3, theo quy tắc chốt trước. Với bản argmax thì G1 đã "đạt" (TB +2.01): KHÔNG được dùng số đó để nói G1 đạt.
+  Đọc:
+    (a) Chưa chứng minh được 6 mạng theo vai hơn 3 bản N0 giống nhau.
+    (b) Cũng chưa nói được các mạng theo vai là vô ích: đối chứng (*) dùng chung phần đoán quan hệ cùng / khác phe của hệ (N2D, N3D), có lợi cho đối chứng.
+    (c) Bước ghép + phiếu nâng N0 × 3 từ 42.33 lên 44.65 (ZS) và từ 59.77 lên 60.37 (Stance). Chưa tính CI cho riêng phần này.
+
+2. V2: DEV, MỘT MẠNG, TB 3 SEED (epoch chọn chéo theo chủ đề)
+                                    ZS-CSD                                             Stance
+                                    seed 1234 / 2025 / 42        TB ± ĐLC              seed 42 / 1234 / 2025        TB ± ĐLC
+    nhãn cứng                       39.92 / 42.52 / 40.55        41.00 ± 1.11          57.77 / 53.66 / 57.49        56.31 ± 1.87
+    nhãn mềm ngoài chủ đề           42.47 / 42.39 / 43.18        42.68 ± 0.35          58.38 / 59.42 / 59.95        59.25 ± 0.65
+    làm mượt đều                    39.25 / 40.75 / 41.75        40.58 ± 1.03          57.26 / 55.18 / 59.33        57.26 ± 1.69
+    Đúng hướng (cứng / mềm / đều)   47.1 / 48.2 / 47.5%                                71.1 / 74.3 / 72.7%
+  Đọc:
+    (a) Phần tăng không chỉ do nhãn mềm hơn: nhãn mềm ngoài chủ đề hơn làm mượt đều ở cả 2 bộ, cả hai CI không chứa 0.
+    (b) Dao động giữa các seed nhỏ đi ở cả 2 bộ. Mới có 3 seed nên chỉ là dấu hiệu, chưa phải kết luận.
+    (c) ZS: hơn nhãn cứng ở 2 / 3 seed, CI chứa 0 -> chưa được viết "có ý nghĩa thống kê". Stance: 3 / 3 seed, CI không chứa 0.
+    (d) ZS vẫn không đoán được hướng (48.2%, như may rủi). Chưng cất không gỡ được nút thắt này.
+
+  So với 3 baseline trên dev (báo kèm, KHÔNG phải tiêu chí; mọi mô hình chọn epoch trên cả dev; nhãn mềm: ZS 42.92, Stance 59.66)
+                                    ZS-CSD                           Stance
+    − SITPCL                        +1.17 [−1.58, +3.91]             +3.27 [−0.18, +6.80]
+    − Stanceosaurus baseline        +2.24 [+0.17, +4.34] *           +2.63 [−0.58, +5.95]
+    − LRKF                          +1.46 [−0.72, +3.61]             +3.33 [+0.27, +6.49] *
+  Cao hơn ở 6 / 6, nhưng chỉ 2 / 6 có CI không chứa 0 (*), chưa hiệu chỉnh cho việc so nhiều cặp. Dev đã dùng nhiều lần, và E - O - R cũng từng đẹp
+  trên dev rồi trượt test -> số này chỉ để tham khảo.
+
+3. ĐỐI CHIẾU DỰ ĐOÁN TRƯỚC KHI CHẠY (GIAI_PHAP_2 mục 6)
+  G1: đoán ZS dương, Stance sát 0, TB quanh +1.0, 50 / 50. Thực tế +1.34 / −0.24, TB +0.55: đúng chiều, TB thấp hơn.
+  G2: đoán Stance khá hơn ZS, không chắc đạt cả hai. Thực tế: Stance khá hơn, và đạt cả hai.
+
+4. SỬA SCRIPT CHẤM SAU KHI CÓ KẾT QUẢ (phải nói rõ)
+  Lần chấm đầu, tools/g2_local.py dừng ở Stance với lỗi "điểm dev lệch với nhật ký huấn luyện". Lúc đó đã thấy: toàn bộ phần ZS và V1 của Stance.
+  Nguyên nhân: phép tự kiểm so hai cách chấm khác nhau. Nhật ký chấm theo NÚT (gộp bài trùng, lấy nhãn đa số), script chấm theo BÀI.
+    Stance dev có 2232 bài nhưng 2197 nút, nên lệch tới 0.75 điểm, vượt ngưỡng 0.5. ZS chỉ có 1 cặp bài trùng nên không lộ ra.
+    Bản chạy thử (--thu) bỏ qua phép kiểm này nên không phát hiện sớm được.
+  Kiểm chứng: tính lại theo nút thì lệch tối đa 0.005 trên 74 epoch ở Stance, và 0.033 trên 59 epoch ở ZS.
+    Phần 0.033 ở ZS CHƯA rõ nguyên nhân (không phải do một bài đơn lẻ khác nhãn); quá nhỏ để đổi kết luận.
+  Đã sửa: chỉ phép tự kiểm, nay so theo nút, ngưỡng chặt hơn (0.5 -> 0.05). Cách tính điểm và tiêu chí không đổi.
+  Kiểm thêm: code viết riêng, không dùng tools/, ra đúng 4 hiệu số của G2. Số cũ ở results/g2_pretest/6.txt tái lập khớp hoàn toàn trên máy hiện tại.
+    G1 chưa được tính lại bằng code riêng.
+
+5. VÒNG 2 PHẢI SỬA THIẾT KẾ TRƯỚC KHI CHẠY   (bản thiết kế, đã duyệt 2026-12-29: docs/G2_VONG2_THIET_KE.txt)
+  Vướng: GIAI_PHAP_2 mục 5 định so với 3 baseline trên 5 phần của train. Nhưng khi chấm mạng chưng cất trên phần k, nhãn mềm của các phần khác lại đến từ
+    những mạng thầy (và bộ ghép) đã học nhãn của phần k -> RÒ RỈ NHÃN. Mục 4 đã nêu đúng lý do này khi không chấm V2 trên train ngoài mẫu.
+  Muốn so sạch: với mỗi phần k giữ lại, thầy cũng không được thấy phần k. Mỗi mạng thầy phải học trên 3 phần (bỏ phần k và phần đang gán nhãn mềm).
+    Có 10 cách bỏ 2 trong 5 phần, nên ước tính số lần huấn luyện THẦY cho mỗi bộ (vòng 1: 19 lần tất cả):
+      thầy 6 mạng như hiện nay      6 × 10 = 60 lần
+      thầy chỉ dùng N0              1 × 10 = 10 lần       (phương pháp MỚI, chưa thử: phải kiểm lại G2 với thầy này)
+    Chưa kể mạng học trò (5 phần × số seed) và 3 baseline (5 phần mỗi baseline).
+  [ĐÍNH CHÍNH 2026-12-29: ban đầu mục này nghiêng về thầy N0 "vì rẻ hơn nhiều". Đo thời gian thật thì thầy 6 mạng chỉ khoảng 6.4 giờ (ZS) và 9.5 giờ (Stance),
+   còn thầy N0 là phương pháp khác nên phải kiểm lại G2. Bản thiết kế vòng 2 giữ thầy 6 mạng.]
+
+6. ĐƯỢC VIẾT / KHÔNG ĐƯỢC VIẾT
+  Được:   "Học nhãn mềm từ thầy chưa thấy chủ đề đó tốt hơn học nhãn cứng ở cả hai bộ trên dev (có ý nghĩa thống kê ở Stanceosaurus), và tốt hơn làm mượt
+          nhãn đều ở cả hai bộ."
+          "Hệ 6 mạng theo vai chưa hơn việc ghép 3 mạng giống nhau có cùng bước phiếu."
+  Không:  "vượt cả ba baseline" (chưa có vòng 2);  "cải thiện có ý nghĩa ở ZS-CSD" so với nhãn cứng;  "giải quyết được hướng ở ZS-CSD".

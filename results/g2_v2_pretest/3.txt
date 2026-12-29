@@ -1,0 +1,16 @@
+
+### zscsd: dev, epoch chọn trên cả dev | học trò nhãn mềm 42.92, nhãn cứng 41.52, SITPCL 41.75, Stanceosaurus baseline 40.69, LRKF 41.46
+  baseline 1 seed: sai số chuẩn của hiệu SITPCL 1.26, Stanceosaurus baseline 1.21, LRKF 1.09 | nhãn mềm − nhãn cứng 0.90
+  baseline 3 seed: sai số chuẩn của hiệu SITPCL 1.10, Stanceosaurus baseline 0.96, LRKF 0.95 | nhãn mềm − nhãn cứng 0.90
+
+### stance: dev, epoch chọn trên cả dev | học trò nhãn mềm 59.66, nhãn cứng 56.89, SITPCL 56.40, Stanceosaurus baseline 57.03, LRKF 56.34
+  baseline 1 seed: sai số chuẩn của hiệu SITPCL 1.48, Stanceosaurus baseline 1.10, LRKF 1.30 | nhãn mềm − nhãn cứng 0.76
+  baseline 3 seed: sai số chuẩn của hiệu SITPCL 1.18, Stanceosaurus baseline 1.02, LRKF 1.07 | nhãn mềm − nhãn cứng 0.76
+
+### Xác suất đạt từng mức (hai bộ gộp)
+  baseline 1 seed, mức tăng thật bằng dev      cổng A 0.94 | K2 0.93 | 6/6 > 0: 0.74 | 6/6 ≥ +1.0: 0.32 | 6/6 ≥ +1.0 và 6/6 cận dưới > 0: 0.02
+  baseline 1 seed, mức tăng thật bằng nửa dev  cổng A 0.76 | K2 0.51 | 6/6 > 0: 0.35 | 6/6 ≥ +1.0: 0.05 | 6/6 ≥ +1.0 và 6/6 cận dưới > 0: 0.00
+  baseline 1 seed, mức tăng thật bằng 0        cổng A 0.25 | K2 0.04 | 6/6 > 0: 0.04 | 6/6 ≥ +1.0: 0.00 | 6/6 ≥ +1.0 và 6/6 cận dưới > 0: 0.00
+  baseline 3 seed, mức tăng thật bằng dev      cổng A 0.94 | K2 0.93 | 6/6 > 0: 0.81 | 6/6 ≥ +1.0: 0.40 | 6/6 ≥ +1.0 và 6/6 cận dưới > 0: 0.06
+  baseline 3 seed, mức tăng thật bằng nửa dev  cổng A 0.76 | K2 0.51 | 6/6 > 0: 0.46 | 6/6 ≥ +1.0: 0.07 | 6/6 ≥ +1.0 và 6/6 cận dưới > 0: 0.00
+  baseline 3 seed, mức tăng thật bằng 0        cổng A 0.24 | K2 0.05 | 6/6 > 0: 0.06 | 6/6 ≥ +1.0: 0.00 | 6/6 ≥ +1.0 và 6/6 cận dưới > 0: 0.00
