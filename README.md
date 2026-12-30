@@ -4,28 +4,51 @@
 
 Dữ liệu: **ZS-CSD** (Weibo, tiếng Trung) và **Stanceosaurus** (Twitter, tiếng Anh).
 
-## Hiện trạng (2026-12-29)
+## Hiện trạng (2026-12-30)
 
 **Mục tiêu:** một giải pháp của riêng đề tài, sinh ra từ lỗi đo được của các baseline, hơn cả 3 baseline ở cả 2 bộ dữ liệu. LRKF chỉ là baseline.
 
-**Đang làm: Giải pháp 2** ([docs/GIAI_PHAP_2.txt](docs/GIAI_PHAP_2.txt)). **Vòng 1 đã chấm 2026-12-29: G1 trượt, G2 đạt** → hệ cuối là một mạng đã chưng cất ([docs/KET_QUA_G2_VONG1.txt](docs/KET_QUA_G2_VONG1.txt)).
-- Ý tưởng: 6 mạng theo vai → ghép bằng trọng số học trên chủ đề mạng chưa thấy → phiếu có dấu từ bài cùng người, bài cha, bài con → chưng cất về một mạng.
-- Trên dev, hệ 6 mạng đạt 43.53 (ZS-CSD) và 60.57 (Stanceosaurus), cao hơn cả 3 baseline. Ở Stanceosaurus chênh lệch có ý nghĩa; ở ZS-CSD thì **chưa** (mọi CI 95% chứa 0).
-- Cũng trên dev, so với chỉ ghép 3 bản N0 giống nhau thì mới hơn +1.06 (ZS-CSD) / +0.61 (Stanceosaurus), chưa có ý nghĩa. Vòng 1 kiểm lại trên train ngoài mẫu: phần hơn đó chưa chứng minh được (G1).
+### Đang làm gì
 
-| Tiêu chí vòng 1 (chốt trước khi chạy) | Đạt khi | Kết quả (ZS-CSD / Stanceosaurus / TB) |
+**Giải pháp 2: dạy một mạng bằng nhãn mềm** ([docs/GIAI_PHAP_2.txt](docs/GIAI_PHAP_2.txt)).
+1. Huấn luyện 6 mạng **thầy**, mỗi mạng giữ một vai (đoán lập trường, đoán quan hệ cùng / khác phe...), rồi ghép lại.
+2. Thầy chấm các bài thuộc **chủ đề mà thầy chưa học**, cho ra nhãn mềm, ví dụ "60% ủng hộ, 30% phản đối, 10% trung lập".
+3. Một mạng **học trò** học nửa từ nhãn thật, nửa từ nhãn mềm. Hệ cuối chỉ là mạng học trò này.
+
+Dữ liệu gốc không đổi: nhãn mềm chỉ dùng lúc dạy, còn chấm điểm luôn bằng nhãn thật.
+
+### Đã biết gì
+
+Vòng 1 chấm ngày 2026-12-29 ([docs/KET_QUA_G2_VONG1.txt](docs/KET_QUA_G2_VONG1.txt)), chênh lệch Macro-F1:
+
+| Tiêu chí (chốt trước khi chạy) | Đạt khi | ZS-CSD | Stanceosaurus | TB | Kết quả |
+|---|---|---|---|---|---|
+| G1: 6 mạng theo vai so với 3 bản N0 giống nhau, trên train ngoài mẫu | cả 2 bộ > 0, TB ≥ +1.0 | +1.34 | −0.24 | +0.55 | **trượt** |
+| G2: học nhãn mềm so với học nhãn thật, trên dev | cả 2 bộ > 0, TB ≥ +1.0, và hơn bản làm mượt đều | +1.68 | +2.95 | +2.31 | **đạt** |
+
+- Trên dev, học trò (42.92 / 59.66) cao hơn cả 3 baseline ở cả 2 bộ, nhưng mới 2 trong 6 so sánh có ý nghĩa thống kê. **Chưa được viết là "vượt baseline".**
+- Học trò **chưa được chấm trên test**.
+- ZS-CSD: vẫn chưa đoán được ủng hộ hay phản đối (đúng hướng 48.2%, như may rủi).
+
+### Đang ở bước nào
+
+Vòng 2 ([docs/G2_VONG2_THIET_KE.txt](docs/G2_VONG2_THIET_KE.txt)): kiểm lại nhãn mềm có ích thật không, trên tập lớn hơn dev và không rò rỉ nhãn. Chưa có kết quả nào của vòng 2.
+
+| Bước | Việc | Tình trạng |
 |---|---|---|
-| G1: hệ 6 mạng so với N0 × 3, trên train ngoài mẫu | hơn ở cả 2 bộ, trung bình ≥ +1.0 | **trượt**: +1.34 / −0.24 / +0.55 |
-| G2: một mạng học nhãn mềm so với học nhãn thật, trên dev | hơn ở cả 2 bộ, trung bình ≥ +1.0, và hơn bản làm mượt đều | **đạt**: +1.68 / +2.95 / +2.31; hơn làm mượt đều +2.05 |
+| A1 | 60 mạng thầy mỗi bộ, không thầy nào thấy phần đang chấm | xong (`v2_{zscsd,stance}_thay.zip`) |
+| A2 | Tạo nhãn mềm, sinh notebook học trò | xong, cả 10 phần qua phép thử rò rỉ |
+| **A3** | **Chạy `v2-tro-zscsd` (khoảng 4 giờ) và `v2-tro-stance` (khoảng 7 giờ, cần secret HF_TOKEN) trên Kaggle**, tải zip về, chấm bằng `python -X utf8 tools/v2_local.py` | **bước kế tiếp** |
+| B, C | So với 3 baseline, rồi chấm test một lần | chờ A3 và quyết định 1 bên dưới |
 
-**Việc tiếp theo** (tóm tắt cả ngày 2026-12-29 và cách làm tiếp trên máy khác: [docs/NHAT_KY_2026-12-29.txt](docs/NHAT_KY_2026-12-29.txt)):
+### Hai việc chưa chốt
 
-Vòng 2 đã duyệt 2026-12-29 ([docs/G2_VONG2_THIET_KE.txt](docs/G2_VONG2_THIET_KE.txt)): so mạng chưng cất với 3 baseline trên train ngoài mẫu. Code đợt A đã viết và thử trên CPU, **chưa chạy GPU**.
-1. A1: chạy `v2-thay-zscsd` và `v2-thay-stance` trên Kaggle (60 mạng thầy mỗi bộ, không thầy nào thấy phần đang chấm), tải 2 file zip về.
-2. A2: `python -X utf8 tools/v2_soft.py`, rồi `node tools/nbgen/make_v2.js tro` để sinh notebook học trò.
-3. A3: chạy `v2-tro-*` trên Kaggle, tải về, chấm bằng `python -X utf8 tools/v2_local.py`. Qua cổng A mới sang đợt B (3 baseline trên cùng 5 phần).
+1. **Bảng so sánh chính lấy ở đâu.** Thiết kế đã duyệt so với baseline trên 5 phần của train. Đang xem lại để đưa bảng chính về **dev và test** theo cách chia gốc; khi đó không phải chạy lại 3 baseline trên 5 phần, còn A3 là bằng chứng phụ. Đây mới là đề xuất, tài liệu thiết kế chưa đổi.
+2. **LRKF ở ZS-CSD mới có 2 seed dùng được** (1234 và 2025, patience 3). File seed 42 hiện có không ghi patience, gần như chắc chắn là 5, nên không gộp. Hoặc chạy bù `notebooks/04_scd/scd-zscsd-seed42.ipynb`, hoặc dùng 2 seed và ghi rõ trong bảng.
 
-**Đã xong:**
+Chi tiết và cách làm tiếp trên máy khác: [docs/NHAT_KY_2026-12-30.txt](docs/NHAT_KY_2026-12-30.txt) (hôm trước: [docs/NHAT_KY_2026-12-29.txt](docs/NHAT_KY_2026-12-29.txt)).
+
+### Đã xong và điểm test
 
 | Việc | Kết quả | Chi tiết |
 |---|---|---|
@@ -42,11 +65,11 @@ Macro-F1 trên test (trung bình các bản):
 |---|---|---|
 | SITPCL | 43.42 | 56.70 |
 | Stanceosaurus baseline | 39.87 | 56.64 |
-| LRKF | 43.12 | 58.32 |
+| LRKF | 43.12 (2 seed) | 58.32 |
 | N0 (mốc tự làm) | 42.12 | 58.56 |
 | E – O – R | 41.49 | 57.02 |
 
-Test đã mở, nên mọi hệ làm sau đó nếu chấm test phải ghi rõ "thiết kế sau khi đã thấy test". Bằng chứng chính của Giải pháp 2 là train ngoài mẫu.
+Test đã mở (gần nhất là cho Giải pháp 1, 2026-12-28), nên khi chấm test Giải pháp 2 phải ghi rõ "thiết kế sau khi đã thấy test".
 
 **Đọc gì trước:**
 1. [docs/HUONG_MOI_KLTN.txt](docs/HUONG_MOI_KLTN.txt): nhật ký hướng đi của khóa luận. Giải pháp đang làm: [docs/GIAI_PHAP_2.txt](docs/GIAI_PHAP_2.txt); giải pháp 1 (E – O – R, không đạt trên test): [docs/GIAI_PHAP_MOI.txt](docs/GIAI_PHAP_MOI.txt).
@@ -111,7 +134,8 @@ KLTN/
 | `KET_QUA_TEST.txt` | Kết quả test của E - O - R: KHÔNG ĐẠT; kiểm lại độc lập, lan truyền niềm tin không hội tụ ở ZS, những gì vẫn viết được |
 | `GIAI_PHAP_2.txt` | Đề xuất giải pháp 2 (đã duyệt, vòng 1 đã xong): chuyên gia theo vai, phiếu có dấu, chưng cất về một mạng; tiêu chí G1, G2 |
 | `KET_QUA_G2_VONG1.txt` | Kết quả giải pháp 2, vòng 1: G1 TRƯỢT, G2 ĐẠT; lỗi phép tự kiểm đã sửa trong script chấm; vướng mắc của thiết kế vòng 2 |
-| `G2_VONG2_THIET_KE.txt` | Thiết kế giải pháp 2, vòng 2 (đã duyệt; code đợt A đã viết, chưa chạy GPU): so mạng chưng cất với 3 baseline trên train ngoài mẫu, không rò rỉ nhãn; tiêu chí K0 – K2, chi phí, độ nhạy |
+| `G2_VONG2_THIET_KE.txt` | Thiết kế giải pháp 2, vòng 2 (đã duyệt; đã xong A1, A2, chờ A3): so mạng chưng cất với 3 baseline trên train ngoài mẫu, không rò rỉ nhãn; tiêu chí K0 – K2, chi phí, độ nhạy |
+| `NHAT_KY_2026-12-30.txt` | Nhật ký ngày 2026-12-30: xong A1, A2 của vòng 2; hai việc chưa chốt (bảng chính trên dev / test, LRKF seed 42); cách làm tiếp |
 | `NHAT_KY_2026-12-29.txt` | Nhật ký ngày 2026-12-29: chấm vòng 1, thiết kế và code vòng 2 của giải pháp 2, các bước làm tiếp |
 | `TONG_HOP_KLTN_LRKF.txt` | Tổng hợp toàn bộ đề tài (bài toán, dữ liệu, LRKF, SCD, kết quả, phân tích) để viết báo cáo môn Dự án công nghệ |
 | `M1_THIET_KE.txt` | Thiết kế M1: động lực (trần), quyết định thiết kế từ phân tích, biến thể, mốc, **tiêu chí giữ/bỏ chốt trước**, cách chạy |
@@ -240,8 +264,8 @@ Sinh lại: `python -X utf8 tools/nbgen/g2_soft.py` rồi `node tools/nbgen/make
 ### 15_giai_phap_2_vong2: giải pháp 2, vòng 2
 | Notebook | Nội dung |
 |---|---|
-| `v2-thay-{zscsd,stance}.ipynb` | A1: 6 mạng của bậc thang × 10 cặp phần bị bỏ ra = 60 lần huấn luyện mỗi notebook. Chưa chạy |
-| `v2-tro-{zscsd,stance}.ipynb` | A3: 5 phần × 3 bản × {nhãn mềm, làm mượt đều} = 30 lần. **Chưa sinh**: cần nhãn mềm tạo từ kết quả A1 |
+| `v2-thay-{zscsd,stance}.ipynb` | A1: 6 mạng của bậc thang × 10 cặp phần bị bỏ ra = 60 lần huấn luyện mỗi notebook. Đã chạy |
+| `v2-tro-{zscsd,stance}.ipynb` | A3: 5 phần × 3 bản × {nhãn mềm, làm mượt đều} = 30 lần. Đã sinh, **chưa chạy** |
 
 Sinh: `node tools/nbgen/make_v2.js thay`, và sau A1: `python -X utf8 tools/v2_soft.py` rồi `node tools/nbgen/make_v2.js tro`. Thiết kế và tiêu chí: `docs/G2_VONG2_THIET_KE.txt`.
 
@@ -330,7 +354,7 @@ python -X utf8 tools/modules/1_func.py               # Mổ xẻ module cũ (1_f
 | `final/` | `dong_bang.json`: tham số hệ cuối và mã SHA-256 của mọi file đầu vào, dùng trong `tools/final_test.py` |
 | `g2_pretest/` | Kết quả dò cho giải pháp 2 (train ngoài mẫu + dev), script ở `tools/g2_pretest/` |
 | `g2_v2_pretest/` | Số đo dùng cho thiết kế vòng 2, script ở `tools/g2_v2_pretest/` |
-| `g2_v2_dump/` | (chờ) `v2_{zscsd,stance}_{thay,tro}*.zip` tải từ `notebooks/15_giai_phap_2_vong2/`; để ở thư mục gốc repo cũng được |
-| `g2_v2_soft/` | (chờ) nhãn mềm cho từng phần giữ lại, do `tools/v2_soft.py` ghi |
+| `g2_v2_dump/` | `v2_{zscsd,stance}_{thay,tro}*.zip` tải từ `notebooks/15_giai_phap_2_vong2/`; để ở thư mục gốc repo cũng được (hiện 2 file `_thay` đang ở đó) |
+| `g2_v2_soft/` | Nhãn mềm cho từng phần giữ lại, do `tools/v2_soft.py` ghi |
 | `g2_soft/` | Nhãn mềm ngoài chủ đề cho bài train (`tools/nbgen/g2_soft.py`), được nhúng vào notebook `14_giai_phap_2/` |
 | `g2_dump/` | `g2_{zscsd,stance}_*.zip` tải từ `notebooks/14_giai_phap_2/` (phần `g2_test_*` bên trong CHƯA MỞ); chấm: `tools/g2_local.py`, bản đã lưu: `results/g2_output.txt`. Hiện 2 file zip đang để ở thư mục gốc repo, script đọc được cả hai chỗ |

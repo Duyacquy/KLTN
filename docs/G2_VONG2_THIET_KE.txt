@@ -150,3 +150,19 @@ Số đo dùng trong file này: tools/g2_v2_pretest/1..3, kết quả gốc resu
     Dữ liệu đủ cỡ (mạng tí hon, 1 epoch): cả 10 cặp học và chấm đúng số bài.
     Script chấm trên dữ liệu giả: tools/v2_test.py, 20/20 đúng, gồm các ca phải từ chối (học nhầm chủ đề, sai nhãn mềm, sai seed, baseline trượt K0).
     CHƯA kiểm được: chạy trên GPU với PLM thật; thời gian thật của mạng học 3 phần.
+
+11. TIẾN ĐỘ ĐỢT A (ghi sau khi chạy; không đổi gì ở mục 1 - 10)
+  A1 XONG: v2_zscsd_thay.zip, v2_stance_thay.zip (thư mục gốc repo), đủ 60 / 60 mạng mỗi bộ, không file nào có dự đoán test. Mọi seed đúng quy tắc.
+    Giờ thật: ZS 5.8 giờ, Stance 8.7 giờ (ước tính 6.4 và 9.5).
+    Bị sập: ZS 0. Stance 2 (N1E bỏ phần 2 và 3; N0 bỏ phần 2 và 4); notebook tự chạy lại với seed + 100, cả 2 lần chạy lại đều không sập.
+  A2 XONG: results/g2_v2_soft/soft_{zscsd,stance}.json. Cả 10 phần qua phép thử rò rỉ.
+    Phần giữ lại                       0        1        2        3        4
+    ZS      NLL nhãn mềm (vòng 1)      1.032    1.066    1.037    1.044    1.030        (1.035    1.038    1.050    1.027    1.032)
+    Stance  NLL nhãn mềm (vòng 1)      0.841    0.827    0.812    0.843    0.813        (0.818    0.792    0.802    0.815    0.779)
+    Đọc: ở Stance nhãn mềm kém hơn vòng 1 một chút ở cả 5 phần, đúng như dự kiến vì thầy chỉ học 3 phần. ZS gần như không đổi.
+    Kiểm bằng code riêng: không mạng thầy nào học chủ đề của phần bị bỏ (kể cả cách phát biểu khác); nhãn mềm phủ đúng 4 phần được học;
+      lệch thứ tự 1 bài thì Macro-F1 của nhãn mềm tụt từ 42 - 44 xuống 34 - 38 (ZS), từ 57 - 59 xuống khoảng 33 (Stance) -> nhãn gắn đúng bài.
+  A3 CHỜ CHẠY: notebooks/15_giai_phap_2_vong2/v2-tro-{zscsd,stance}.ipynb.
+    Đã thử trên CPU với dữ liệu đủ cỡ, nhãn mềm thật, mạng tí hon ngẫu nhiên, vài lô học: đủ 30 / 30 lần mỗi bộ; chạy tiếp thì bỏ qua đủ 30 file;
+      tools/v2_local.py nhận file và chấm hết, điểm đối chứng N0 ra đúng 42.10 / 57.85 như vòng 1. Số của mạng tí hon vô nghĩa, không lưu.
+    CHƯA kiểm được: chạy trên GPU với PLM thật.

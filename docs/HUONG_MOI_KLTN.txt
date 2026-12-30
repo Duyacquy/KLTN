@@ -26,7 +26,7 @@ TRẠNG THÁI HIỆN TẠI (cập nhật cuối ngày 2026-12-09): M2 đạt; M3
   CẬP NHẬT 2026-12-29: GIẢI PHÁP 2 VÒNG 1 ĐÃ CHẤM (docs/KET_QUA_G2_VONG1.txt). G1 TRƯỢT: 6 mạng theo vai chưa hơn N0 × 3 (ZS +1.34, Stance −0.24).
     G2 ĐẠT: chưng cất nhãn mềm hơn nhãn cứng (ZS +1.68, Stance +2.95) và hơn làm mượt đều. Hệ cuối = một mạng đã chưng cất.
     Vòng 2 phải sửa thiết kế trước khi chạy vì rò rỉ nhãn qua mạng thầy. Thiết kế mới đã duyệt 2026-12-29 (docs/G2_VONG2_THIET_KE.txt);
-    code đợt A đã viết và thử trên CPU, chưa chạy GPU. Việc trong ngày + bước kế tiếp: docs/NHAT_KY_2026-12-29.txt.
+    A1 (60 mạng thầy mỗi bộ) và A2 (nhãn mềm) đã xong, chờ chạy A3 (học trò). Hai việc chưa chốt + bước kế tiếp: docs/NHAT_KY_2026-12-30.txt.
 =============================================================================
 
 0. QUYẾT ĐỊNH ĐÃ CHỐT
