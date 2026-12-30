@@ -39,12 +39,12 @@ Vòng 2 ([docs/G2_VONG2_THIET_KE.txt](docs/G2_VONG2_THIET_KE.txt)): kiểm lại
 | A1 | 60 mạng thầy mỗi bộ, không thầy nào thấy phần đang chấm | xong (`v2_{zscsd,stance}_thay.zip`) |
 | A2 | Tạo nhãn mềm, sinh notebook học trò | xong, cả 10 phần qua phép thử rò rỉ |
 | **A3** | **Chạy `v2-tro-zscsd` (khoảng 4 giờ) và `v2-tro-stance` (khoảng 7 giờ, cần secret HF_TOKEN) trên Kaggle**, tải zip về, chấm bằng `python -X utf8 tools/v2_local.py` | **bước kế tiếp** |
-| B, C | So với 3 baseline, rồi chấm test một lần | chờ A3 và quyết định 1 bên dưới |
+| C | Qua cổng A thì mở test đúng một lần: bảng chính so với 3 baseline, `python -X utf8 tools/v2_chinh.py --mo-test` | chờ A3; script đã viết và kiểm bằng dữ liệu giả |
 
-### Hai việc chưa chốt
+### Hai việc đã chốt (2026-12-30)
 
-1. **Bảng so sánh chính lấy ở đâu.** Thiết kế đã duyệt so với baseline trên 5 phần của train. Đang xem lại để đưa bảng chính về **dev và test** theo cách chia gốc; khi đó không phải chạy lại 3 baseline trên 5 phần, còn A3 là bằng chứng phụ. Đây mới là đề xuất, tài liệu thiết kế chưa đổi.
-2. **LRKF ở ZS-CSD mới có 2 seed dùng được** (1234 và 2025, patience 3). File seed 42 hiện có không ghi patience, gần như chắc chắn là 5, nên không gộp. Hoặc chạy bù `notebooks/04_scd/scd-zscsd-seed42.ipynb`, hoặc dùng 2 seed và ghi rõ trong bảng.
+1. **Bảng so sánh chính = test theo cách chia gốc**, học trò so với 3 baseline, mỗi mô hình 3 seed. Không phải chạy lại 3 baseline trên 5 phần nữa; A3 là bằng chứng phụ, và **không qua cổng A thì không mở test**. Tiêu chí K1 giữ nguyên. Chi tiết và độ nhạy: [G2_VONG2_THIET_KE](docs/G2_VONG2_THIET_KE.txt) mục 12.
+2. **LRKF ở ZS-CSD đã đủ 3 seed** cùng patience 3: đã chạy bù seed 42 (test 41.48), trung bình 42.58 thay cho 43.12 của 2 seed.
 
 Chi tiết và cách làm tiếp trên máy khác: [docs/NHAT_KY_2026-12-30.txt](docs/NHAT_KY_2026-12-30.txt) (hôm trước: [docs/NHAT_KY_2026-12-29.txt](docs/NHAT_KY_2026-12-29.txt)).
 
@@ -65,7 +65,7 @@ Macro-F1 trên test (trung bình các bản):
 |---|---|---|
 | SITPCL | 43.42 | 56.70 |
 | Stanceosaurus baseline | 39.87 | 56.64 |
-| LRKF | 43.12 (2 seed) | 58.32 |
+| LRKF | 42.58 | 58.32 |
 | N0 (mốc tự làm) | 42.12 | 58.56 |
 | E – O – R | 41.49 | 57.02 |
 
@@ -134,8 +134,8 @@ KLTN/
 | `KET_QUA_TEST.txt` | Kết quả test của E - O - R: KHÔNG ĐẠT; kiểm lại độc lập, lan truyền niềm tin không hội tụ ở ZS, những gì vẫn viết được |
 | `GIAI_PHAP_2.txt` | Đề xuất giải pháp 2 (đã duyệt, vòng 1 đã xong): chuyên gia theo vai, phiếu có dấu, chưng cất về một mạng; tiêu chí G1, G2 |
 | `KET_QUA_G2_VONG1.txt` | Kết quả giải pháp 2, vòng 1: G1 TRƯỢT, G2 ĐẠT; lỗi phép tự kiểm đã sửa trong script chấm; vướng mắc của thiết kế vòng 2 |
-| `G2_VONG2_THIET_KE.txt` | Thiết kế giải pháp 2, vòng 2 (đã duyệt; đã xong A1, A2, chờ A3): so mạng chưng cất với 3 baseline trên train ngoài mẫu, không rò rỉ nhãn; tiêu chí K0 – K2, chi phí, độ nhạy |
-| `NHAT_KY_2026-12-30.txt` | Nhật ký ngày 2026-12-30: xong A1, A2 của vòng 2; hai việc chưa chốt (bảng chính trên dev / test, LRKF seed 42); cách làm tiếp |
+| `G2_VONG2_THIET_KE.txt` | Thiết kế giải pháp 2, vòng 2 (đã duyệt; đã xong A1, A2, chờ A3): kiểm chưng cất trên train ngoài mẫu, không rò rỉ nhãn; bảng chính so với 3 baseline trên test (mục 12); tiêu chí K1, K2, độ nhạy |
+| `NHAT_KY_2026-12-30.txt` | Nhật ký ngày 2026-12-30: xong A1, A2 của vòng 2; bảng chính chuyển sang test, LRKF ZS-CSD đủ 3 seed; cách làm tiếp |
 | `NHAT_KY_2026-12-29.txt` | Nhật ký ngày 2026-12-29: chấm vòng 1, thiết kế và code vòng 2 của giải pháp 2, các bước làm tiếp |
 | `TONG_HOP_KLTN_LRKF.txt` | Tổng hợp toàn bộ đề tài (bài toán, dữ liệu, LRKF, SCD, kết quả, phân tích) để viết báo cáo môn Dự án công nghệ |
 | `M1_THIET_KE.txt` | Thiết kế M1: động lực (trần), quyết định thiết kế từ phân tích, biến thể, mốc, **tiêu chí giữ/bỏ chốt trước**, cách chạy |
@@ -327,10 +327,11 @@ python -X utf8 tools/final_test.py --kiem              # hệ cuối: kiểm fil
 python -X utf8 tools/final_check.py                    # tính lại kết quả test bằng code riêng + so từng cặp; tools/bp_check.py zscsd: kiểm hội tụ
 python -X utf8 tools/g2_pretest/6_final.py zscsd       # giải pháp 2 so với N0 và N0 ghép (hoặc stance); 1..5: các bước dò
 python -X utf8 tools/g2_local.py                       # giải pháp 2, vòng 1: tiêu chí G1, G2; in ra màn hình, bản đã lưu ở results/g2_output.txt (cần 2 file g2_*.zip ở thư mục gốc hoặc results/g2_dump/)
-python -X utf8 tools/g2_v2_pretest/3_power.py          # đo trước cho vòng 2: 1 = giờ GPU thật, 2 = chất lượng các kiểu thầy, 3 = độ nhạy
+python -X utf8 tools/g2_v2_pretest/3_power.py          # đo trước cho vòng 2: 1 = giờ GPU thật, 2 = chất lượng các kiểu thầy, 3 = độ nhạy, 4 = độ nhạy của bảng chính trên test
 python -X utf8 tools/v2_soft.py                        # vòng 2, A2: nhãn mềm không rò rỉ + phép thử rò rỉ (cần v2_*_thay*.zip)
-python -X utf8 tools/v2_local.py                       # vòng 2: chấm cổng A, K2; có file baseline thì chấm cả K0, K1
-python -X utf8 tools/v2_test.py <thư mục tạm>          # vòng 2: kiểm hai script trên bằng dữ liệu giả
+python -X utf8 tools/v2_local.py                       # vòng 2: chấm cổng A, K2
+python -X utf8 tools/v2_chinh.py                       # vòng 2: bảng chính so với 3 baseline, trên dev; thêm --mo-test để mở test (một lần, chỉ khi qua cổng A)
+python -X utf8 tools/v2_test.py <thư mục tạm>          # vòng 2: kiểm ba script trên bằng dữ liệu giả
 python -X utf8 tools/m4_diag.py                       # M4: chẩn đoán vì sao ZS trượt -> results/m4_diag_output.txt
 python -X utf8 tools/gp_errors.py                     # Lỗi chung của SITPCL / Stanceosaurus baseline / LRKF trên dev
 python -X utf8 tools/gp_dev.py zscsd                  # Hệ E – O – R: bảng chính, ablation, trần trên dev (hoặc stance)

@@ -1,0 +1,11 @@
+
+### zscsd: dev | học trò nhãn mềm 42.92, SITPCL 41.75 (+1.17), Stanceosaurus baseline 40.69 (+2.24), LRKF 41.56 (+1.37)
+  45 chủ đề, sai số chuẩn của hiệu: SITPCL 1.59, Stanceosaurus baseline 1.48, LRKF 1.40 | nửa bề rộng CI 95% theo chủ đề: ±2.7, ±2.0, ±2.2
+
+### stance: dev | học trò nhãn mềm 59.66, SITPCL 56.40 (+3.27), Stanceosaurus baseline 57.03 (+2.63), LRKF 56.34 (+3.33)
+  44 chủ đề, sai số chuẩn của hiệu: SITPCL 1.91, Stanceosaurus baseline 1.62, LRKF 1.83 | nửa bề rộng CI 95% theo chủ đề: ±3.0, ±2.9, ±2.8
+
+### Xác suất đạt từng mức của K1 trên test (hai bộ gộp)
+  mức tăng thật bằng dev      6/6 > 0: 0.58 | 6/6 ≥ +1.0: 0.27 | MẠNH: 0.03 | 3/3 > 0 ở ZS: 0.65 | 3/3 > 0 ở Stance: 0.89
+  mức tăng thật bằng nửa dev  6/6 > 0: 0.28 | 6/6 ≥ +1.0: 0.07 | MẠNH: 0.00 | 3/3 > 0 ở ZS: 0.44 | 3/3 > 0 ở Stance: 0.63
+  mức tăng thật bằng 0        6/6 > 0: 0.06 | 6/6 ≥ +1.0: 0.01 | MẠNH: 0.00 | 3/3 > 0 ở ZS: 0.23 | 3/3 > 0 ở Stance: 0.27

@@ -6,6 +6,7 @@ import numpy as np
 from sklearn.metrics import f1_score
 TMP = os.path.abspath(sys.argv[1]).replace('\\', '/') if len(sys.argv) > 1 else None; sys.argv = sys.argv[:1]; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import v2_local as V                                              # noqa: E402
+import v2_chinh as V3                                             # noqa: E402
 V2, L = V.V2, V.L; r5 = lambda a: np.round(a, 5).tolist(); LG = dict(zscsd='zh', stance='en')
 
 
@@ -68,6 +69,35 @@ def run(script, *a):
     r = subprocess.run([sys.executable, '-X', 'utf8', f'{HERE}/{script}', '--thu', *a], capture_output=True, text=True, encoding='utf-8', env=dict(os.environ, PYTHONWARNINGS='ignore')); return r.returncode, r.stdout + r.stderr
 
 
+def fake_main(folder, bo_test=False, thieu=False):
+    """Học trò vòng 1 giả (dev + test) = nhãn thật, một phần thay bằng nhãn bừa. Nhãn mềm giữ đúng 80%, hai đối chứng 40%. -> {(bộ, baseline): hiệu đúng trên test, tính bằng sklearn}"""
+    exp, S3 = {}, V3.S3
+    for ds in V.DS:
+        rng, D, TT, f = np.random.default_rng(3), {}, {sp: V3.Tap(ds, sp) for sp in ('dev', 'test')}, []
+        for kd, q in dict(mem=.8, cung=.4, deu=.4).items():
+            for s in S3:
+                P = {sp: np.where(rng.random(T.n) < q, T.y, rng.integers(0, 3, T.n)) for sp, T in TT.items()}; O = {sp: dict(idx=list(range(len(p))), out=(np.eye(3)[p] * 2).tolist()) for sp, p in P.items()}; c = dict(dataset=ds, run=f'S_{kd}', seed=s, smoke=True, epoch=1)
+                if thieu and (ds, kd, s) == ('stance', 'deu', 2025): O['test'] = {k: v[:-1] for k, v in O['test'].items()}
+                D[f'g2_{ds}_S_{kd}_s{s}.json'] = dict(c, patience=3, log=[dict(loss=1.5, excess=1.), dict(loss=.9, excess=.4)], dev=[O['dev']]); f += [f1_score(TT['test'].y, P['test'], average='macro') * 100] * (kd == 'mem')
+                if not bo_test: D[f'g2_test_{ds}_S_{kd}_s{s}.json'] = dict(c, test=O['test'])
+        put(f'{folder}/g2_{ds}_V1V2.zip', D)
+        for b, pat in V3.FILE[ds].items(): exp[ds, b] = np.mean(f) - np.mean([f1_score(TT['test'].y, np.array([v['P'] for v in json.load(open(f'{L.ROOT}/results/{pat.format(s)}', encoding='utf-8'))['test']]).argmax(1), average='macro') * 100 for s in S3])
+    return exp
+
+
+def main_table(pool):
+    """Script bảng chính: các ca phải từ chối mở test, và số in ra."""
+    exp = fake_main(f'{TMP}/g2'); fake_main(f'{TMP}/g2_kotest', bo_test=True); fake_main(f'{TMP}/g2_thieu', thieu=True); ra = {c: f'{TMP}/ra_{c}' for c in ('dung', 'hai', 'chua', 'thieu', 'dev')}; [os.makedirs(d, exist_ok=True) for d in ra.values()]; os.makedirs(f'{TMP}/trong', exist_ok=True)
+    F = {c: f'{d}/g2_v2_test_output.txt' for c, d in ra.items()}; [os.remove(f) for f in F.values() if os.path.exists(f)]
+    go = lambda c, g2, dump, *a: run('v2_chinh.py', f'--g2={TMP}/{g2}', f'--dump={TMP}/{dump}', f'--soft={TMP}/soft', f'--ra={ra[c]}', *a); J = dict(dung=('g2', 'tot', '--mo-test'), hai=('g2', 'hai', '--mo-test'), chua=('g2', 'trong', '--mo-test'), thieu=('g2_thieu', 'tot', '--mo-test'), dev=('g2_kotest', 'trong'))
+    R = dict(zip(J, pool.map(lambda c: go(c, *J[c]), J))); lan2 = go('dung', *J['dung']); kin = lambda o: '— TEST (' not in o and 'KẾT LUẬN K1' not in o; o = R['dung'][1]
+    got = [float(x.replace('+', '')) for x in re.findall(r'^  \S+ / .*?([+-]\d+\.\d\d) \[', o, re.M)]
+    yield 'bảng chính: qua cổng A -> mở test, K1 MẠNH, 6 hiệu khớp sklearn, có ghi file', R['dung'][0] == 0 and 'KẾT LUẬN K1: MẠNH' in o and len(got) == 6 and all(abs(a - b) < .006 for a, b in zip(got, exp.values())) and 'KẾT LUẬN K1: MẠNH' in open(F['dung'], encoding='utf-8').read()
+    yield 'bảng chính: mở lần thứ hai -> từ chối', lan2[0] != 0 and 'test đã mở' in lan2[1] and kin(lan2[1]); yield 'bảng chính: không qua cổng A -> từ chối, không ra số test', R['hai'][0] != 0 and 'không qua cổng A' in R['hai'][1] and kin(R['hai'][1]) and not os.path.exists(F['hai'])
+    yield 'bảng chính: chưa có A3 -> từ chối', R['chua'][0] != 0 and 'chưa có đủ kết quả A3' in R['chua'][1] and kin(R['chua'][1]) and not os.path.exists(F['chua'])
+    yield 'bảng chính: một file test thiếu 1 bài -> dừng trước khi in bất kỳ điểm test nào', R['thieu'][0] != 0 and 'thiếu hoặc thừa bài' in R['thieu'][1] and kin(R['thieu'][1]); yield 'bảng chính: không có --mo-test thì chạy được cả khi không có file test nào', R['dev'][0] == 0 and '— DEV (' in R['dev'][1] and kin(R['dev'][1]) and not os.path.exists(F['dev'])
+
+
 def levels():
     """Hàm tiêu chí với số cài tay."""
     v = lambda c, w=.3: np.r_[c, np.linspace(c - w, c + w, 2000)]; K = [(d, b) for d in V.DS for b in V.BASE]; E = lambda *c, w=.3: dict(zip(K, (v(x, w) for x in c))); M = lambda a, b: dict(zscsd=v(a), stance=v(b))
@@ -92,4 +122,5 @@ if __name__ == '__main__':
            ('cài học trò kém hơn -> DỪNG ở cổng A, không chấm baseline dù có file', R['hai'][0] == 0 and 'KHÔNG QUA' in o['hai'] and 'KẾT LUẬN K1' not in o['hai'] and 'ĐỢT B — ' not in o['hai']), ('cài baseline mạnh hơn -> K1 KHÔNG ĐẠT', 'KẾT LUẬN K1: KHÔNG ĐẠT' in o['hon']),
            ('học bằng nhãn mềm khác file đã kiểm -> từ chối', R['ma'][0] != 0 and 'nhãn mềm khác' in o['ma']), ('seed không khớp đối chứng -> từ chối', R['seed'][0] != 0 and 'không khớp đối chứng' in o['seed']), ('baseline học cách phát biểu khác của chủ đề đang chấm -> từ chối', R['ro'][0] != 0 and 'RÒ RỈ: SITPCL phần 2' in o['ro']),
            ('LRKF trượt K0 -> không in điểm ngoài mẫu của nó, chưa kết luận K1', R['k0'][0] == 0 and 'TRƯỢT K0' in o['k0'] and 'KẾT LUẬN K1' not in o['k0'] and not re.search(r'^  LRKF', o['k0'], re.M))]
+    kq += list(main_table(pool))
     print(o['tot'] + '\n' + '\n'.join(f'  {"ĐÚNG" if v else "SAI "}  {n}' for n, v in kq)); [print(f'--- {c}\n{o[c][-900:]}') for c in CASE if not all(v for _, v in kq)]; sys.exit(not all(v for _, v in kq))

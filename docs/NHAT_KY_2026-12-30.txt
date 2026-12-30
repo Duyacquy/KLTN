@@ -6,7 +6,7 @@ Ghi để làm tiếp trên máy khác. Bản dễ đọc: README.md mục "Hi�
 0. ĐANG Ở ĐÂU
   Hướng: Giải pháp 2 = một mạng học trò học nửa nhãn thật, nửa nhãn mềm; nhãn mềm do 6 mạng thầy cho trên chủ đề thầy chưa học.
   Vòng 1: G1 trượt, G2 đạt. Vòng 2: A1, A2 xong; CHƯA có kết quả nào của vòng 2. Học trò CHƯA được chấm trên test.
-  Việc đang chờ: chạy 2 notebook học trò trên Kaggle (mục 3), và 2 quyết định (mục 2).
+  Việc đang chờ: chạy 2 notebook học trò trên Kaggle (mục 3). Hai quyết định ở mục 2 ĐÃ CHỐT trong ngày.
 
 1. ĐÃ LÀM
   (1) A1: v2_zscsd_thay.zip, v2_stance_thay.zip (thư mục gốc repo), đủ 60 / 60 mạng mỗi bộ. Giờ thật: ZS 5.8, Stance 8.7.
@@ -15,26 +15,24 @@ Ghi để làm tiếp trên máy khác. Bản dễ đọc: README.md mục "Hi�
   (3) Tính lại vòng 1 bằng code viết riêng: G2 trùng khớp. G1 Stance trùng (-0.24); G1 ZS ra +1.56 thay vì +1.34 (sai số bộ tối ưu làm lệch 22 bài).
       Kết luận không đổi: G1 vẫn trượt. Số chính thức vẫn là số trong results/g2_output.txt.
 
-2. HAI VIỆC CHƯA CHỐT
-  (1) BẢNG SO SÁNH CHÍNH LẤY Ở ĐÂU
-      Thiết kế đã duyệt: so với 3 baseline trên 5 phần của train, phải chạy lại 3 baseline × 5 phần × 2 bộ = 30 lần.
-      Vướng: người đọc cần bảng trên dev / test theo cách chia gốc, so trên train thì không chuẩn.
-      ĐỀ XUẤT, CHƯA DUYỆT:
-        - Bảng chính = test, cách chia gốc, học trò so với 3 baseline bằng dự đoán đã có; báo kèm dev.
-        - A3 (nhãn mềm so với nhãn thật trên train ngoài mẫu) giữ làm bằng chứng phụ.
-        - Bỏ 30 lần chạy lại baseline.
-        - Dùng nguyên các mức của K1 (G2_VONG2_THIET_KE mục 4), chấm test đúng một lần, ra sao ghi vậy.
-        - Phải ghi "thiết kế sau khi đã thấy test" (đã thấy kết quả test của Giải pháp 1).
-      Nếu duyệt: ghi thay đổi vào G2_VONG2_THIET_KE.txt TRƯỚC khi mở test, rồi viết script chấm và chạy thử trên dev.
-  (2) LRKF ZS-CSD, SEED 42
-      results/scd_dump/ có 3 file ZS nhưng chỉ 2 file cùng cài đặt (seed 1234, 2025: patience 3).
-      scd_dump_zh_LRKFv1_seed42.json không ghi patience và không có đuôi _p3. Suy ra từ lịch sử git: notebook bản cũ, patience 5. Phần huấn luyện khác nhau đúng ở patience và seed.
-      Test: seed 1234 = 45.61, seed 2025 = 40.64 (TB 43.12); seed 42 = 41.93 (nếu gộp cả ba thì TB 42.73).
-      Chọn một:
-        a) Còn log Kaggle cũ: tìm dòng "[Không cải thiện] 3/5" đầu tiên. Sau dòng đó dev không tăng nữa -> trùng với patience 3, dùng được file cũ.
-        b) Chạy bù notebooks/04_scd/scd-zscsd-seed42.ipynb -> scd_dump_zh_LRKFv1_seed42_p3.json, để vào results/scd_dump/.
-        c) Dùng 2 seed, ghi rõ "LRKF ZS-CSD: 2 seed" trong bảng.
-      Stanceosaurus đã đủ 3 seed, patience 3 (bản LRKFunified).
+2. HAI VIỆC ĐÃ CHỐT TRONG NGÀY (trước khi có điểm nào của vòng 2)
+  (1) BẢNG SO SÁNH CHÍNH = TEST THEO CÁCH CHIA GỐC. Đã duyệt; ghi đầy đủ ở docs/G2_VONG2_THIET_KE.txt mục 12.
+        - Học trò (3 seed nhãn mềm của vòng 1) so với 3 baseline (3 seed đã có). Bỏ 30 lần chạy lại baseline.
+        - Dùng nguyên các mức của K1, mở test đúng một lần, ra sao ghi vậy. Báo kèm dev.
+        - A3 là bằng chứng phụ, và là cổng: KHÔNG qua cổng A thì KHÔNG mở test.
+        - Phải ghi "thiết kế sau khi đã thấy test".
+        - Đánh đổi: test chỉ có 45 / 44 chủ đề (train ngoài mẫu: 89 / 110) nên bằng chứng yếu hơn. Nếu mức tăng thật bằng trên dev:
+          xác suất hơn ở cả 6 so sánh khoảng 0.58 (cách cũ 0.74), cả 6 hơn từ 1 điểm khoảng 0.27 (cách cũ 0.32).
+        - Script: tools/v2_chinh.py. Mặc định chỉ chạy trên dev; --mo-test tự kiểm cổng A rồi mới mở. Đã kiểm bằng dữ liệu giả (tools/v2_test.py, 26/26 đúng).
+  (2) LRKF ZS-CSD, SEED 42: ĐÃ CHẠY BÙ với patience 3 -> results/scd_dump/scd_dump_zh_LRKFv1_seed42_p3.json. Bảng: results/scd_seeds_output.txt.
+        Macro-F1                 seed 42     seed 1234     seed 2025     TB 3 seed           (trước đây, 2 seed)
+        LRKF, dev                41.74       42.21         40.72         41.56
+        LRKF, test               41.48       45.61         40.64         42.58 ± 2.66        (43.12)
+        LRKF + SCD, test         41.53       46.19         43.38         43.70 ± 2.35        (44.79)
+        SCD - LRKF, test         +0.04       +0.57         +2.75         +1.12 [-1.08, +3.49]     (+1.66)
+        File hợp lệ: đúng cài đặt, bài và nhãn trùng với 2 seed kia. File seed 42 cũ (không ghi patience) giữ nguyên, không dùng.
+        Học trò trừ LRKF trên dev ZS: +1.37 [-0.85, +3.57] (với 2 seed: +1.46). Ngưỡng và tiêu chí vòng 2 không tính lại.
+        Các script cũ (final_test.py đã đóng băng, g2_local.py, ...) vẫn đọc 2 seed như lúc chạy; tools/v2_chinh.py đọc đủ 3.
 
 3. LÀM TIẾP
   Chuẩn bị máy: git pull; Python có numpy, scipy, scikit-learn. Chạy lệnh ở thư mục gốc repo. Nếu "python" không chạy thì gõ "py -X utf8".
@@ -42,9 +40,10 @@ Ghi để làm tiếp trên máy khác. Bản dễ đọc: README.md mục "Hi�
       GPU T4 / P100, Internet ON, gắn dataset, Save & Run All. Dòng cuối ghi "CHƯA ĐỦ" -> phiên mới, gắn Output cũ làm Input, chạy lại.
       Tải v2_zscsd_tro.zip, v2_stance_tro.zip về thư mục gốc repo hoặc results/g2_v2_dump/, rồi:
         python -X utf8 tools/v2_local.py           cổng A và K2
-  Không qua cổng A -> DỪNG theo thiết kế, viết "lợi ích trên dev không lặp lại trên tập lớn hơn".
+  Qua cổng A       -> python -X utf8 tools/v2_chinh.py --mo-test       (khi đã duyệt) mở test MỘT LẦN, ghi results/g2_v2_test_output.txt
+  Không qua cổng A -> DỪNG theo thiết kế, không mở test, viết "lợi ích trên dev không lặp lại trên tập lớn hơn".
 
 4. NHỚ
-  - KHÔNG mở các file g2_test_* trong g2_{zscsd,stance}_V1V2.zip trước khi chốt mục 2 và duyệt mở test.
+  - KHÔNG mở các file g2_test_* trong g2_{zscsd,stance}_V1V2.zip bằng tay. Chỉ tools/v2_chinh.py --mo-test được đọc, sau khi qua cổng A VÀ đã duyệt mở test.
   - KHÔNG đổi tiêu chí, thầy, tỉ lệ trộn hay seed sau khi đã thấy điểm.
   - Chưa được viết "vượt cả ba baseline".

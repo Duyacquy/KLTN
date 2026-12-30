@@ -3,6 +3,8 @@
   python -X utf8 tools/v2_local.py      cần v2_<ds>_tro*.zip (đợt A); thêm v2_<ds>_baseline*.zip (đợt B) thì chấm cả K0, K1. Tìm trong results/g2_v2_dump/ và thư mục gốc repo
   --dump=... --soft=...   thư mục khác        --thu   nhận file chạy thử: chỉ kiểm code, không phải kết quả
 
+THAY ĐỔI 2026-12-30 (thiết kế mục 12): BỎ đợt B, K1 chấm trên test bằng tools/v2_chinh.py; ở đây chỉ còn cổng A và K2. Phần K0 và đợt B bên dưới giữ lại nhưng không dùng nữa.
+
 NHỮNG ĐIỂM THIẾT KẾ CHƯA GHI RÕ — CHỐT 2026-12-29, TRƯỚC KHI CHẠY TRÊN GPU:
   (1) Mọi mô hình quyết định bằng argmax. Một "bản" = dự đoán của 5 phần gộp lại; Macro-F1 tính trên toàn bộ bài, TB các bản rồi mới trừ. Baseline có 1 bản.
   (2) Epoch: mỗi lần huấn luyện lấy epoch tốt nhất trên dev, như nhau ở học trò, đối chứng nhãn cứng và baseline.
@@ -118,7 +120,7 @@ def holm(E):
 def conclude_a(mc, md):
     a, b = k2(mc, md); g = lambda q: ', '.join(f'{L.NAME[d]} {fmt(q[d])[0]}' for d in DS) + f', TB {np.mean([q[d][0] for d in DS]):+.2f}'; bar = '#' * 110
     print(f'\n{bar}\nCỔNG A và K2 (docs/G2_VONG2_THIET_KE.txt mục 4)\n{bar}\nnhãn mềm − nhãn cứng: {g(mc)}\nnhãn mềm − làm mượt đều: {g(md)}')
-    print(f'CỔNG A: {"QUA -> được chạy đợt B" if a else "KHÔNG QUA -> DỪNG, không chạy baseline"}   (cần nhãn mềm − nhãn cứng > 0 ở cả 2 bộ)\nK2 chưng cất có ích: {"ĐẠT" if b else "TRƯỢT"}   (cần thêm TB hai bộ ≥ +1.0, và TB so với làm mượt đều > 0)')
+    print(f'CỔNG A: {"QUA -> được mở test (tools/v2_chinh.py)" if a else "KHÔNG QUA -> DỪNG, không mở test"}   (cần nhãn mềm − nhãn cứng > 0 ở cả 2 bộ)\nK2 chưng cất có ích: {"ĐẠT" if b else "TRƯỢT"}   (cần thêm TB hai bộ ≥ +1.0, và TB so với làm mượt đều > 0)')
     if not a: print('ĐƯỢC VIẾT: "lợi ích trên dev không lặp lại trên tập lớn hơn"')
     return a, b
 

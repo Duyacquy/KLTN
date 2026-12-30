@@ -2,6 +2,7 @@
 GIẢI PHÁP 2, VÒNG 2: MẠNG CHƯNG CẤT CÓ HƠN 3 BASELINE KHÔNG?       (ĐÃ DUYỆT 2026-12-29, TRƯỚC KHI VIẾT CODE VÀ CHẠY GPU)
 Trước đó: docs/GIAI_PHAP_2.txt (thiết kế gốc), docs/KET_QUA_G2_VONG1.txt (G1 trượt, G2 đạt -> hệ cuối = một mạng đã chưng cất).
 Số đo dùng trong file này: tools/g2_v2_pretest/1..3, kết quả gốc results/g2_v2_pretest/1..3.txt. Không đọc file g2_test_*, không dùng số test nào.
+THAY ĐỔI ĐÃ DUYỆT 2026-12-30, trước khi có điểm nào của vòng 2: bảng chính chuyển sang TEST theo cách chia gốc, bỏ đợt B. Xem mục 12. Mục 0 - 11 giữ nguyên như lúc viết.
 =============================================================================
 
 0. TÓM TẮT
@@ -55,7 +56,7 @@ Số đo dùng trong file này: tools/g2_v2_pretest/1..3, kết quả gốc resu
     A3  Học trò: 5 phần × 3 bản × {nhãn mềm; làm mượt đều cùng entropy} = 30 lần. Seed lấy ĐÚNG seed của lần N0 đối chứng cùng phần, cùng bản
         -> cùng khởi tạo, cùng lô, chỉ khác nhãn học.
         Đối chứng nhãn cứng = N0 × 3 bản × 5 phần, ĐÃ CÓ từ bậc thang và vòng 1: không tốn thêm GPU.
-  Đợt B, mỗi bộ dữ liệu (chỉ khi qua cổng A)
+  Đợt B, mỗi bộ dữ liệu (chỉ khi qua cổng A)       [ĐÃ BỎ 2026-12-30: mục 12]
     3 baseline × 5 phần × 1 seed (ZS 1234 + k, Stance 42 + k). Code, siêu tham số, cách chọn epoch nguyên như bản đã tái hiện; chỉ đổi tập học và tập chấm.
     Baseline học MỌI cách phát biểu của các chủ đề trong 4 phần (ZS khoảng 9.500 bài), như bản gốc của chúng; học trò chỉ học 1 cách (khoảng 4.850 bài).
       Điều này có lợi cho baseline. Tất cả chấm trên cùng 6051 / 6780 bài.
@@ -74,7 +75,7 @@ Số đo dùng trong file này: tools/g2_v2_pretest/1..3, kết quả gốc resu
   Phiên Kaggle dài tối đa 12 giờ, nên đợt A ở Stance và SITPCL phải chia phiên. Mọi notebook lưu sau mỗi lần huấn luyện và chạy tiếp được.
 
 4. TIÊU CHÍ (Macro-F1 trên train ngoài mẫu, TB các bản rồi mới trừ; CI 95% bootstrap theo chủ đề, 2000 lần). Duyệt xong là CỐ ĐỊNH.
-  K0  HỢP LỆ, xét trước, chỉ nhìn DEV. Baseline chạy lại không bị hỏng: TB dev của 5 phần không thấp hơn dev đã biết quá 3 điểm.
+  K0  [KHÔNG CÒN DÙNG từ 2026-12-30: mục 12]  HỢP LỆ, xét trước, chỉ nhìn DEV. Baseline chạy lại không bị hỏng: TB dev của 5 phần không thấp hơn dev đã biết quá 3 điểm.
                         SITPCL     Stanceosaurus baseline     LRKF
         ZS      ≥       38.7       37.7                       38.5
         Stance  ≥       53.4       54.0                       53.3
@@ -84,7 +85,7 @@ Số đo dùng trong file này: tools/g2_v2_pretest/1..3, kết quả gốc resu
         nhãn mềm − nhãn cứng > 0 ở CẢ 2 bộ và TB hai bộ ≥ +1.0;  đồng thời nhãn mềm − làm mượt đều, TB hai bộ > 0.
       CỔNG A (nới hơn K2, chỉ để quyết định có chi GPU cho đợt B không): nhãn mềm − nhãn cứng > 0 ở CẢ 2 bộ.
         Không qua cổng A -> DỪNG, không chạy baseline. Viết: "lợi ích trên dev không lặp lại trên tập lớn hơn".
-  K1  CÂU HỎI CHÍNH, 6 so sánh = 3 baseline × 2 bộ:
+  K1  CÂU HỎI CHÍNH, 6 so sánh = 3 baseline × 2 bộ:       [từ 2026-12-30 chấm trên TEST, các mức giữ nguyên: mục 12]
         MẠNH            6/6 ≥ +1.0 và 6/6 cận dưới > 0      "cải thiện so với cả ba baseline trên cả hai bộ dữ liệu"
         ĐẠT MỤC TIÊU    6/6 ≥ +1.0                          "cao hơn cả ba baseline trên cả hai bộ; có ý nghĩa thống kê ở: <liệt kê>"
         NHỈNH HƠN       6/6 > 0                             "nhỉnh hơn cả ba baseline trên cả hai bộ, mức tăng nhỏ; có ý nghĩa thống kê ở: <liệt kê>"
@@ -166,3 +167,39 @@ Số đo dùng trong file này: tools/g2_v2_pretest/1..3, kết quả gốc resu
     Đã thử trên CPU với dữ liệu đủ cỡ, nhãn mềm thật, mạng tí hon ngẫu nhiên, vài lô học: đủ 30 / 30 lần mỗi bộ; chạy tiếp thì bỏ qua đủ 30 file;
       tools/v2_local.py nhận file và chấm hết, điểm đối chứng N0 ra đúng 42.10 / 57.85 như vòng 1. Số của mạng tí hon vô nghĩa, không lưu.
     CHƯA kiểm được: chạy trên GPU với PLM thật.
+
+12. THAY ĐỔI ĐÃ DUYỆT 2026-12-30: BẢNG CHÍNH = TEST THEO CÁCH CHIA GỐC
+  Lúc duyệt: A3 CHƯA chạy, chưa có điểm nào của vòng 2; dự đoán test của học trò (g2_test_*) CHƯA mở. Các mức kết luận của K1 không đổi.
+  VÌ SAO ĐỔI: người đọc cần bảng trên test / dev theo cách chia gốc của hai bộ dữ liệu; so trên 5 phần của train thì không đối chiếu được với bài khác.
+
+  ĐỔI GÌ
+                                  Bản duyệt 2026-12-29                          Từ 2026-12-30
+    Nơi chấm K1                   train ngoài mẫu (89 / 110 chủ đề)             TEST theo cách chia gốc (45 / 44 chủ đề)
+    3 baseline                    chạy lại 30 lần, 1 seed mỗi phần (đợt B)      dự đoán đã có, 3 seed, học toàn bộ train -> BỎ đợt B
+    K0                            kiểm baseline chạy lại                        không còn gì để kiểm -> không dùng
+    A3, K2                        xác nhận chưng cất có ích                     giữ nguyên, là bằng chứng phụ
+    Cổng A                        quyết định có chạy đợt B không                quyết định có MỞ TEST không. Không qua -> DỪNG, không mở test
+    Đợt C (test)                  báo kèm                                       bảng chính, đúng một lần
+
+  CHỐT TRƯỚC KHI MỞ TEST (tools/v2_chinh.py làm đúng như vậy)
+    (1) Học trò = 3 seed nhãn mềm của vòng 1 (S_mem), đã học toàn bộ train. Dự đoán test nằm sẵn trong g2_{zscsd,stance}_V1V2.zip. Không huấn luyện thêm.
+    (2) Baseline = 3 seed {42, 1234, 2025} mỗi mô hình: results/sitpcl_dump, stbase_dump, scd_dump. LRKF: ZS bản v1, Stance bản LRKFunified, đều patience 3.
+        LRKF ZS seed 42 là lần chạy bù ngày 2026-12-30; file cũ không ghi patience KHÔNG dùng.
+    (3) Mọi mô hình: argmax, epoch chọn trên dev trong lúc huấn luyện. Macro-F1 trên toàn bộ bài test, TB 3 seed rồi mới trừ. CI 95% bootstrap theo chủ đề, 2000 lần.
+    (4) K1: 6 hiệu = học trò − baseline, dùng nguyên các mức MẠNH / ĐẠT MỤC TIÊU / NHỈNH HƠN / MỘT BỘ / KHÔNG ĐẠT ở mục 4. p Holm báo kèm.
+    (5) Báo kèm, không quyết định gì: cùng bảng trên dev; học trò trừ nhãn cứng và trừ làm mượt đều trên test; F1 từng lớp; đúng hướng.
+    (6) Test mở đúng một lần, ra sao ghi vậy. Script từ chối mở nếu thiếu A3, nếu không qua cổng A, hoặc nếu đã có file kết quả.
+        Qua cổng A nhưng trượt K2 thì vẫn mở, và ghi cả hai kết quả. Trước khi chạy lệnh mở vẫn phải được duyệt.
+    (7) Trượt K1 thì không đổi thầy, tỉ lệ trộn, seed hay cách chọn epoch rồi chấm lại.
+
+  ĐỘ NHẠY MỚI (tools/g2_v2_pretest/4_power_test.py, chỉ đọc dev; so với bản cũ ở mục 5)
+    Nếu mức tăng thật       6/6 > 0  (cũ)       6/6 ≥ +1.0  (cũ)      MẠNH      3/3 > 0 ở ZS    3/3 > 0 ở Stance
+      đúng bằng dev         0.58     (0.74)     0.27        (0.32)    0.03      0.65            0.89
+      bằng nửa dev          0.28     (0.35)     0.07        (0.05)    0.00      0.44            0.63
+      bằng 0                0.06     (0.04)     0.01        (0.00)    0.00      0.23            0.27
+    CI 95% của mỗi hiệu rộng khoảng ±2.0 - 2.7 (ZS) và ±2.8 - 3.0 (Stance).
+  ĐÁNH ĐỔI, PHẢI NÊU TRONG BÀI
+    - Ít chủ đề hơn nên bằng chứng yếu hơn bản cũ. Hiệu dưới khoảng 2 - 3 điểm thì gần như chắc chắn chỉ viết được "nhỉnh hơn, chưa chắc chắn".
+    - Test đã mở cho Giải pháp 1 (2026-12-28), điểm test của 3 baseline cũng đã biết từ trước -> ghi "thiết kế sau khi đã thấy test".
+    - Giải pháp 2 được chọn trên train và dev; các con số test đã thấy không dùng để chọn thầy, tỉ lệ trộn hay seed.
+  DỰ ĐOÁN TRƯỚC KHI MỞ: Stance 3/3 > 0; ZS không chắc, khó nhất là SITPCL. Dễ gặp nhất: "NHỈNH HƠN" hoặc "MỘT BỘ" (Stance).

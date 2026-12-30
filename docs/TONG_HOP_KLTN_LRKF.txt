@@ -411,6 +411,8 @@ docs/KET_QUA_*.txt, data/Stanceosaurus_reconstructed_dialogues/RECONSTRUCTION_ME
     trên ZS-CSD LRKF dao động lớn (40.6-45.6) do lớp Favor (2 lần chạy Favor chỉ ~31) — đúng nút thắt "hướng" ở mục 10.1;
     TB 3 lần chạy LRKF ZS ngang SITPCL. SCD: TB dương nhưng nhỏ, chưa ổn định qua các lần chạy.
   Lưu ý kỹ thuật: dump ZS LRKF seed 42 không ghi trường patience (bản notebook cũ) — chưa xác nhận là patience 3.
+    [2026-12-30: đã chạy lại seed 42 với patience 3. ZS: LRKF 41.48 / 45.61 / 40.64 -> 42.58 ; LRKF + SCD 41.53 / 46.19 / 43.38 -> 43.70 ;
+     SCD − LRKF +1.12 [−1.08, +3.49]. Các số ở trên giữ như lúc viết; bảng mới: results/scd_seeds_output.txt.]
 
 9.6. Ablation: bỏ từng luồng của LRKF (CHỜ CHẠY, code xong 2026-12-15)
   Mục đích: đo mỗi luồng (LKL = CNN cục bộ, CRL = GCN đồ thị trả lời, LRL = R-GCN quan hệ logic theo luật từ nối) đóng góp
