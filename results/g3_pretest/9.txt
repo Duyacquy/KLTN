@@ -1,0 +1,12 @@
+
+### ZS-CSD: 6001 lượt có nhãn, 0 lượt không nhãn
+  không nhãn = 0 bản lặp của bài đã có nhãn (cửa sổ hội thoại khác) + 0 tiêu đề bài báo + 0 gần như rỗng + 0 LƯỢT MỚI DÙNG ĐƯỢC
+  nhóm chủ đề theo số cách phát biểu: {1: 3, 2: 83, 3: 3}; cách phát biểu bị bỏ: 89, so với cách đang giữ: {'đảo chiều': 88, 'cùng chiều': 1}
+  bài của các cách bị bỏ: 5849, chung hội thoại với cách đang giữ 5427; nhãn trái với chiều của cả nhóm: 1; đổi giữa trung lập và có lập trường: 0
+  15 học trò, mỗi học trò 6.5 phút: 1.6 giờ
+
+### Stanceosaurus: 6731 lượt có nhãn, 9458 lượt không nhãn
+  không nhãn = 6622 bản lặp của bài đã có nhãn (cửa sổ hội thoại khác) + 1142 tiêu đề bài báo + 52 gần như rỗng + 1642 LƯỢT MỚI DÙNG ĐƯỢC (+24%); bài gốc 62%, trong khi bài có nhãn chỉ 3% là bài gốc; 109/110 chủ đề; theo phần 245 298 325 382 392
+  nhóm chủ đề theo số cách phát biểu: {1: 108, 2: 2}; cách phát biểu bị bỏ: 2, so với cách đang giữ: {'cùng chiều': 2}
+  bài của các cách bị bỏ: 81, chung hội thoại với cách đang giữ 4; nhãn trái với chiều của cả nhóm: 0; đổi giữa trung lập và có lập trường: 1
+  15 học trò, mỗi học trò 13.8 phút: 3.5 giờ

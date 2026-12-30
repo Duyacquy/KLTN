@@ -1,0 +1,20 @@
+zscsd: NLL thầy với 3 bản N0 khác seed [1.0363, 1.0324, 1.0335]; bỏ hẳn N0 -0.0006 | sai số hiệu NLL: chủ đề 0.0039, huấn luyện 0.0028 | sai số hiệu F1 (3 bản): chủ đề 0.50, huấn luyện 0.42 | một học trò (trung vị) 6.5 phút
+stance: NLL thầy với 3 bản N0 khác seed [0.801, 0.7998, 0.8008]; bỏ hẳn N0 +0.0118 | sai số hiệu NLL: chủ đề 0.0045, huấn luyện 0.0009 | sai số hiệu F1 (3 bản): chủ đề 0.45, huấn luyện 0.49 | một học trò (trung vị) 13.8 phút
+
+CỔNG 1: NLL giảm ≥ 0.020 ở cả 2 bộ
+  giảm thật 0.000 ở cả 2 bộ -> qua 0.00
+  giảm thật 0.010 ở cả 2 bộ -> qua 0.00
+  giảm thật 0.015 ở cả 2 bộ -> qua 0.02
+  giảm thật 0.020 ở cả 2 bộ -> qua 0.25
+  giảm thật 0.025 ở cả 2 bộ -> qua 0.73
+  giảm thật 0.030 ở cả 2 bộ -> qua 0.97
+  giảm thật 0.040 ở cả 2 bộ -> qua 1.00
+
+TIÊU CHÍ 2: F1 học trò mới − học trò hiện tại
+  tăng thật (mỗi bộ)       > 0 cả 2 bộ   TB ≥ +1.0 và > 0 cả 2
+  0                               0.25                    0.02
+  0.3                             0.46                    0.07
+  0.5                             0.60                    0.14
+  1.0                             0.88                    0.50
+  1.5                             0.98                    0.85
+  2.0                             1.00                    0.98

@@ -1,0 +1,14 @@
+
+### ZS-CSD
+  (a)                                 NLL  Macro-F1
+      chỉ biết tần suất nhãn        1.097     17.38
+      N0, chỉnh thang               1.056     43.73
+      6 mạng, không phiếu           1.035     45.67
+      6 mạng + phiếu (hiện tại)     1.036     45.99
+      từ N0 lên thầy hiện tại: NLL -0.019, F1 của thầy +2.26 [-0.67, +5.28] -> 1.17 F1 của THẦY cho mỗi 0.01 NLL
+  (b) một bản (TB 3) -> gộp 3 bản
+      nhãn cứng       42.10 -> 42.33   +0.23 [-0.73, +1.17]
+      làm mượt đều    42.56 -> 43.58   +1.01 [+0.06, +1.94]
+      nhãn mềm        43.35 -> 44.17   +0.82 [+0.04, +1.61]
+      nhãn mềm gộp trừ nhãn cứng gộp +1.84 [+0.11, +3.51]; trừ làm mượt đều gộp +0.59 [-0.56, +1.74]
+  (c) phút mỗi lần huấn luyện 3 phần (trung vị): N1E 4.2, N1D 4.2, N2D 7.9, N3E 5.7, N3D 5.8, N0 7.0

@@ -3,6 +3,7 @@ GIẢI PHÁP 2, VÒNG 2: MẠNG CHƯNG CẤT CÓ HƠN 3 BASELINE KHÔNG?       (
 Trước đó: docs/GIAI_PHAP_2.txt (thiết kế gốc), docs/KET_QUA_G2_VONG1.txt (G1 trượt, G2 đạt -> hệ cuối = một mạng đã chưng cất).
 Số đo dùng trong file này: tools/g2_v2_pretest/1..3, kết quả gốc results/g2_v2_pretest/1..3.txt. Không đọc file g2_test_*, không dùng số test nào.
 THAY ĐỔI ĐÃ DUYỆT 2026-12-30, trước khi có điểm nào của vòng 2: bảng chính chuyển sang TEST theo cách chia gốc, bỏ đợt B. Xem mục 12. Mục 0 - 11 giữ nguyên như lúc viết.
+TRẠNG THÁI: XONG 2026-12-30. Cổng A QUA, K2 ĐẠT, đã mở test một lần, K1 = MỘT BỘ. Xem mục 13.
 =============================================================================
 
 0. TÓM TẮT
@@ -203,3 +204,11 @@ THAY ĐỔI ĐÃ DUYỆT 2026-12-30, trước khi có điểm nào của vòng 2
     - Test đã mở cho Giải pháp 1 (2026-12-28), điểm test của 3 baseline cũng đã biết từ trước -> ghi "thiết kế sau khi đã thấy test".
     - Giải pháp 2 được chọn trên train và dev; các con số test đã thấy không dùng để chọn thầy, tỉ lệ trộn hay seed.
   DỰ ĐOÁN TRƯỚC KHI MỞ: Stance 3/3 > 0; ZS không chắc, khó nhất là SITPCL. Dễ gặp nhất: "NHỈNH HƠN" hoặc "MỘT BỘ" (Stance).
+
+13. KẾT QUẢ (ghi sau khi chạy; không đổi gì ở mục 1 - 12)
+  A3 đủ 30 / 30 học trò mỗi bộ: v2_zscsd_tro.zip, v2_stance_tro.zip.
+  Cổng A và K2 (results/g2_v2_local_output.txt): nhãn mềm trừ nhãn cứng ZS +1.25, Stance +2.08, TB +1.66; trừ làm mượt đều TB +1.14 -> CỔNG A QUA, K2 ĐẠT.
+  Test, mở một lần 2026-12-30 08:59 (results/g2_v2_test_output.txt): học trò ZS 42.51, Stance 61.53.
+    Stance hơn cả 3 baseline (+4.83 SITPCL, +4.88 Stanceosaurus baseline, +3.21 LRKF). ZS: -0.91, +2.64, -0.07.
+  KẾT LUẬN K1: MỘT BỘ. Được viết: "cao hơn ở Stanceosaurus; ở ZS-CSD thì không". Ghi kèm: thiết kế sau khi đã thấy test.
+  Việc tiếp theo: docs/G2_THE_HE_HAI_THIET_KE.txt.

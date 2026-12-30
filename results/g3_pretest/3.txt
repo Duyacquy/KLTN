@@ -1,0 +1,13 @@
+
+### ZS-CSD
+  (a) NLL: tần suất nhãn 1.097, nhãn mềm học trò đã học 1.042 -> thông tin 0.055. Học trò hơn làm mượt đều +0.78 [-0.16, +1.75] -> khoảng 0.14 F1 cho mỗi 0.01 NLL; muốn +1.0 F1 thì NLL phải giảm thêm khoảng 0.071
+  (b) không phiếu 43.35 | + mọi bài liên quan 43.94 +0.60 [-1.30, +2.51] | + chỉ lượt trước trong chuỗi 43.57 +0.22 [-1.54, +2.05]
+  (c) sai số chuẩn: hiệu NLL hai thầy 0.0043 (thấy được từ 0.012); hiệu F1 hai học trò 3 bản 0.50 (thấy được từ 1.4)
+  [SẬP] N1E_23 (seed 3049): 0.69 -> 0.67; dùng bản chạy lại
+  [SẬP] N0_24 (seed 3050): 1.03 -> 1.00; dùng bản chạy lại
+
+### Stanceosaurus
+  (a) NLL: tần suất nhãn 1.027, nhãn mềm học trò đã học 0.827 -> thông tin 0.200. Học trò hơn làm mượt đều +1.51 [+0.61, +2.37] -> khoảng 0.08 F1 cho mỗi 0.01 NLL; muốn +1.0 F1 thì NLL phải giảm thêm khoảng 0.133
+  (b) không phiếu 59.93 | + mọi bài liên quan 60.02 +0.08 [-0.47, +0.67] | + chỉ lượt trước trong chuỗi 60.02 +0.09 [-0.37, +0.54]
+  (c) sai số chuẩn: hiệu NLL hai thầy 0.0041 (thấy được từ 0.011); hiệu F1 hai học trò 3 bản 0.45 (thấy được từ 1.3)
+

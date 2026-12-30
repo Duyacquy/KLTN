@@ -1,0 +1,12 @@
+
+### ZS-CSD
+  (a) lượt (chủ đề, bài) phân biệt trong hội thoại train: 6001, có nhãn 6001, KHÔNG nhãn 0 (0% so với có nhãn); là bài gốc 0. Bài của cách phát biểu bị bỏ: 5852
+  (b, c) thầy 45.99
+      học trò                         43.35
+      học trò, "có LT" của thầy       43.00   -0.35 [-1.60, +0.75]
+      học trò, "phe" của thầy         46.09   +2.75 [-0.01, +5.51]
+      học trò, "có LT" đúng           66.14   +22.79 [+21.70, +23.87]
+      học trò, "phe" đúng             69.49   +26.14 [+24.73, +27.49]
+      học trò + ngưỡng                43.64   +0.29 [+0.01, +0.57]
+  (d) bài gốc: 107 bài, F1 29.7, AUC có LT 55.3, đúng phe 45.9% | trả lời thẳng: 970 bài, F1 36.2, AUC có LT 62.6, đúng phe 50.1% | sâu hơn: 4974 bài, F1 43.4, AUC có LT 73.0, đúng phe 49.9% | người đã nói trước đó: 2457 bài, F1 43.6, AUC có LT 75.3, đúng phe 48.2%
+  (e) 89 chủ đề có ≥ 10 bài có lập trường: đúng phe theo chủ đề, phân vị 10/25/50/75/90 = 34 44 48 57 64 | AUC có LT trong chủ đề = 63 66 75 82 86

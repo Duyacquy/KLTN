@@ -1,0 +1,26 @@
+
+### ZS-CSD: train ngoài mẫu, 6051 bài, TB 3 bản. Nhãn THẬT: tự mâu thuẫn 11.2%
+                         Macro-F1  đúng %  tự tin %    ECE    NLL    tự tin ≥90% mà sai  đổi seed thì khác  đảo phe  tự mâu thuẫn  AUC có LT  AUC hướng
+  nhãn cứng (N0)            42.10    42.1      60.1   18.1  1.320          48.2% của 9%              40.6%    19.2%         32.4%       69.1       49.6
+  làm mượt đều              42.56    42.5      45.3    2.9  1.062           0.0% của 0%              41.4%    20.8%         35.8%       69.9       50.2
+  nhãn mềm (học trò)        43.35    43.2      50.8    7.6  1.058          27.1% của 0%              34.6%    21.4%         35.3%       72.3       49.9
+  nhãn mềm trừ nhãn cứng / trừ làm mượt đều, NLL: -0.26 [-0.31, -0.21] / -0.00 [-0.01, +0.00]
+  nhãn mềm trừ nhãn cứng / trừ làm mượt đều, đổi seed thì khác (điểm %): -6.06 [-7.59, -4.58] / -6.85 [-8.49, -5.22]
+  nhãn mềm trừ nhãn cứng / trừ làm mượt đều, AUC có lập trường: +3.17 [+2.30, +4.02] / +2.34 [+1.58, +3.08]
+
+### Stanceosaurus: train ngoài mẫu, 6780 bài, TB 3 bản. Nhãn THẬT: tự mâu thuẫn 7.7%
+                         Macro-F1  đúng %  tự tin %    ECE    NLL    tự tin ≥90% mà sai  đổi seed thì khác  đảo phe  tự mâu thuẫn  AUC có LT  AUC hướng
+  nhãn cứng (N0)            57.85    61.1      86.3   25.2  1.538         28.9% của 59%              23.0%     7.5%         22.4%       79.7       72.3
+  làm mượt đều              58.43    62.2      64.4    3.2  0.877          21.7% của 1%              23.0%     7.3%         24.7%       80.1       71.7
+  nhãn mềm (học trò)        59.93    64.4      67.2    2.9  0.815           8.0% của 9%              14.9%     4.3%         19.3%       81.9       72.9
+  nhãn mềm trừ nhãn cứng / trừ làm mượt đều, NLL: -0.72 [-0.81, -0.64] / -0.06 [-0.08, -0.05]
+  nhãn mềm trừ nhãn cứng / trừ làm mượt đều, đổi seed thì khác (điểm %): -8.06 [-9.38, -6.70] / -8.05 [-9.03, -6.99]
+  nhãn mềm trừ nhãn cứng / trừ làm mượt đều, AUC có lập trường: +2.19 [+1.33, +3.01] / +1.76 [+0.82, +2.67]
+
+### TEST, trung bình hai bộ (Macro-F1), học trò trừ từng dòng
+  SITPCL                      50.06   +1.96 [+0.05, +3.99]   (ZS -0.91, Stance +4.83)
+  Stanceosaurus baseline      48.26   +3.76 [+2.08, +5.50]   (ZS +2.64, Stance +4.88)
+  LRKF                        50.45   +1.57 [-0.38, +3.45]   (ZS -0.07, Stance +3.21)
+  nhãn cứng (N0)              50.60   +1.41 [+0.36, +2.45]   (ZS +1.35, Stance +1.48)
+  làm mượt đều                51.62   +0.40 [-0.58, +1.32]   (ZS +0.10, Stance +0.69)
+  học trò                     52.02

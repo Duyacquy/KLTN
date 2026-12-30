@@ -1,14 +1,15 @@
 =============================================================================
-NHẬT KÝ 2026-12-30: GIẢI PHÁP 2, VÒNG 2: XONG A1 + A2, CHỜ CHẠY A3
+NHẬT KÝ 2026-12-30: GIẢI PHÁP 2: XONG VÒNG 2, ĐÃ MỞ TEST; SOẠN XONG BƯỚC CẢI TIẾN, CHỜ CHẠY KAGGLE
 Ghi để làm tiếp trên máy khác. Bản dễ đọc: README.md mục "Hiện trạng". Hôm trước: docs/NHAT_KY_2026-12-29.txt.
 =============================================================================
 
 0. ĐANG Ở ĐÂU
   Hướng: Giải pháp 2 = một mạng học trò học nửa nhãn thật, nửa nhãn mềm; nhãn mềm do 6 mạng thầy cho trên chủ đề thầy chưa học.
-  Vòng 1: G1 trượt, G2 đạt. Vòng 2: A1, A2 xong; CHƯA có kết quả nào của vòng 2. Học trò CHƯA được chấm trên test.
-  Việc đang chờ: chạy 2 notebook học trò trên Kaggle (mục 3). Hai quyết định ở mục 2 ĐÃ CHỐT trong ngày.
+  Vòng 2 XONG: qua cổng A, K2 đạt. Test đã mở đúng một lần (08:59). Kết luận K1: MỘT BỘ = cao hơn cả 3 baseline ở Stanceosaurus; ở ZS-CSD thì không.
+  Đang cải tiến: "học trò thế hệ hai". Bước 1 (chỉ ZS) đã duyệt, code và notebook xong, CHƯA chạy GPU.
+  Việc đang chờ: chạy notebooks/15_giai_phap_2_vong2/v2-hai-zscsd.ipynb trên Kaggle (mục 3).
 
-1. ĐÃ LÀM
+1. ĐÃ LÀM, BUỔI SÁNG SỚM (trước khi có điểm vòng 2)
   (1) A1: v2_zscsd_thay.zip, v2_stance_thay.zip (thư mục gốc repo), đủ 60 / 60 mạng mỗi bộ. Giờ thật: ZS 5.8, Stance 8.7.
   (2) A2: results/g2_v2_soft/soft_{zscsd,stance}.json, cả 10 phần qua phép thử rò rỉ; đã sinh notebooks/15_giai_phap_2_vong2/v2-tro-{zscsd,stance}.ipynb.
       Đã chạy thử trên CPU với mạng tí hon. CHƯA thử trên GPU. Số liệu và các phép kiểm: docs/G2_VONG2_THIET_KE.txt mục 11.
@@ -34,16 +35,51 @@ Ghi để làm tiếp trên máy khác. Bản dễ đọc: README.md mục "Hi�
         Học trò trừ LRKF trên dev ZS: +1.37 [-0.85, +3.57] (với 2 seed: +1.46). Ngưỡng và tiêu chí vòng 2 không tính lại.
         Các script cũ (final_test.py đã đóng băng, g2_local.py, ...) vẫn đọc 2 seed như lúc chạy; tools/v2_chinh.py đọc đủ 3.
 
+2B. KẾT QUẢ VÒNG 2 (A3 đã chạy: v2_zscsd_tro.zip, v2_stance_tro.zip ở thư mục gốc repo, mỗi bộ đủ 30 học trò)
+  (1) Cổng A và K2, trên train ngoài mẫu. Kết quả gốc: results/g2_v2_local_output.txt
+        Macro-F1                      ZS-CSD                     Stanceosaurus              TB
+        học trò, nhãn mềm             43.35                      59.93
+        trừ nhãn cứng (N0)            +1.25 [+0.05, +2.41]       +2.08 [+1.20, +2.97]       +1.66
+        trừ làm mượt đều              +0.78 [-0.16, +1.75]       +1.51 [+0.61, +2.37]       +1.14
+        -> CỔNG A: QUA. K2 (chưng cất có ích): ĐẠT.
+  (2) TEST, mở một lần, TB 3 seed. Kết quả gốc: results/g2_v2_test_output.txt; dòng trung bình hai bộ: results/g2_co_che_output.txt
+        Macro-F1                      ZS-CSD      Stanceosaurus     TB hai bộ     học trò trừ dòng này (TB hai bộ)
+        học trò (giải pháp 2)         42.51       61.53             52.02
+        SITPCL                        43.42       56.70             50.06         +1.96 [+0.05, +3.99]
+        Stanceosaurus baseline        39.87       56.64             48.26         +3.76 [+2.08, +5.50]
+        LRKF                          42.58       58.32             50.45         +1.57 [-0.38, +3.45]
+        nhãn cứng (N0)                41.16       60.04             50.60         +1.41 [+0.36, +2.45]
+        Từng bộ: Stanceosaurus hơn cả 3 baseline (+4.83, +4.88, +3.21; còn ý nghĩa sau hiệu chỉnh Holm).
+        ZS-CSD: thua SITPCL -0.91, ngang LRKF -0.07, hơn Stanceosaurus baseline +2.64 (sau hiệu chỉnh thì chưa có ý nghĩa).
+        Tiêu chí K1 chốt trước là theo TỪNG BỘ. Trung bình hai bộ chỉ là số báo kèm, không thay cho kết luận K1.
+  (3) Giải thích giải pháp từ đầu cho người mới, kèm hỏi đáp: docs/GIAI_THICH_GIAI_PHAP_2.txt
+
+2C. CẢI TIẾN SAU VÒNG 2
+  (1) Thử nhanh trên máy, không tốn GPU: tools/g3_pretest/1..10, kết quả results/g3_pretest/. Chỉ trên train ngoài mẫu và dev.
+        - Thêm bản thầy, dùng học trò làm thầy: nhãn mềm chỉ tốt lên rất ít.
+        - ĐÍNH CHÍNH: phần "phe nào?" của hệ thầy ở ZS không phải kiến thức thật (có được nhờ đảo dấu mạng N2D; trên dev cả 4 mạng như may rủi).
+          Nên "thầy hơn học trò 2.6 điểm ở ZS" không có nghĩa là học trò còn chỗ để tăng.
+        - ĐÍNH CHÍNH: lượt không nhãn dùng được ở Stance là 1642 (+24%), không phải khoảng 2650 (+40%).
+  (2) ĐÃ BÁC: cho thầy dùng PLM cỡ large (docs/G2_CAI_TIEN_THAY_THIET_KE.txt). Lý do: không công bằng với baseline.
+        RÀNG BUỘC TỪ ĐÂY: mọi mạng, kể cả thầy, dùng cùng PLM và cùng dữ liệu với baseline.
+  (3) ĐANG LÀM: học trò thế hệ hai (docs/G2_THE_HE_HAI_THIET_KE.txt). Bước 1 = ZS đã duyệt, tiêu chí mục 5 CỐ ĐỊNH. Stance CHƯA duyệt.
+        Khác học trò hiện tại đúng một điểm ở ZS: mỗi epoch, chủ đề được viết bằng một cách phát biểu bốc ngẫu nhiên ("X" / "反对X"); cách ngược chiều thì đổi ủng hộ và phản đối trong nhãn học.
+        Đã kiểm trên CPU với mạng tí hon: tắt phần mới thì trùng từng số với học trò hiện tại; không rò rỉ nhãn; hết giờ thì chạy tiếp được; script chấm đúng 18/18 ca giả.
+        CHƯA kiểm được: chạy trên GPU với PLM thật. Đoán trước: khả năng ĐẠT khoảng 1/15.
+
 3. LÀM TIẾP
   Chuẩn bị máy: git pull; Python có numpy, scipy, scikit-learn. Chạy lệnh ở thư mục gốc repo. Nếu "python" không chạy thì gõ "py -X utf8".
-  A3  Kaggle, chạy song song được: v2-tro-zscsd (khoảng 4 giờ), v2-tro-stance (khoảng 7 giờ, cần secret HF_TOKEN). Đây là giờ ƯỚC TÍNH.
-      GPU T4 / P100, Internet ON, gắn dataset, Save & Run All. Dòng cuối ghi "CHƯA ĐỦ" -> phiên mới, gắn Output cũ làm Input, chạy lại.
-      Tải v2_zscsd_tro.zip, v2_stance_tro.zip về thư mục gốc repo hoặc results/g2_v2_dump/, rồi:
-        python -X utf8 tools/v2_local.py           cổng A và K2
-  Qua cổng A       -> python -X utf8 tools/v2_chinh.py --mo-test       (khi đã duyệt) mở test MỘT LẦN, ghi results/g2_v2_test_output.txt
-  Không qua cổng A -> DỪNG theo thiết kế, không mở test, viết "lợi ích trên dev không lặp lại trên tập lớn hơn".
+  (1) Kaggle: v2-hai-zscsd.ipynb. GPU T4 / P100, Internet ON, gắn dataset ZS-CSD, Save & Run All. Ước tính khoảng 2 giờ, không cần HF_TOKEN.
+      Dòng cuối ghi "CHƯA ĐỦ" -> phiên mới, gắn Output cũ làm Input, chạy lại.
+  (2) Tải v2_zscsd_hai.zip về thư mục gốc repo, rồi:
+        python -X utf8 tools/v2_hai.py
+  (3) ZS > 0  -> qua bước 1: xin duyệt rồi mới viết notebook Stance (khoảng 7 giờ GPU). ĐẠT cuối cùng cần cả 2 bộ > 0 và TB >= +1.0.
+      ZS <= 0 -> DỪNG, giữ học trò hiện tại, viết "đã thử, không giúp". Không thêm trọng số, không đổi cách bốc rồi chấm lại.
+  (4) Báo cáo với cô (tuần sau): dùng bảng test ở mục 2B. Kết quả của bước cải tiến không làm đổi bảng này.
 
 4. NHỚ
-  - KHÔNG mở các file g2_test_* trong g2_{zscsd,stance}_V1V2.zip bằng tay. Chỉ tools/v2_chinh.py --mo-test được đọc, sau khi qua cổng A VÀ đã duyệt mở test.
+  - Test ĐÃ MỞ cho giải pháp 2. KHÔNG chấm lại trên test, kể cả cho học trò thế hệ hai.
   - KHÔNG đổi tiêu chí, thầy, tỉ lệ trộn hay seed sau khi đã thấy điểm.
-  - Chưa được viết "vượt cả ba baseline".
+  - Khi viết phải ghi kèm "thiết kế sau khi đã thấy test".
+  - ĐƯỢC viết: "cao hơn cả 3 baseline ở Stanceosaurus; ở ZS-CSD thì không".
+  - KHÔNG được viết: "vượt cả ba baseline trên cả hai bộ", "giải quyết được hướng ở ZS-CSD", "chưa ai làm".

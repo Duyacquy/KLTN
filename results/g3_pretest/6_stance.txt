@@ -1,0 +1,12 @@
+
+### Stanceosaurus
+  (a) lượt (chủ đề, bài) phân biệt trong hội thoại train: 16189, có nhãn 6731, KHÔNG nhãn 9458 (141% so với có nhãn); là bài gốc 3394. Bài của cách phát biểu bị bỏ: 93
+  (b, c) thầy 60.13
+      học trò                         59.93
+      học trò, "có LT" của thầy       60.10   +0.17 [-0.73, +1.02]
+      học trò, "phe" của thầy         59.67   -0.26 [-1.11, +0.54]
+      học trò, "có LT" đúng           79.64   +19.71 [+18.22, +21.22]
+      học trò, "phe" đúng             73.27   +13.34 [+12.23, +14.54]
+      học trò + ngưỡng                59.89   -0.04 [-0.45, +0.35]
+  (d) bài gốc: 228 bài, F1 54.9, AUC có LT 77.2, đúng phe 73.2% | trả lời thẳng: 1862 bài, F1 63.4, AUC có LT 84.1, đúng phe 76.9% | sâu hơn: 4690 bài, F1 58.3, AUC có LT 82.0, đúng phe 72.0% | người đã nói trước đó: 2995 bài, F1 56.7, AUC có LT 80.9, đúng phe 72.4%
+  (e) 99 chủ đề có ≥ 10 bài có lập trường: đúng phe theo chủ đề, phân vị 10/25/50/75/90 = 57 65 77 84 91 | AUC có LT trong chủ đề = 72 78 84 91 94

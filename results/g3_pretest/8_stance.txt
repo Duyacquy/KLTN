@@ -1,0 +1,5 @@
+
+### Stanceosaurus   (AUC ngoài mẫu: "có lập trường?" / "phe nào?")
+  nửa số chủ đề   59.3 ± 0.5   61.5 ± 1.0
+  nửa số lượt     59.9 ± 0.4   62.5 ± 0.4
+  đủ              61.7 ± 0.0   64.6 ± 0.0

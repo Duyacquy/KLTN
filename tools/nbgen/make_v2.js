@@ -1,5 +1,6 @@
 // Sinh notebook vòng 2 của giải pháp 2, đợt A. Phần huấn luyện = mục (1) - (5) của tools/nbgen/bt_model.py, NGUYÊN VĂN.
 //   node tools/nbgen/make_v2.js thay      A1: 60 mạng thầy (v2_teacher.py)
+//   node tools/nbgen/make_v2.js hai       THẾ HỆ HAI, bước 1 (chỉ ZS): 15 học trò (phần định nghĩa của v2_student.py NGUYÊN VĂN + v2_hai.py). Thiết kế: docs/G2_THE_HE_HAI_THIET_KE.txt
 //   node tools/nbgen/make_v2.js tro       A3: 30 học trò  (v2_student.py); cần results/g2_v2_soft/soft_<ds>.json do tools/v2_soft.py tạo từ kết quả A1
 // Thiết kế + tiêu chí chốt trước: docs/G2_VONG2_THIET_KE.txt.   Chạy từ thư mục gốc repo.
 const fs = require('fs');
@@ -17,7 +18,9 @@ const HAVE = bt.slice(bt.indexOf('def have(name):'), bt.indexOf('JOBS = [(run, k
 const CORE = bt.split(CUT)[0] + '# ---------------- (6) File đã có thì bỏ qua ----------------\n' + HAVE;
 
 const viec = process.argv[2];
-if (!['thay', 'tro'].includes(viec)) throw new Error("cần tham số 'thay' (bước A1) hoặc 'tro' (bước A3)");
+if (!['thay', 'tro', 'hai'].includes(viec)) throw new Error("cần tham số 'thay' (bước A1), 'tro' (bước A3) hoặc 'hai' (thế hệ hai, chỉ ZS)");
+const HOC = H('v2_student.py'); if (HOC.split('\nJOBS3 = ').length !== 2) throw new Error('v2_student.py: không tìm thấy đúng 1 dòng JOBS3');
+const CODE = { thay: ['v2_teacher.py'], tro: ['v2_student.py'], hai: ['v2_hai.py'] }[viec].map(H); if (viec === 'hai') CODE.unshift(HOC.split('\nJOBS3 = ')[0]);      // chỉ lấy phần định nghĩa hàm, không chạy 30 học trò cũ
 const DESC = {
   thay: {
     ten: 'bước A1: 60 mạng thầy', gio: { zscsd: 'khoảng 6,5 giờ', stance: 'khoảng 9,5 giờ' },
@@ -39,6 +42,16 @@ const DESC = {
     sau: '`python -X utf8 tools/v2_local.py` (chấm cổng A và K2)',
     chia: 'Muốn chạy hai phiên cho nhanh: đổi `BAN` ở cell 2 thành `[0]` và `[1, 2]`; mỗi phiên ra một file zip tên khác nhau, tải về cả hai.',
   },
+  hai: {
+    ten: 'học trò thế hệ hai, bước 1: 15 học trò', gio: { zscsd: 'khoảng 2 giờ' },
+    than: [
+      '**Việc:** 5 phần × 3 bản = **15 lần**. Mỗi mạng (kiến trúc N0, PLM cỡ base) học 4 phần, dự đoán phần còn lại.',
+      '',
+      '**Khác học trò vòng 2 đúng một điểm:** mỗi epoch, mỗi hội thoại được viết chủ đề bằng một cách phát biểu bốc ngẫu nhiên ("X" hoặc "反对X"); cách ngược chiều thì đổi chỗ ủng hộ và phản đối trong nhãn học. Cùng seed, cùng lô, cùng số bước. Thiết kế và tiêu chí chốt trước: `docs/G2_THE_HE_HAI_THIET_KE.txt`.',
+    ],
+    sau: '`python -X utf8 tools/v2_hai.py`',
+    chia: '',
+  },
 }[viec];
 const MD = (ds, key) => [
   `# Giải pháp 2, vòng 2, ${DESC.ten} — ${ds}`,
@@ -58,13 +71,13 @@ const MD = (ds, key) => [
   ...(key === 'zscsd' ? [] : ['', '**`vinai/bertweet-base` là gated repo:** bật secret `HF_TOKEN` cho notebook này (Add-ons → Secrets), như các notebook trước. Cell 3 kiểm tra việc này trước khi train.']),
 ].join('\n');
 
-for (const [ds, key] of [['ZS-CSD', 'zscsd'], ['Stanceosaurus', 'stance']]) {
+for (const [ds, key] of [['ZS-CSD', 'zscsd'], ['Stanceosaurus', 'stance']].slice(0, viec === 'hai' ? 1 : 2)) {
   n = 0;
   const SET = viec === 'thay'
     ? "PART, RUNS = 'A', ['N0', 'N1E', 'N1D', 'N2D', 'N3E', 'N3D']\nCAP = list(range(10))      # 10 cặp phần bị bỏ ra; chia phiên thì đổi ở đây"
     : "PART, RUNS = 'A', ['N0']\nBAN = [0, 1, 2]      # 3 bản (seed); chia phiên thì đổi ở đây";
   let soft = [];
-  if (viec === 'tro') {
+  if (viec !== 'thay') {
     const s = JSON.parse(fs.readFileSync(path.join(process.env.V2_SOFT || path.join(ROOT, 'results', 'g2_v2_soft'), `soft_${key}.json`), 'utf8'));
     if (s.dataset !== key) throw new Error('nhãn mềm sai bộ dữ liệu');
     if (s.smoke && !process.env.V2_OUT) throw new Error('nhãn mềm này từ lần chạy thử, không được dùng để sinh notebook thật');
@@ -80,7 +93,7 @@ for (const [ds, key] of [['ZS-CSD', 'zscsd'], ['Stanceosaurus', 'stance']]) {
       cell('code', H('bt_data.py')),
       cell('code', CORE),
       ...soft,
-      cell('code', H(viec === 'thay' ? 'v2_teacher.py' : 'v2_student.py')),
+      ...CODE.map(s => cell('code', s)),
     ],
     metadata: { kernelspec: { display_name: 'Python 3', language: 'python', name: 'python3' }, language_info: { name: 'python' } },
     nbformat: 4, nbformat_minor: 5,

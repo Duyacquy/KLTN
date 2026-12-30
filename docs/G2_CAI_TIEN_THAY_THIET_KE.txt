@@ -1,0 +1,132 @@
+=============================================================================
+CẢI THIỆN MẠNG THẦY CỦA GIẢI PHÁP 2: THIẾT KẾ                                   (2026-12-30, ĐÃ BÁC. KHÔNG VIẾT CODE, KHÔNG CHẠY GPU)
+LÝ DO BÁC: thầy dùng PLM cỡ large truyền kiến thức nền sang học trò, nên không công bằng với baseline chỉ có PLM cỡ base.
+  Ràng buộc từ đây: mọi mạng, KỂ CẢ thầy, dùng cùng PLM và cùng dữ liệu với baseline.
+Mục 1 - 2 (các phép thử trên máy) vẫn dùng được, trừ một điểm phải ĐÍNH CHÍNH: phần "phe nào?" của thầy ở ZS (AUC 55.7) không phải kiến thức thật.
+  Bộ ghép có được nó nhờ đảo dấu mạng N2D (AUC 44.9 trên train ngoài mẫu); trên dev cả 4 mạng chỉ 44.9 - 49.7. Xem results/g3_pretest/7_huong.txt.
+Trước đó: docs/GIAI_THICH_GIAI_PHAP_2.txt (giải pháp là gì), docs/G2_VONG2_THIET_KE.txt (cách đánh giá không rò rỉ).
+Số đo trong file này: tools/g3_pretest/1..5, kết quả gốc results/g3_pretest/. Chỉ chấm trên TRAIN NGOÀI MẪU. Không chấm trên dev, không đọc test.
+=============================================================================
+
+0. TÓM TẮT
+  Câu hỏi: thầy giỏi hơn thì học trò có giỏi hơn không, và làm thầy giỏi hơn bằng cách nào?
+  Đã thử trước trên máy (không tốn GPU): thêm bản, dùng học trò làm thầy, thêm nguồn hướng. Nhãn mềm chỉ tốt lên rất ít, quy ra học trò khoảng +0.1 - 0.2 điểm.
+  Đề xuất: thay ĐÚNG MỘT mạng thầy (N0) bằng N0 chạy trên PLM cỡ LARGE. Học trò giữ nguyên cỡ base như các baseline.
+  Làm hai giai đoạn, có cổng dừng:
+    Giai đoạn 1   5 mạng N0-lớn mỗi bộ                              khoảng 7 - 10 giờ GPU cho cả 2 bộ       -> cổng: nhãn mềm phải tốt lên rõ
+    Giai đoạn 2   10 mạng N0-lớn + 15 học trò mỗi bộ (chỉ khi qua)    khoảng 15 - 20 giờ GPU cho cả 2 bộ      -> học trò mới có hơn học trò hiện tại không
+
+  BIẾT TRƯỚC KHI DUYỆT
+    (1) Vòng này KHÔNG làm đổi bảng test (ZS 42.51, Stance 61.53, TB 52.02). Test đã mở một lần; quy tắc chốt trước là không đổi thầy rồi chấm lại.
+        Kết quả vòng này chỉ báo trên train ngoài mẫu, ở phần phân tích hoặc hướng phát triển.
+    (2) Khả năng học trò tăng được +1.0 là THẤP (mục 6). Giai đoạn 1 rẻ và trả lời được câu "PLM lớn có giúp không", nên đáng thử trước.
+
+1. CHỖ NÀO CÒN CẢI THIỆN ĐƯỢC
+  Trần: giữ nguyên thầy hiện tại, giả sử biết trước đáp án của MỘT câu hỏi con (Macro-F1)
+                                          ZS          Stance
+    thầy hiện tại                         45.99       60.13
+    biết trước "có lập trường?"           69.58       79.84
+    biết trước "phe nào?"                 69.89       74.26
+  Đọc: "có lập trường?" đáng giá ngang "phe nào?" ở ZS và hơn ở Stance. Đây cũng là câu hỏi mà mạng thật sự học được sang chủ đề mới
+    (AUC 71.0 và 82.5), còn "phe nào?" ở ZS gần như đoán mò (AUC 55.7). Nên chọn cách cải thiện CẢ HAI câu, không dồn hết vào hướng ở ZS.
+
+  Nhãn mềm phải tốt lên bao nhiêu? (NLL của nhãn mềm: thấp = tốt)                                            ZS           Stance
+    Ước tính THẬN TRỌNG, đo qua học trò: nhãn mềm so với làm mượt đều      F1 mỗi 0.01 NLL                      0.14         0.08
+    Ước tính LẠC QUAN, đo trên chính thầy: từ N0 lên thầy hiện tại         F1 mỗi 0.01 NLL                      1.17         0.48
+    -> muốn học trò +1.0 thì NLL phải giảm                                 thận trọng                           0.071        0.133
+                                                                           lạc quan                             0.009        0.021
+  Hai ước tính cách nhau xa, mỗi cái dựa trên một cặp điểm. Chỉ dùng để đặt ngưỡng, không dùng để hứa kết quả.
+
+2. ĐÃ THỬ TRƯỚC, KHÔNG CHỌN
+  Mỗi dòng giữ nguyên bộ ghép + phiếu, chỉ đổi điểm đầu vào. Số trong ngoặc: CI 95% bootstrap theo chủ đề.
+                                        NLL trừ thầy hiện tại                                      F1 thầy trừ thầy hiện tại
+                                        ZS                          Stance                         ZS                       Stance
+    6 mạng × 5 bản                      -0.0103 [-0.0234, +0.0024]  -0.0168 [-0.0279, -0.0051]     -1.31 [-3.63, +0.98]     +0.44 [-0.73, +1.55]
+    thay N0 bằng TB 3 học trò           -0.0090 [-0.0184, -0.0009]  -0.0148 [-0.0246, -0.0046]     -0.95 [-2.31, +0.48]     +0.56 [-0.21, +1.38]
+    gộp cả hai cách trên                -0.0114 [-0.0247, +0.0013]  -0.0191 [-0.0302, -0.0072]     -1.76 [-4.07, +0.55]     +0.44 [-0.74, +1.53]
+    + điền khuyết                       -0.0016 [-0.0043, +0.0012]  +0.0003 [+0.0000, +0.0006]     +0.87 [-0.05, +1.80]     -0.00 [-0.14, +0.13]
+    + PLM đông cứng                     -0.0017 [-0.0038, +0.0005]  +0.0012 [-0.0003, +0.0027]     +0.43 [-0.34, +1.18]     -0.10 [-0.38, +0.15]
+    + M4                                +0.0001 [-0.0004, +0.0007]  -0.0003 [-0.0012, +0.0007]     -0.16 [-0.55, +0.19]     +0.27 [-0.07, +0.62]
+  - Thêm bản, hoặc lấy học trò làm thầy thế hệ hai: NLL có giảm, nhưng theo ước tính thận trọng chỉ đáng +0.1 - 0.2 điểm, và ở ZS thầy còn kém đi về F1.
+    Mức nhỏ nhất thấy được với 3 bản học trò là khoảng 1.3 - 1.4 điểm mỗi bộ, nên có chạy cũng không kết luận được.
+  - Thêm nguồn hướng: chỉ nhích ở ZS và CI chứa 0. Đã thử nhiều cách trên cùng dữ liệu nên số đẹp nhất càng không đáng tin.
+  - Nhiều chủ đề hơn (học 4 phần thay vì 3): ở Stance AUC tăng gần như mọi mạng; ở ZS hướng không tăng ổn định (N0 +4.77, nhưng N2D -3.75, N3D -1.84).
+    -> chưa có bằng chứng rằng thêm chủ đề sẽ gỡ được hướng ở ZS.
+  - Dữ liệu ngoài (C-STANCE tiếng Trung, VAST tiếng Anh): để lại. Ngoài lý do vừa nêu: baseline không được học dữ liệu đó nên phải huấn luyện lại cả
+    3 baseline cho công bằng; C-STANCE không ghi giấy phép; phải lọc chủ đề trùng dev và test.
+  - NLI có sẵn: đã thử trước đây, hướng ở ZS chỉ đúng khoảng 51.6%.
+  - Gộp 3 học trò lúc dùng: có tăng, +0.82 [+0.04, +1.61] ở ZS và +1.22 [+0.71, +1.73] ở Stance. Nhưng tốn gấp 3 khi chạy, và nhãn cứng gộp 3 bản cũng tăng
+    (+0.23 và +1.92). Đó là lợi ích chung của việc gộp, baseline cũng dùng được, không phải đóng góp của giải pháp.
+
+3. ĐỀ XUẤT: N0-LỚN
+  Đổi gì      Mạng thầy N0 dùng PLM cỡ large. 5 mạng thầy kia, bộ ghép, phiếu, tỉ lệ trộn 0.5, học trò: giữ nguyên.
+                ZS       hfl/chinese-roberta-wwm-ext-large     (24 lớp × 1024, giấy phép Apache-2.0, mở)
+                Stance   vinai/bertweet-large                  (giấy phép MIT, phải bấm đồng ý trên Hugging Face rồi dùng HF_TOKEN)
+  Vì sao N0   Một mạng N0 trả lời cả hai câu hỏi con nên một lần huấn luyện thử được cả hai.
+              Ở ZS, N0 hiện gần như không đóng góp gì cho thầy: bỏ hẳn nó thì NLL đổi -0.0006. Ở Stance thì có (+0.0118).
+  Vì sao PLM lớn  Các cách ở mục 2 chỉ dùng lại thông tin cũ. PLM lớn mang kiến thức ngôn ngữ mới mà không cần thêm nhãn, và có cho cả hai thứ tiếng.
+              CHƯA có bằng chứng trên dữ liệu này rằng nó giúp. Giai đoạn 1 là để đo đúng điều đó.
+  Công bằng   Lúc dùng vẫn là một mạng cỡ base như baseline. Nhưng PLM lớn có tham gia lúc huấn luyện, PHẢI ghi rõ trong bài. Vẫn không dùng LLM.
+  Không chọn "học trò cỡ large": khi đó hơn baseline chỉ vì PLM to hơn.
+
+4. CHẠY NHỮNG GÌ
+  Giai đoạn 1, mỗi bộ: N0-lớn × 5 phần (học 4 phần, chấm phần còn lại), 1 bản.
+    Code N0 nguyên văn. Chỉ đổi: tên PLM; tốc độ học của PLM 1e-5 thay cho 2e-5 (PLM lớn dễ sập hơn); bật gradient checkpointing nếu thiếu bộ nhớ.
+    Seed, lô dữ liệu, số epoch tối đa, patience 3 trùng với N0 của bậc thang. Không dò siêu tham số.
+    Chấm trên máy: thay điểm e0, d0 của N0 bằng của N0-lớn rồi đo nhãn mềm.
+  Giai đoạn 2, chỉ khi qua cổng, mỗi bộ:
+    10 mạng N0-lớn, mỗi mạng bỏ ra một cặp phần (như 60 mạng thầy ở vòng 2) -> nhãn mềm không rò rỉ. 50 mạng thầy còn lại đã có, dùng lại.
+    15 học trò cỡ base = 5 phần × 3 bản, cùng seed với 15 học trò hiện tại -> chỉ khác nhãn mềm.
+    Đối chứng (học trò hiện tại, nhãn cứng, làm mượt đều) đã có, không tốn thêm GPU.
+
+  CHI PHÍ (ngoại suy từ thời gian thật ở vòng 2; PLM lớn tính chậm gấp 3.5 - 5 lần, CHƯA đo)
+                                            ZS                 Stance
+    Giai đoạn 1    5 mạng N0-lớn            2.7 - 3.9 giờ      4.2 - 6.0 giờ
+    Giai đoạn 2    10 mạng N0-lớn           4.1 - 5.8 giờ      6.3 - 9.0 giờ
+                   15 học trò               1.6 giờ            3.5 giờ
+    Mỗi ô nằm gọn trong một phiên Kaggle 12 giờ. Notebook in thời gian còn lại sau mạng đầu tiên, lưu sau mỗi mạng và chạy tiếp được.
+
+5. TIÊU CHÍ (duyệt xong là CỐ ĐỊNH; CI 95% bootstrap theo chủ đề, 2000 lần)
+  CỔNG 1    Trên train ngoài mẫu, thầy mới so với thầy hiện tại:
+              NLL của nhãn mềm giảm ≥ 0.020 ở CẢ 2 bộ,  VÀ  Macro-F1 của thầy, TB hai bộ, không giảm.
+            Vì sao 0.020: dưới mức đó thì ở Stance ngay cả ước tính lạc quan cũng không cho học trò +1.0 (mục 1). Các cách miễn phí ở mục 2 đã được 0.009 - 0.019.
+            Không qua -> DỪNG. Viết: "thay một mạng thầy bằng PLM lớn không làm nhãn mềm tốt lên đủ để đáng chưng cất lại".
+  TIÊU CHÍ 2   Macro-F1 của học trò mới trừ học trò hiện tại, TB 3 bản rồi mới trừ:
+              ĐẠT           > 0 ở cả 2 bộ và TB hai bộ ≥ +1.0      -> dùng thầy mới cho phiên bản sau
+              NHỈNH HƠN     > 0 ở cả 2 bộ, TB < +1.0               -> ghi lại, giữ thầy hiện tại vì rẻ hơn
+              KHÔNG ĐẠT     còn lại                                -> giữ thầy hiện tại
+            Viết "có ý nghĩa thống kê" chỉ khi cận dưới của CI > 0.
+  Báo kèm, không quyết định gì: N0-lớn so với N0 khi đứng một mình; AUC từng câu hỏi con; học trò mới so với nhãn cứng và làm mượt đều.
+  Mạng bị sập (loss epoch cuối > 90% epoch đầu): chạy lại đúng 1 lần với seed + 100, báo cả hai.
+
+6. ĐỘ NHẠY VÀ DỰ ĐOÁN
+  Cổng 1, chỉ tính điều kiện NLL (mô phỏng từ nhiễu chủ đề và nhiễu huấn luyện đo được)
+    NLL giảm thật, mỗi bộ       0.010      0.015      0.020      0.025      0.030
+    xác suất qua                0.00       0.02       0.25       0.73       0.97
+  Tiêu chí 2
+    F1 tăng thật, mỗi bộ        0          0.3        0.5        1.0        1.5
+    xác suất ĐẠT                0.02       0.07       0.14       0.50       0.85
+    xác suất > 0 cả 2 bộ        0.25       0.46       0.60       0.88       0.98
+  Đọc: cổng gần như không cho qua nhầm. Nếu mức tăng thật chỉ vừa đúng +1.0 thì cơ hội ĐẠT là một nửa.
+  Dự đoán trước khi chạy (cảm tính, ghi lại để đối chiếu sau):
+    Qua cổng 1: khoảng 1/3. Stance dễ qua hơn ZS.        Đi hết và ĐẠT: khoảng 1/10.
+    Nếu có tăng thì chủ yếu ở "có lập trường?". Hướng ở ZS nhiều khả năng vẫn gần đoán mò.
+
+7. KIỂM TRƯỚC KHI GIAO NOTEBOOK
+  - Trên CPU với mạng tí hon: code mới dùng PLM cỡ base và tốc độ học cũ phải ra trùng từng số với code N0 cũ (chứng minh chỉ đổi PLM).
+  - Bộ nhớ: notebook chạy lô LỚN NHẤT trước khi huấn luyện, thiếu bộ nhớ thì báo ngay chứ không sập giữa chừng.
+  - bertweet-large: chưa đọc được file cấu hình vì phải đồng ý điều khoản. Phải kiểm bộ tách từ và độ dài tối đa ngay ở ô đầu của notebook.
+  - Rò rỉ: dùng lại nguyên các phép thử của tools/v2_soft.py. Không file nào được có dự đoán test.
+  - Script chấm viết xong và chạy trên dữ liệu giả (có và không cài khác biệt) TRƯỚC khi có kết quả GPU.
+
+8. NHỮNG CHỖ DỄ TỰ LỪA MÌNH
+  - Trượt cổng thì KHÔNG đổi ngưỡng, không thử thêm tốc độ học, không đổi sang mạng thầy khác rồi chấm lại trên cùng dữ liệu.
+  - Train ngoài mẫu đã được dùng nhiều lần để chọn thầy, nên kết quả ở đây lạc quan. Phải nêu trong bài.
+  - Qua cổng 1 chỉ nói thầy tốt lên. Chưa nói gì về học trò.
+  - Không so điểm train ngoài mẫu với bảng test.
+
+9. CẦN BẠN QUYẾT
+  (1) Đồng ý dùng PLM cỡ large cho RIÊNG mạng thầy, và ghi rõ điều đó trong bài?
+  (2) Duyệt tiêu chí ở mục 5?
+  (3) Đề nghị duyệt trước GIAI ĐOẠN 1 thôi. Giai đoạn 2 sẽ hỏi lại sau khi có kết quả cổng.
+  Sau khi duyệt, viết theo thứ tự: script chấm cổng 1 và dữ liệu giả -> notebook giai đoạn 1 (2 cái) -> chạy thử trên CPU -> giao.

@@ -1,0 +1,122 @@
+=============================================================================
+HỌC TRÒ THẾ HỆ HAI: HỌC TRÊN MỌI LƯỢT CÓ SẴN TRONG FILE TRAIN                   (2026-12-30, ĐÃ DUYỆT BƯỚC 1 = ZS, TRƯỚC KHI VIẾT CODE. TIÊU CHÍ MỤC 5 CỐ ĐỊNH TỪ ĐÂY. STANCE CHƯA DUYỆT)
+Trước đó: docs/GIAI_THICH_GIAI_PHAP_2.txt (giải pháp là gì), docs/G2_VONG2_THIET_KE.txt (cách đánh giá không rò rỉ),
+  docs/G2_CAI_TIEN_THAY_THIET_KE.txt (hướng PLM lớn, đã bác vì không công bằng với baseline).
+Số đo trong file này: tools/g3_pretest/3..10, kết quả gốc results/g3_pretest/. Chấm trên TRAIN NGOÀI MẪU. Không đọc test.
+=============================================================================
+
+0. TÓM TẮT
+  Ý tưởng: học trò hiện tại bỏ phí một phần file train. Cho học trò mới (thế hệ hai) học luôn phần đó. Vẫn MỘT mạng cỡ base, cùng PLM, cùng file train với baseline.
+    ZS       dùng thêm cách phát biểu ngược của chủ đề ("X" / "反对X"). Baseline vẫn đang học phần này, học trò hiện tại thì không.
+    Stance   dùng thêm 1642 lượt không nhãn trong hội thoại; nhãn mềm do học trò thế hệ một chấm.
+  Chi phí: ZS khoảng 1.6 giờ GPU, Stance khoảng 7 giờ. Chạy ZS TRƯỚC; ZS không tăng thì dừng, không chạy Stance.
+
+  BIẾT TRƯỚC KHI DUYỆT
+    (1) Khả năng tăng được +1.0 điểm là THẤP, tôi đoán khoảng 1/15 (mục 6). Bằng chứng yếu hơn lúc đề xuất, vì hai con số đã phải sửa (mục 1).
+    (2) Vòng này KHÔNG làm đổi bảng test (ZS 42.51, Stance 61.53). Test đã mở một lần. Kết quả chỉ báo trên train ngoài mẫu.
+
+1. PHẦN ĐANG BỎ PHÍ, ĐẾM LẠI CHO ĐÚNG
+                                                        ZS              Stance
+    Lượt có nhãn, đang học                              6001            6731
+    Lượt không nhãn trong hội thoại                     0               9458
+      trong đó: bản lặp của bài đã có nhãn                              6622      (cùng một bài, nằm ở cửa sổ hội thoại khác)
+                tiêu đề bài báo                                         1142      (không phải bài đăng, không bao giờ có nhãn)
+                gần như rỗng                                            52
+                LƯỢT MỚI DÙNG ĐƯỢC                                      1642      (+24%)
+    Bài của cách phát biểu bị bỏ                        5852            93
+  ĐÍNH CHÍNH so với lúc đề xuất:
+    (a) Stance: tôi nói khoảng 2650 lượt (+40%). Con số đó gồm cả tiêu đề bài báo. Đúng ra là 1642 (+24%).
+        Hơn nữa 62% số này là bài gốc, trong khi bài có nhãn chỉ 3% là bài gốc -> phần thêm khá khác phần được chấm điểm.
+    (b) "Thêm lượt trong cùng chủ đề thì AUC tăng 1.5 - 1.8" đo bằng cách thêm nhãn THẬT. Ở Stance phần thêm chỉ có nhãn do máy chấm, nên lợi ích phải nhỏ hơn.
+  ZS: 89 cách phát biểu bị bỏ; 88 cách ngược chiều với cách đang giữ, 1 cách không chung hội thoại nào nên không dùng. Trên các bài chung hội thoại, chỉ 1 bài có nhãn trái với quy tắc
+    "ngược chiều thì đổi ủng hộ và phản đối, trung lập giữ nguyên" -> có thể suy nhãn cho cách phát biểu ngược một cách chắc chắn.
+
+2. VÌ SAO CÓ THỂ GIÚP, VÀ LÝ DO ĐỂ NGHI NGỜ
+  Có thể giúp:
+    - ZS: cùng một bài, chủ đề đảo thì phe phải đảo. Mạng không thể học thuộc "bài này = ủng hộ", buộc phải đọc chủ đề. Dev và test có khoảng 1/3 chủ đề
+      ở dạng phủ định.
+    - Stance: nhãn do 3 học trò cùng chấm. Gộp 3 học trò tốt hơn một học trò +1.22 [+0.71, +1.73] (ZS: +0.82 [+0.04, +1.61]).
+  Lý do để nghi ngờ:
+    - ZS: baseline đã học cả hai cách phát biểu mà trên dev chỉ ngang mạng N0 vốn chỉ học một cách (40.69 - 41.75 so với 41.52). Với mô hình túi từ, thêm bản ngược chỉ kéo AUC
+      "có lập trường?" từ 65.7 lên 67.5, vẫn dưới mức 68.3 khi không cho xem chủ đề.
+    - Hướng ở ZS vẫn là đoán mò (4 mạng thầy trên dev: AUC 44.9 - 49.7). Vòng này không hứa gỡ được điểm đó.
+    - Lợi ích của việc gộp 3 học trò chỉ truyền qua 1642 lượt mới, nên học trò mới khó giữ được hết +1.22.
+      (Với bài đã có nhãn thì không dùng được nhãn của học trò: nó đã học thuộc đáp án của bài đó.)
+
+3. CÁCH LÀM: MỘT QUY TẮC CHO CẢ HAI BỘ
+  Mỗi epoch, học trò mới đi qua mỗi hội thoại đúng một lần như cũ, chỉ khác hai điểm:
+    (A) Chủ đề được viết bằng một cách phát biểu BỐC NGẪU NHIÊN trong các cách có sẵn của nhóm. Cách ngược chiều thì đổi chỗ ủng hộ và phản đối trong nhãn học.
+        Chỉ áp dụng khi hai cách chung ít nhất một nửa số hội thoại. Stance không có nhóm nào như vậy -> ở Stance điểm (A) không làm gì.
+    (B) Lượt không nhãn cũng có nhãn học = TB xác suất của 3 học trò thế hệ một. ZS không có lượt nào như vậy -> ở ZS điểm (B) không làm gì.
+        Bỏ tiêu đề bài báo, lượt gần như rỗng và bản lặp của bài đã có nhãn. Không lọc theo độ tự tin, không thêm trọng số, nên không có gì để dò.
+  Giữ nguyên: bài có nhãn vẫn học 0.5·nhãn thật + 0.5·nhãn mềm của thầy; kiến trúc N0; tốc độ học; số epoch; patience 3; seed; lô hội thoại.
+  Vì sao bốc ngẫu nhiên thay vì học gấp đôi: số bước và các lô giữ y hệt thế hệ một, nên nếu tăng thì không phải do học lâu hơn.
+  Hệ quả tốt: ZS đo riêng tác dụng của (A), Stance đo riêng tác dụng của (B). Hệ quả xấu: người đọc có thể nói đây là hai mẹo cho hai bộ. Phải viết thẳng ra.
+  Công bằng: không thêm PLM, không thêm dữ liệu ngoài file train. Lượt không nhãn ở Stance baseline cũng nhận, nhưng chỉ làm ngữ cảnh. Phải ghi rõ trong bài.
+
+4. CHẠY NHỮNG GÌ (5 phần × 3 bản, học 4 phần, chấm phần còn lại)
+                                                                       ZS             Stance
+    Bước 1    15 học trò thế hệ hai                                    1.6 giờ
+    Bước 2    huấn luyện lại 15 học trò thế hệ một để chấm lượt mới                    3.5 giờ      (lần trước không lưu trọng số)
+              15 học trò thế hệ hai                                                   3.5 giờ
+    Tổng                                                               1.6 giờ        7.0 giờ
+  Bước 2 CHỈ chạy khi ZS > 0 ở bước 1: tiêu chí đòi tăng ở cả 2 bộ, nên ZS không tăng thì kết quả đã rõ.
+  Mỗi bộ một notebook, gọn trong một phiên Kaggle. Đối chứng = 15 học trò thế hệ một đã có, cùng seed, cùng lô.
+  Rò rỉ: học trò chấm phần k chỉ dùng lượt mới của 4 phần kia, và nhãn của chúng do học trò không thấy phần k chấm.
+
+5. TIÊU CHÍ (duyệt xong là CỐ ĐỊNH; Macro-F1 thế hệ hai trừ thế hệ một, TB 3 bản rồi mới trừ; CI 95% bootstrap theo chủ đề, 2000 lần)
+    ĐẠT           > 0 ở cả 2 bộ và TB hai bộ ≥ +1.0       -> thế hệ hai thay thế hệ một ở phiên bản sau
+    NHỈNH HƠN     > 0 ở cả 2 bộ, TB < +1.0                -> ghi lại, giữ thế hệ một
+    KHÔNG ĐẠT     còn lại, kể cả dừng ở bước 1            -> giữ thế hệ một, viết là "đã thử, không giúp"
+  Chỉ viết "có ý nghĩa thống kê" khi cận dưới của CI > 0.
+  Báo kèm, không quyết định gì: AUC từng câu hỏi con; ZS tách chủ đề dạng thuận và dạng phủ định; Stance tách bài gốc và bài trả lời; độ lệch giữa 15 học trò
+    thế hệ một chạy lại và bản cũ.
+  Mạng bị sập: quy tắc như vòng 2, chạy lại đúng 1 lần với seed + 100, báo cả hai.
+
+6. ĐỘ NHẠY VÀ DỰ ĐOÁN (sai số chuẩn của hiệu: ZS 0.65, Stance 0.67, TB hai bộ 0.47)
+    Tăng thật ZS / Stance       ZS > 0, chạy tiếp       > 0 cả 2 bộ       ĐẠT
+      0 / 0                     0.50                    0.25              0.02
+      0.5 / 0.5                 0.78                    0.60              0.14
+      1 / 0                     0.94                    0.47              0.13
+      1 / 1                     0.94                    0.88              0.50
+      1.5 / 1.5                 0.99                    0.98              0.86
+  Đọc: tiêu chí ĐẠT gần như không nhận nhầm một ý vô ích. Ngược lại, mức tăng cỡ +0.5 sẽ khó thấy.
+  Dự đoán trước khi chạy (cảm tính, ghi lại để đối chiếu sau): ZS thay đổi trong khoảng -0.5 đến +0.8; Stance 0 đến +0.5. ĐẠT: khoảng 1/15.
+
+7. KIỂM TRƯỚC KHI GIAO NOTEBOOK
+  - Tắt cả (A) và (B): code mới phải ra trùng từng số với học trò thế hệ một (CPU, mạng tí hon).
+  - (A): nhãn trung lập không đổi; ủng hộ và phản đối chỉ đổi khi cách phát biểu ngược chiều; số bước và các lô trùng thế hệ một.
+  - (B): không lượt mới nào thuộc phần đang chấm; đổi hết nhãn phần k thì nhãn học dành cho phần k giống hệt từng bit.
+  - Chạy thử dữ liệu thu nhỏ, kể cả ngắt giữa chừng rồi chạy tiếp. Không file nào có dự đoán test.
+  - Script chấm viết xong và chạy trên dữ liệu giả (có và không cài khác biệt) TRƯỚC khi có kết quả GPU.
+
+8. NHỮNG CHỖ DỄ TỰ LỪA MÌNH
+  - Không đạt thì KHÔNG thêm trọng số, lọc theo độ tự tin, đổi cách bốc rồi chấm lại trên cùng dữ liệu.
+  - Train ngoài mẫu đã dùng nhiều lần nên kết quả lạc quan. Phải nêu trong bài.
+  - Không so điểm train ngoài mẫu với bảng test.
+
+9. CẦN BẠN QUYẾT
+  (1) Duyệt cách làm ở mục 3 và tiêu chí ở mục 5?
+  (2) Chạy bước 1 (ZS, 1.6 giờ) trước, rồi mới tính Stance?
+  Sau khi duyệt, viết theo thứ tự: script chấm và dữ liệu giả -> notebook ZS -> chạy thử trên CPU -> giao. Notebook Stance chỉ viết khi qua bước 1.
+
+10. BƯỚC 1 (ZS): CODE ĐÃ VIẾT XONG 2026-12-30, CHƯA CHẠY GPU
+  CÁCH CHẠY
+    (1) Kaggle: notebooks/15_giai_phap_2_vong2/v2-hai-zscsd.ipynb. GPU T4 hoặc P100, Internet ON, gắn dataset ZS-CSD, Save & Run All. Ước tính 1.6 - 2 giờ. Không cần HF_TOKEN.
+    (2) Tải v2_zscsd_hai.zip (tab Output) về thư mục gốc repo.
+    (3) python -X utf8 tools/v2_hai.py          in kết quả và kết luận bước 1
+  FILE     tools/nbgen/v2_hai.py (phần thêm vào notebook), tools/v2_hai.py (chấm), tools/v2_hai_test.py (thử bằng dữ liệu giả).
+           Sinh lại notebook: node tools/nbgen/make_v2.js hai
+  CHỐT THÊM KHI VIẾT CODE, TRƯỚC KHI CHẠY GPU
+    - Hàm huấn luyện của vòng 2 giữ NGUYÊN VĂN. Phần mới chỉ bọc bước tạo lô (đổi chữ của chủ đề) và bước tạo nhãn học (đổi chiều).
+    - Bốc đều giữa các cách của một chủ đề, mỗi hội thoại một lần bốc mỗi epoch, bằng nguồn ngẫu nhiên riêng. Khoảng một nửa số lượt hội thoại được đổi chữ.
+    - Lúc dự đoán (dev và phần đang chấm) luôn dùng cách phát biểu gốc, như thế hệ một.
+    - Chiều của mỗi cách phát biểu suy từ nhãn của 4 phần được học, không đụng tới phần đang chấm.
+    - Bước 1 qua khi hiệu > 0 (đúng 0 là không qua).
+  ĐÃ KIỂM TRÊN CPU (mạng tí hon)
+    - Tắt phần mới: dự đoán và nhật ký trùng từng số với học trò thế hệ một.
+    - Dữ liệu đủ cỡ, 5 phần × 8 epoch: số bước và lô trùng thế hệ một; ủng hộ và phản đối đổi đúng chỗ, trung lập giữ nguyên; chủ đề thay luôn cùng nhóm.
+    - Rò rỉ: đổi hết nhãn của phần đang chấm -> kết quả giống hệt. Đổi nhãn phần được học -> kết quả đổi.
+    - Chạy trọn notebook thu nhỏ: hết giờ thì dừng và vẫn ra zip, chạy tiếp thì đủ 15/15; không file nào có dự đoán test.
+    - Script chấm trên dữ liệu giả: 18/18 đúng, gồm các ca phải từ chối (sai seed, sai nhãn mềm, rò rỉ, thiếu file, sai chiều).
+    CHƯA kiểm được: chạy trên GPU với PLM thật.

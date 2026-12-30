@@ -1,0 +1,42 @@
+MỞ TEST 2026-12-30 08:59. Nếu dưới dòng này không có gì thì script đã dừng giữa chừng: xem lỗi trước, đừng xoá file để chạy lại.
+
+==============================================================================================================
+ZS-CSD — TEST (2584 bài, 45 chủ đề), TB 3 seed
+==============================================================================================================
+                                     Macro-F1   ủng hộ phản đối trung lập  đúng hướng   học trò trừ dòng này
+  học trò, nhãn mềm (PHƯƠNG PHÁP)       42.51     41.1     33.7      52.7       49.3%   
+  SITPCL                                43.42     42.2     40.1      48.0       54.9%   -0.91 [-3.88, +2.09]
+  Stanceosaurus baseline                39.87     42.0     31.0      46.5       51.0%   +2.64 [+0.08, +5.32]
+  LRKF                                  42.58     35.0     37.6      55.2       49.0%   -0.07 [-3.00, +2.77]
+  nhãn cứng (N0)                        41.16     40.1     31.0      52.4       49.6%   +1.35 [-0.19, +3.00]
+  làm mượt đều                          42.41     39.0     36.2      52.0       49.8%   +0.10 [-1.06, +1.12]
+  từng seed (42, 1234, 2025): học trò 42.50, 41.62, 43.41 | SITPCL 43.12, 44.04, 43.11 | Stanceosaurus baseline 39.33, 40.31, 39.97 | LRKF 41.48, 45.61, 40.64 | nhãn cứng (N0) 40.32, 42.30, 40.87 | làm mượt đều 42.45, 41.06, 43.74
+
+==============================================================================================================
+Stanceosaurus — TEST (2905 bài, 44 chủ đề), TB 3 seed
+==============================================================================================================
+                                     Macro-F1   ủng hộ phản đối trung lập  đúng hướng   học trò trừ dòng này
+  học trò, nhãn mềm (PHƯƠNG PHÁP)       61.53     56.9     54.4      73.3       75.7%   
+  SITPCL                                56.70     55.6     44.9      69.6       69.8%   +4.83 [+2.21, +7.71]
+  Stanceosaurus baseline                56.64     58.0     44.8      67.1       71.9%   +4.88 [+2.87, +6.93]
+  LRKF                                  58.32     55.7     48.8      70.5       72.7%   +3.21 [+0.74, +5.83]
+  nhãn cứng (N0)                        60.04     59.5     48.6      72.0       74.6%   +1.48 [-0.06, +2.86]
+  làm mượt đều                          60.83     59.6     50.1      72.8       74.7%   +0.69 [-0.89, +2.21]
+  từng seed (42, 1234, 2025): học trò 61.54, 60.78, 62.26 | SITPCL 56.03, 56.36, 57.70 | Stanceosaurus baseline 55.81, 57.73, 56.40 | LRKF 58.98, 58.67, 57.31 | nhãn cứng (N0) 60.00, 59.11, 61.01 | làm mượt đều 60.52, 59.88, 62.09
+
+##############################################################################################################
+K1, CÂU HỎI CHÍNH: học trò hơn cả 3 baseline trên chủ đề chưa thấy, ở cả 2 bộ không?
+##############################################################################################################
+  ZS-CSD / SITPCL                           -0.91 [-3.88, +2.09]      KHÔNG hơn                   p Holm 1.000
+  ZS-CSD / Stanceosaurus baseline           +2.64 [+0.08, +5.32]      cải thiện                   p Holm 0.132
+  ZS-CSD / LRKF                             -0.07 [-3.00, +2.77]      KHÔNG hơn                   p Holm 1.000
+  Stanceosaurus / SITPCL                    +4.83 [+2.21, +7.71]      cải thiện                   p Holm 0.006
+  Stanceosaurus / Stanceosaurus baseline    +4.88 [+2.87, +6.93]      cải thiện                   p Holm 0.006
+  Stanceosaurus / LRKF                      +3.21 [+0.74, +5.83]      cải thiện                   p Holm 0.044
+
+KẾT LUẬN K1: MỘT BỘ
+ĐƯỢC VIẾT: "cao hơn ở Stanceosaurus; ở ZS-CSD thì không"
+Còn có ý nghĩa sau hiệu chỉnh Holm: Stanceosaurus / SITPCL, Stanceosaurus / Stanceosaurus baseline, Stanceosaurus / LRKF
+
+CỔNG A: qua. K2: đạt.
+PHẢI GHI KÈM: thiết kế sau khi đã thấy test (Giải pháp 1 mở test 2026-12-28; điểm test của 3 baseline đã biết từ trước).

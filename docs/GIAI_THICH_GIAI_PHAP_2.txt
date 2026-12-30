@@ -1,0 +1,273 @@
+=============================================================================
+GIẢI THÍCH GIẢI PHÁP 2 TỪ ĐẦU ĐẾN CUỐI: HỌC NHÃN MỀM TỪ THẦY CHƯA THẤY CHỦ ĐỀ
+Viết 2026-12-30, sau khi đã mở test. Đọc riêng file này là đủ để hiểu giải pháp: vì sao có nó, nó làm gì, vì sao có ích, ích tới đâu, chưa làm được gì.
+Thiết kế và tiêu chí chốt trước: docs/GIAI_PHAP_2.txt, docs/G2_VONG2_THIET_KE.txt. Bảng test gốc: results/g2_v2_test_output.txt.
+Số đo cơ chế ở mục 5: tools/g2_co_che.py (phân tích SAU khi biết kết quả, để hiểu, không phải tiêu chí).
+=============================================================================
+
+0. ĐỌC TRONG MỘT PHÚT
+  Vấn đề    Mô hình học thuộc các chủ đề đã thấy, rồi mang nguyên sự tự tin đó sang chủ đề LẠ. Kết quả: chắc chắn mà vẫn sai, và đổi seed là đoán khác.
+  Ý tưởng   Cho mô hình biết với một chủ đề lạ thì NÊN chắc đến đâu. Lấy thông tin đó từ các mạng "thầy" chấm những bài thuộc chủ đề mà thầy chưa học.
+  Cách làm  (1) huấn luyện 6 mạng thầy, chia theo vai   (2) thầy chấm chủ đề nó chưa thấy, ghép lại thành NHÃN MỀM, ví dụ 42% ủng hộ, 28% phản đối, 30% trung lập
+            (3) một mạng HỌC TRÒ học nửa từ nhãn thật, nửa từ nhãn mềm.   Khi dùng thật chỉ chạy đúng một mạng học trò.
+  Kết quả   Test, Macro-F1: ZS-CSD 42.51, Stanceosaurus 61.53, trung bình 52.02.
+            Stanceosaurus: hơn cả 3 baseline, có ý nghĩa thống kê. ZS-CSD: KHÔNG hơn SITPCL (43.42) và LRKF (42.58).
+  Chưa làm được   Ở ZS-CSD vẫn không đoán được ủng hộ hay phản đối (đúng 49.3% trên test, như tung đồng xu).
+
+
+1. BÀI TOÁN
+  Đầu vào   một CHỦ ĐỀ (ví dụ "Sora") + một chuỗi hội thoại từ bài gốc tới bình luận cần đoán, kèm ai nói câu nào.
+  Đầu ra    bình luận cuối ỦNG HỘ, PHẢN ĐỐI hay TRUNG LẬP với chủ đề.
+  Zero-shot chủ đề lúc kiểm tra CHƯA TỪNG có lúc huấn luyện. Đây là chỗ khó nhất và là chỗ giải pháp này nhắm vào.
+  Ràng buộc không dùng LLM, chạy được trên Kaggle miễn phí, MỘT phương pháp cho cả hai bộ dữ liệu.
+  Bên trong là hai câu hỏi con:   (a) có lập trường hay trung lập?     (b) nếu có thì phe nào?
+
+
+2. KHÓ KHĂN: GIẢI PHÁP SINH RA TỪ ĐÂU
+  2.1  KHÓ KHĂN TỪ DỮ LIỆU
+    (D1) Chủ đề lạ. Train chỉ có 89 chủ đề (ZS) và 110 chủ đề (Stance), sau khi bỏ các cách phát biểu trùng.
+    (D2) Cặp soi gương ở ZS-CSD: cùng một hội thoại xuất hiện hai lần, với chủ đề "X" và "phản đối X", nhãn đảo ngược. Mô hình khó học hướng từ nội dung.
+    (D3) Trả lời người khác không có nghĩa là đồng ý. Trong các cặp trả lời có nhãn ở train, khác phe chiếm 79.7% (ZS) và 52.7% (Stance).
+    (D4) Một người thường giữ một phe trong cùng chủ đề. Nhãn thật ở train chỉ tự mâu thuẫn 11.2% (ZS) và 7.7% (Stance) số cặp bài cùng người.
+
+  2.2  LỖI ĐO ĐƯỢC CỦA 3 BASELINE (trên dev; đây là xuất phát điểm trực tiếp)
+    (L1) TỰ TIN QUÁ MỨC VÀ KHÔNG ỔN ĐỊNH
+                                      ZS-CSD                                              Stanceosaurus
+                                      đổi seed thì        khi tự tin ≥ 90%                đổi seed thì        khi tự tin ≥ 90%
+                                      đoán khác           vẫn sai                         đoán khác           vẫn sai
+         SITPCL                       37.2%               46.6%                           26.8%               20.5%
+         Stanceosaurus baseline       43.3%               44.0%                           25.3%               33.3%
+         LRKF (*)                     48.0%               30.4%                           28.1%               22.6%
+         (*) ZS đo lúc LRKF mới có 2 seed.
+         Đọc: ở ZS, chỉ cần đổi seed là 4 - 5 trong 10 bài bị đoán khác đi. Khi SITPCL nói "chắc trên 90%" thì gần một nửa số lần là sai.
+    (L2) MỘT SOFTMAX LÀM MỌI VIỆC. Một lớp 3 lựa chọn phải trả lời cùng lúc "có lập trường không", "phe nào", và ngầm hiểu cả quan hệ với bài cha.
+         Bằng chứng (thí nghiệm bậc thang): bộ phận "quan hệ với bài cha" nếu chỉ học ngầm qua nhãn cuối thì gần như không làm được việc (AUC 52 - 66);
+         dạy thẳng bằng nhãn cùng phe / khác phe thì lên khoảng 80 ở cả hai bộ.
+    (L3) MỖI BÀI ĐOÁN RIÊNG. Mạng N0 (mốc tự làm) đoán một người vừa ủng hộ vừa phản đối ở 30.6% (ZS) và 24.9% (Stance) số cặp bài cùng người.
+
+  2.3  BÀI HỌC TỪ NHỮNG LẦN THẤT BẠI TRƯỚC
+    - Giải pháp 1 (E - O - R: tách ba câu hỏi, rồi lan truyền niềm tin qua lại nhiều vòng) đẹp trên dev nhưng KHÔNG ĐẠT trên test. Ở ZS bước lan truyền không
+      hội tụ: đổi số vòng là đổi kết quả. -> Giải pháp mới chỉ cho hàng xóm góp phiếu ĐÚNG MỘT BƯỚC.
+    - Bậc thang: dạy từng bộ phận làm đúng việc của nó CHƯA đủ để cả hệ tốt lên. -> Phải có cách gom các bộ phận lại, và cách gom phải được học trên chủ đề lạ.
+    - Nhiều kết quả đẹp trên dev không lặp lại. -> Lần này đối chứng, tiêu chí được chốt trước, và kiểm lại trên tập lớn hơn dev.
+
+
+3. TỪ KHÓ KHĂN ĐẾN Ý TƯỞNG
+  Bước suy luận 1: vì sao mô hình quá tự tin?
+    Nhãn thật là nhãn "cứng": bài này 100% ủng hộ. Mạng bị ép nói 100% cho mọi bài train, kể cả bài mơ hồ. Học tới cuối thì gần như thuộc lòng: loss của N0
+    ở Stance đi từ khoảng 1.0 xuống khoảng 0.03. Không có gì trong lúc học cho nó biết rằng với chủ đề LẠ thì nên bớt chắc. [Đây là giả thuyết giải thích; phần
+    đo được là: ngoài chủ đề đã học, N0 ở Stance tự tin 86% nhưng chỉ đúng 61%.]
+  Bước suy luận 2: vậy lấy ở đâu ra tín hiệu "nên chắc đến đâu với chủ đề lạ"?
+    Từ chính một mạng đang gặp chủ đề lạ. Chia train thành 5 phần THEO CHỦ ĐỀ, học 4 phần, chấm phần còn lại: mạng đang ở đúng tình huống zero-shot, nên độ
+    ngập ngừng của nó là thật.
+    Nếu dùng thầy ĐÃ học chủ đề đó thì hỏng ý tưởng: thầy đã thuộc lòng nên nhãn mềm gần bằng nhãn cứng, không thêm thông tin gì.
+  Bước suy luận 3: làm sao để thầy đáng tin hơn một mạng N0?
+    Sửa L2 và L3 ngay ở phía thầy: chia vai cho nhiều mạng (L2), rồi cho các bài liên quan góp phiếu (L3).
+  Bước suy luận 4: vì sao không dùng luôn cả 6 thầy khi chấm?
+    Baseline chỉ dùng 1 mạng, đem 6 mạng ra so thì không công bằng. Truyền hiểu biết của thầy sang MỘT mạng qua nhãn mềm (chưng cất) thì so ngang được.
+    Thực tế cũng ủng hộ hướng này: 6 mạng theo vai CHƯA chứng minh được là hơn 3 bản N0 giống nhau (tiêu chí G1 trượt), còn bước chưng cất thì đạt (G2).
+
+
+4. GIẢI PHÁP CHI TIẾT
+
+      train (chia 5 phần theo chủ đề)
+         |  mỗi phần: 6 mạng thầy học 4 phần kia
+         v
+      điểm của 6 thầy cho chủ đề CHƯA THẤY  -->  ghép 2 câu hỏi  -->  cộng phiếu có dấu  -->  NHÃN MỀM cho từng bài train
+                                                                                                    |
+      nhãn thật ------------------------------------------------------------------>  0.5 thật + 0.5 mềm
+                                                                                                    |
+                                                                                                    v
+      bài test  ------------------------------------------------------------------------------>  HỌC TRÒ (1 mạng N0)  -->  nhãn
+
+  4.1  CHUẨN BỊ DỮ LIỆU
+    - Các chủ đề dùng chung hội thoại (như cặp soi gương "X" và "phản đối X") được gộp thành một nhóm, mỗi nhóm giữ 1 cách phát biểu. -> sửa D2.
+        ZS: 11.903 bài / 178 chủ đề còn 6.051 bài / 89 chủ đề.      Stance: 6.873 / 112 còn 6.780 / 110.
+    - Chia 5 phần theo chủ đề: không chủ đề nào nằm ở hai phần.
+    - Chỉ làm với train. Dev và test giữ nguyên mọi bài.
+
+  4.2  MẠNG N0 (kiến trúc dùng cho cả học trò)
+    - Mỗi lượt nói được đọc RIÊNG cùng với chủ đề bằng mô hình ngôn ngữ có sẵn (chinese-roberta-wwm-ext cho ZS, BERTweet cho Stance), lấy ra một vector h.
+    - Rồi đi dọc hội thoại, vector của lượt j được trộn thêm hai nguồn:
+          s_j = chuẩn hoá( h_j  +  ρ_j · U · s_(lượt trước)  +  κ_j · V · s_(lượt gần nhất của CHÍNH người đó) )
+          ρ_j nằm trong (−1, 1): cổng CÓ DẤU. Dương = nghe theo lượt trước, âm = đẩy ngược lại. Có dấu vì trả lời thường là cãi (D3).
+          κ_j nằm trong (0, 1): nhớ lại điều chính người đó đã nói (D4).
+    - Lớp cuối: 3 lựa chọn ủng hộ / phản đối / trung lập.
+    Ở N0, hai cổng này chỉ học ngầm qua nhãn cuối.
+
+  4.3  SÁU MẠNG THẦY, CHIA THEO VAI                         (sửa L2)
+      Mạng    Câu hỏi                          Cách đọc                         Dạy thêm
+      N0      3 lớp như thường                 từng lượt riêng rồi trộn         không
+      N1E     có lập trường không?             từng lượt riêng rồi trộn         không
+      N3E     có lập trường không?             đọc chung cả ngữ cảnh + bài      không
+      N1D     phe nào?                         từng lượt riêng rồi trộn         không
+      N2D     phe nào?                         từng lượt riêng rồi trộn         cùng phe hay khác phe với bài cha
+      N3D     phe nào?                         đọc chung cả ngữ cảnh + bài      cùng phe hay khác phe với bài cha
+    Nhãn "cùng / khác phe" không cần gán thêm: suy ra từ nhãn sẵn có của hai bài.
+    6 mạng × 5 phần = 30 mạng thầy mỗi bộ dữ liệu.
+
+  4.4  GHÉP SÁU THẦY
+    Hai bộ hồi quy logistic nhỏ, mỗi bộ trả lời một câu hỏi con:
+      p = xác suất CÓ lập trường       <- điểm của N0, N1E, N3E
+      d = điểm nghiêng về ủng hộ (+) hay phản đối (−)       <- điểm của N0, N1D, N2D, N3D
+    Điểm của mỗi mạng được chia cho độ lệch chuẩn của nó trước khi ghép, để các mạng cùng thang đo.
+    Hai bộ này học trên điểm mà các mạng cho CHỦ ĐỀ CHƯA THẤY, nên trọng số phản ánh đúng độ tin cậy của từng mạng khi gặp chủ đề lạ. -> sửa L1.
+    Bộ ghép dùng cho phần k cũng chỉ học trên 4 phần kia.
+
+  4.5  PHIẾU CÓ DẤU TỪ CÁC BÀI LIÊN QUAN                    (sửa L3)
+    Mỗi bài có "ý kiến" m = p · tanh(d): càng chắc có lập trường và càng nghiêng thì phiếu càng nặng.
+    Điểm hướng mới của một bài = tổng có trọng số (học được) của 4 thứ:
+        điểm của chính nó  |  phiếu các bài khác của CÙNG NGƯỜI trong chủ đề  |  phiếu bài CHA  |  phiếu các bài CON
+    Phiếu cha và con được nhân với dấu  1 − 2 · P(khác phe),  P là trung bình của N2D và N3D. Nếu cha do chính người đó viết thì dấu = +1.
+    Ví dụ (số bịa): bài cha nghiêng ủng hộ, m = +0.6. Hai mạng tin 80% là bài này khác phe với cha -> dấu = 1 − 1.6 = −0.6 -> phiếu = −0.36:
+      cha ủng hộ lại trở thành bằng chứng rằng con PHẢN ĐỐI.
+    Chỉ một bước, không lặp, nên không có chuyện không hội tụ như Giải pháp 1.
+    Tác dụng ở phía thầy, trên chủ đề chưa thấy: tự mâu thuẫn giảm từ 30.6% xuống 16.9% (ZS) và từ 24.9% xuống 19.1% (Stance), so với một N0.
+
+  4.6  NHÃN MỀM
+    Với mỗi bài train:   Q = [ p · σ(d) ,  p · (1 − σ(d)) ,  1 − p ]  = [ủng hộ, phản đối, trung lập], cộng lại bằng 1.   (σ: hàm đưa điểm về 0 - 1)
+    Ví dụ (số bịa): p = 0.7, σ(d) = 0.6  ->  Q = [0.42, 0.28, 0.30].
+    Các mạng chấm bài đó CHƯA học chủ đề của bài đó, và bộ ghép cũng không học từ bài nào của chủ đề đó.
+    Chi tiết kỹ thuật cần biết: bộ ghép học từ điểm của các mạng ở phần khác, mà các mạng đó thì có thấy chủ đề này. Ảnh hưởng chỉ đi qua vài trọng số và không
+      dính tới dev, test. Nhưng vì lẽ đó không được chấm học trò này trên chính train; muốn chấm trên train phải làm bản vòng 2 (mục 6.1).
+
+  4.7  HỌC TRÒ
+    Nhãn để học = 0.5 · nhãn thật + 0.5 · Q.   Hàm loss: cross-entropy với nhãn này.
+    Ví dụ tiếp: nhãn thật là ủng hộ [1, 0, 0]  ->  nhãn học = [0.71, 0.14, 0.15].
+    Hai điều cần để ý:
+      - Lớp đúng luôn giữ ít nhất 0.5 nên nhãn mềm KHÔNG BAO GIỜ lật nhãn thật. Nó chỉ nói "bài này chắc cỡ nào" và "nếu nhầm thì dễ nhầm sang đâu".
+      - Hệ số 0.5 chốt từ đầu, không dò.
+    Học trò = kiến trúc N0, học toàn bộ train, 3 seed (42, 1234, 2025), tối đa 8 epoch (ZS) / 10 epoch (Stance), dừng sớm patience 3 theo dev.
+
+  4.8  KHI DÙNG THẬT
+    Chỉ chạy học trò. Không cần thầy, không ghép, không phiếu, không thông tin gì thêm của bài test. Chi phí lúc dùng bằng một mạng bình thường;
+    cái giá nằm ở lúc huấn luyện: 30 mạng thầy cho mỗi bộ dữ liệu.
+
+
+5. VÌ SAO NÓ CÓ ÍCH: CƠ CHẾ VÀ BẰNG CHỨNG
+  5.1  PHÉP THỬ CÔNG BẰNG
+    Ba mạng GIỐNG HỆT nhau: cùng kiến trúc, cùng seed, cùng thứ tự bài, chỉ khác nhãn để học:
+      nhãn cứng        [1, 0, 0]
+      làm mượt đều     bớt chắc như nhau ở MỌI bài, ví dụ ở ZS [0.71, 0.14, 0.14]; độ mềm trung bình bằng đúng nhãn mềm
+      nhãn mềm         [0.71, 0.14, 0.15] ở bài này nhưng khác ở bài khác, tuỳ thầy thấy bài đó khó cỡ nào
+    So với làm mượt đều mới trả lời được câu hỏi quan trọng: có ích vì KIẾN THỨC CỦA THẦY, hay chỉ vì nhãn bớt cứng?
+
+  5.2  SỐ ĐO TRÊN CHỦ ĐỀ CHƯA THẤY (train ngoài mẫu, vòng 2, thầy không rò rỉ; TB 3 bản)
+                                          ZS-CSD (6.051 bài)                       Stanceosaurus (6.780 bài)
+                                          cứng       mượt đều    nhãn mềm          cứng       mượt đều    nhãn mềm
+      Macro-F1                            42.10      42.56       43.35             57.85      58.43       59.93
+      Tự tin trung bình (%)               60.1       45.3        50.8              86.3       64.4        67.2
+      Đúng (%)                            42.1       42.5        43.2              61.1       62.2        64.4
+      Lệch giữa tự tin và đúng (ECE)      18.1       2.9         7.6               25.2       3.2         2.9
+      Sai số xác suất (NLL, thấp = tốt)   1.320      1.062       1.058             1.538      0.877       0.815
+      Đổi seed thì đoán khác (%)          40.6       41.4        34.6              23.0       23.0        14.9
+      AUC câu "có lập trường không?"      69.1       69.9        72.3              79.7       80.1        81.9
+      AUC câu "phe nào?"                  49.6       50.2        49.9              72.3       71.7        72.9
+      Tự mâu thuẫn cùng người (%)         32.4       35.8        35.3              22.4       24.7        19.3
+
+      Nhãn mềm trừ làm mượt đều, CI 95%   ZS                            Stance
+        đổi seed thì đoán khác            −6.85 [−8.49, −5.22]          −8.05 [−9.03, −6.99]
+        AUC có lập trường                 +2.34 [+1.58, +3.08]          +1.76 [+0.82, +2.67]
+        Macro-F1                          +0.78 [−0.16, +1.75]          +1.51 [+0.61, +2.37]
+
+  5.3  TỪNG KHÓ KHĂN: ĐÃ KHẮC PHỤC TỚI ĐÂU
+    (L1a) Quá tự tin           ĐƯỢC. Ở Stance, độ lệch giữa tự tin và đúng giảm từ 25.2 xuống 2.9; ở ZS từ 18.1 xuống 7.6.
+                               Vì nhãn học không còn ép mạng nói 100%. Nhưng làm mượt đều cũng làm được điều này (ở ZS còn tốt hơn) -> không phải công riêng của thầy.
+    (L1b) Không ổn định        GIẢM RÕ ở Stance (23.0 -> 14.9), giảm ít hơn ở ZS (40.6 -> 34.6, vẫn cao). Làm mượt đều thì không giảm gì, nên đây là công của thầy.
+                               Vì các seed cùng nhìn vào một lời chấm của thầy ở những bài mơ hồ, thay vì mỗi seed tự ngả một hướng. [giải thích này là suy luận]
+                               Riêng số bài bị đảo hẳn từ ủng hộ sang phản đối thì ở ZS KHÔNG giảm (19.2% -> 21.4%); ở Stance có giảm (7.5% -> 4.3%).
+    (L2)  Một softmax          MỘT PHẦN. Học trò vẫn chỉ có một softmax, nhưng câu "có lập trường không?" tốt lên rõ ở cả hai bộ, hơn cả làm mượt đều.
+                               Đây là chỗ kiến thức của thầy đi sang học trò rõ nhất.
+    (L3)  Mỗi bài đoán riêng   KHÔNG RÕ. Thầy giảm tự mâu thuẫn rất nhiều, nhưng học trò thì không: Stance 22.4 -> 19.3, ZS 32.4 -> 35.3 (tăng).
+                               Lý do hợp lý: học trò không có bước góp phiếu, nó chỉ học lại kết quả của phiếu trên train.
+    (b)   Phe nào, ở ZS        KHÔNG. AUC đứng yên ở khoảng 50. Bản thân thầy cũng gần như không biết (AUC 55.7), nên không có gì để truyền.
+                               Đây là lý do chính khiến ZS-CSD không vượt được SITPCL và LRKF.
+  Gói lại một câu: giải pháp giúp mạng BỚT CHẮC BỪA, ỔN ĐỊNH hơn và nhận ra câu CÓ LẬP TRƯỜNG tốt hơn; nó không dạy được mạng phe nào nếu thầy cũng không biết.
+
+
+6. KẾT QUẢ
+  6.1  XÁC NHẬN TRÊN TẬP LỚN, KHÔNG RÒ RỈ (vòng 2, tiêu chí K2: ĐẠT)
+                                       ZS-CSD                       Stanceosaurus                TB hai bộ
+      nhãn mềm − nhãn cứng             +1.25 [+0.05, +2.41]         +2.08 [+1.20, +2.97]         +1.66   (cần ≥ +1.0, cả hai > 0)
+      nhãn mềm − làm mượt đều          +0.78 [−0.16, +1.75]         +1.51 [+0.61, +2.37]         +1.14   (cần > 0)
+    Vì sao phải làm vòng này: muốn chấm học trò trên một phần của train thì mạng thầy cũng không được thấy phần đó, nên phải huấn luyện riêng 60 mạng thầy
+    và 30 học trò mỗi bộ. Các mạng này chỉ để kiểm chứng; hệ chấm test là học trò ở mục 4.7.
+
+  6.2  BẢNG CHÍNH: TEST, MACRO-F1, TB 3 SEED (mở một lần, 2026-12-30)
+                                  ZS-CSD                                        Stanceosaurus                                      Average
+                                  Favor    Against  Neutral  All      Acc       Supp.    Refut.   Other    All      Acc            F1       Acc
+      SITPCL                      42.22    40.09    47.95    43.42    43.43     55.59    44.87    69.62    56.70    60.15          50.06    51.79
+      Stanceosaurus baseline      42.03    31.03    46.54    39.87    40.56     57.99    44.82    67.12    56.64    59.40          48.26    49.98
+      LRKF                        34.96    37.57    55.21    42.58    43.46     55.68    48.83    70.46    58.32    61.35          50.45    52.41
+      Giải pháp 2 (học trò)       41.15    33.69    52.70    42.51    42.79     56.90    54.39    73.29    61.53    64.52          52.02    53.65
+
+      Học trò trừ                 ZS-CSD                       Stanceosaurus                Average (*)
+      SITPCL                      −0.91 [−3.88, +2.09]         +4.83 [+2.21, +7.71]         +1.96 [+0.05, +3.99]
+      Stanceosaurus baseline      +2.64 [+0.08, +5.32]         +4.88 [+2.87, +6.93]         +3.76 [+2.08, +5.50]
+      LRKF                        −0.07 [−3.00, +2.77]         +3.21 [+0.74, +5.83]         +1.57 [−0.38, +3.45]
+      nhãn cứng (N0)              +1.35 [−0.19, +3.00]         +1.48 [−0.06, +2.86]         +1.41 [+0.36, +2.45]
+      làm mượt đều                +0.10 [−1.06, +1.12]         +0.69 [−0.89, +2.21]         +0.40 [−0.58, +1.32]
+      (*) Cột Average KHÔNG nằm trong tiêu chí chốt trước; tính thêm sau khi thấy kết quả. So với LRKF thì CI chứa 0.
+    LRKF ở Stance là bản THỐNG NHẤT (cùng một công thức với ZS), đúng quyết định 2026-12-13 và thiết kế vòng 2. Bản LRKF cũ của riêng Stance (59.94) không
+      dùng; so với bản đó học trò hơn +1.58 [−1.01, +4.32], chưa có ý nghĩa.
+    So với nhãn cứng ở Stance, phần tăng nằm ở lớp khó nhất và ít bài nhất: Refuting 48.6 -> 54.4; Supporting thì giảm 59.5 -> 56.9.
+    KẾT LUẬN THEO TIÊU CHÍ K1: MỘT BỘ = "cao hơn ở Stanceosaurus; ở ZS-CSD thì không". Ba so sánh ở Stance vẫn có ý nghĩa sau hiệu chỉnh Holm.
+
+
+7. ĐIỂM YẾU, PHẢI BIẾT TRƯỚC KHI BỊ HỎI
+  (1) Mức hơn ở Stance đến từ đâu: dev và test KHÔNG nói giống nhau. [sửa 2026-12-30; bản đầu của file chỉ nhìn test nên viết "phần lớn do mạng nền N0"]
+                                           dev (34 chủ đề)              test (44 chủ đề)
+        N0 nhãn cứng − SITPCL              +0.50 [−2.61, +3.86]         +3.35 [+0.81, +6.30]
+        N0 nhãn cứng − Stanceosaurus b.    −0.14 [−3.84, +3.35]         +3.40 [+1.59, +5.33]
+        N0 nhãn cứng − LRKF                +0.55 [−2.92, +3.91]         +1.72 [−0.76, +4.35]
+        nhãn mềm − nhãn cứng               +2.77 [+0.68, +4.79]         +1.48 [−0.06, +2.86]
+      Trên dev N0 chỉ NGANG baseline, phần tăng là của nhãn mềm; trên test thì ngược lại. -> KHÔNG được viết "N0 tốt hơn các baseline" như một kết luận chắc chắn.
+      Học trò thì hơn cả 3 baseline ở Stance trên cả dev (+2.63 đến +3.33) lẫn test (+3.21 đến +4.88). Dev đã dùng để chọn epoch cho mọi mô hình.
+  (2) Trên test, nhãn mềm chưa hơn rõ làm mượt đều (+0.10 và +0.69, CI chứa 0). Bằng chứng cho "kiến thức của thầy" là train ngoài mẫu (mục 5.2, 6.1).
+  (3) Chưa chứng minh được cần tới 6 mạng theo vai: hệ 6 mạng so với 3 bản N0 giống nhau chỉ +1.34 (ZS), −0.24 (Stance), G1 trượt. Thầy đơn giản hơn có thể
+      cũng đủ, nhưng chưa thử chưng cất từ thầy đó.
+  (4) Ở ZS, học trò không giữ được hết cái hay của thầy: trên train ngoài mẫu, hệ 6 mạng + phiếu đạt 45.99 còn học trò 43.35 (−2.64 [−5.54, +0.21]). Ở Stance gần như
+      giữ được hết: 60.13 so với 59.93.
+      [ĐÍNH CHÍNH 2026-12-30: phần hơn này của thầy nằm hết ở câu "phe nào?" và không phải kiến thức thật. Bộ ghép có được nó nhờ đảo dấu mạng N2D
+       (AUC 44.9 trên train ngoài mẫu); trên dev cả 4 mạng chỉ 44.9 - 49.7, tức đoán mò. Nguồn: results/g3_pretest/7_huong.txt.]
+  (5) Chưa có đối chứng "thầy ĐÃ thấy chủ đề". Lý do ở mục 3 (bước 2) là lập luận, chưa phải kết quả đo.
+  (6) Test đã mở từ trước cho Giải pháp 1 -> phải ghi "thiết kế sau khi đã thấy test". Test chỉ có 45 / 44 chủ đề nên CI rộng.
+  (7) Cấu trúc của thầy (6 mạng, loại phiếu) được chọn khi nhìn chính các chủ đề train.
+  Muốn bổ sung (3), (5) thì làm trên train ngoài mẫu hoặc dev với tiêu chí chốt trước, KHÔNG chấm lại trên test.
+
+
+8. HỎI ĐÁP NHANH
+  Hỏi: Thầy có thấy nhãn test không?       Không. Thầy, bộ ghép và học trò chỉ học train. Dev chỉ dùng để chọn epoch.
+  Hỏi: Nhãn mềm có thay nhãn thật không?   Không. Chỉ dùng lúc dạy; lớp đúng luôn giữ ít nhất 0.5. Chấm điểm luôn bằng nhãn thật.
+  Hỏi: Có phải chỉ là ghép nhiều mô hình?  Không. Lúc dùng chỉ có 1 mạng, cùng kiến trúc với đối chứng nhãn cứng.
+  Hỏi: Có phải chỉ là label smoothing?     Trên train ngoài mẫu thì không: hơn làm mượt đều về độ ổn định, về AUC có lập trường ở cả hai bộ, và về Macro-F1 ở Stance.
+                                           Trên test thì chưa đủ bằng chứng.
+  Hỏi: Khác chưng cất thông thường ở đâu?  Thầy chấm bài thuộc CHỦ ĐỀ nó chưa học, nên nhãn mềm mang độ ngập ngừng của tình huống zero-shot, không phải của bài đã thuộc.
+  Hỏi: Đóng góp là gì?                     KHÔNG nhận từng kỹ thuật là mới: chưng cất, nhãn mềm từ mô hình chưa thấy mẫu (cross-fitting), ghép mô hình đều đã có. Phần của đề tài:
+                                           đo lỗi baseline rồi thiết kế theo lỗi; lấy thầy theo CHỦ ĐỀ cho bài toán zero-shot; chia vai + phiếu có dấu; và bộ đối
+                                           chứng cho biết phần nào có ích, phần nào không.
+                                           Phải trích (mới đọc tóm tắt, cần đọc bản gốc): Dao et al. 2021 (arXiv 2104.09732); EMNLP 2021 main.511;
+                                           Li & Caragea, Findings ACL 2023 (393).
+  Hỏi: Vì sao ZS-CSD không hơn?            Nút thắt ở đó là đoán PHE. Trên test các mô hình chỉ đúng phe 49 - 55% (học trò 49.3, SITPCL 54.9 là cao nhất);
+                                           thầy cũng yếu ở đúng chỗ này, mà nhãn mềm không tạo ra kiến thức thầy không có.
+
+
+9. ĐƯỢC VIẾT / KHÔNG ĐƯỢC VIẾT
+  Được:   "Cao hơn cả ba baseline ở Stanceosaurus (có ý nghĩa thống kê); ở ZS-CSD thì không." + "thiết kế sau khi đã thấy test".
+          "Trung bình hai bộ cao hơn ba baseline từ 1.6 đến 3.8 điểm Macro-F1", nếu ghi kèm rằng phần hơn đến từ Stanceosaurus và so với LRKF thì CI chứa 0.
+          "Học nhãn mềm từ thầy chưa thấy chủ đề tốt hơn học nhãn cứng ở cả hai bộ, trên chủ đề chưa thấy của train."
+          "Nhãn mềm làm mô hình ổn định hơn giữa các seed và nhận ra câu có lập trường tốt hơn, hơn cả làm mượt nhãn đều."
+  Không:  "vượt cả ba baseline trên cả hai bộ";  "giải quyết được hướng ở ZS-CSD";  "6 mạng theo vai tốt hơn ghép mô hình thường";
+          "chưa ai làm";  dùng "%" thay cho "điểm" khi nói về hiệu Macro-F1.
+
+
+10. FILE Ở ĐÂU
+  Thiết kế, tiêu chí         docs/GIAI_PHAP_2.txt, docs/G2_VONG2_THIET_KE.txt (mục 12: bảng chính trên test)        Kết quả vòng 1: docs/KET_QUA_G2_VONG1.txt
+  Lỗi baseline               docs/PHAN_TICH_MODULE.txt, docs/KET_QUA_BAC_THANG.txt, tools/g2_pretest/4_diag.py
+  6 mạng thầy                tools/nbgen/bt_model.py            notebooks/13_bac_thang/        dự đoán: results/bt_dump_sua/
+  Ghép + phiếu có dấu        tools/g2_pretest/common.py (View.prop, council, council_oof)
+  Nhãn mềm                   tools/nbgen/g2_soft.py             results/g2_soft/
+  Học trò                    tools/nbgen/g2_model.py            notebooks/14_giai_phap_2/      dự đoán: g2_{zscsd,stance}_V1V2.zip
+  Vòng 2 (không rò rỉ)       tools/nbgen/v2_teacher.py, v2_student.py, tools/v2_soft.py, v2_local.py        v2_{zscsd,stance}_{thay,tro}.zip
+  Bảng test                  tools/v2_chinh.py                  results/g2_v2_test_output.txt
+  Số đo cơ chế (mục 5)       tools/g2_co_che.py
