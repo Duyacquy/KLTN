@@ -1,0 +1,6 @@
+zscsd: 89 chủ đề độc lập, 6051 bài | câu có lập trường khác nhau dùng làm 'chủ đề': 4143
+   cặp cha-con 3593 (cùng phe 21%), cặp tổ tiên-con 10419 (cùng phe 47%), mọi cặp cùng cây 124022 (cùng phe 52%)
+   bài có lập trường mỗi chủ đề: 10/50/90 = [29. 40. 76.]; cặp cha-con kể cả trung lập: 5944
+stance: 110 chủ đề độc lập, 6780 bài | câu có lập trường khác nhau dùng làm 'chủ đề': 3359
+   cặp cha-con 949 (cùng phe 55%), cặp tổ tiên-con 1591 (cùng phe 62%), mọi cặp cùng cây 67645 (cùng phe 61%)
+   bài có lập trường mỗi chủ đề: 10/50/90 = [10. 30. 53.]; cặp cha-con kể cả trung lập: 2538

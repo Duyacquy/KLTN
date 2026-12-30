@@ -1,5 +1,6 @@
 =============================================================================
 HỌC TRÒ THẾ HỆ HAI: HỌC TRÊN MỌI LƯỢT CÓ SẴN TRONG FILE TRAIN                   (2026-12-30, ĐÃ DUYỆT BƯỚC 1 = ZS, TRƯỚC KHI VIẾT CODE. TIÊU CHÍ MỤC 5 CỐ ĐỊNH TỪ ĐÂY. STANCE CHƯA DUYỆT)
+TRẠNG THÁI 2026-12-31: BƯỚC 1 KHÔNG ĐẠT, DỪNG. Xem mục 11.
 Trước đó: docs/GIAI_THICH_GIAI_PHAP_2.txt (giải pháp là gì), docs/G2_VONG2_THIET_KE.txt (cách đánh giá không rò rỉ),
   docs/G2_CAI_TIEN_THAY_THIET_KE.txt (hướng PLM lớn, đã bác vì không công bằng với baseline).
 Số đo trong file này: tools/g3_pretest/3..10, kết quả gốc results/g3_pretest/. Chấm trên TRAIN NGOÀI MẪU. Không đọc test.
@@ -120,3 +121,19 @@ Số đo trong file này: tools/g3_pretest/3..10, kết quả gốc results/g3_p
     - Chạy trọn notebook thu nhỏ: hết giờ thì dừng và vẫn ra zip, chạy tiếp thì đủ 15/15; không file nào có dự đoán test.
     - Script chấm trên dữ liệu giả: 18/18 đúng, gồm các ca phải từ chối (sai seed, sai nhãn mềm, rò rỉ, thiếu file, sai chiều).
     CHƯA kiểm được: chạy trên GPU với PLM thật.
+
+11. KẾT QUẢ BƯỚC 1 (chấm 2026-12-31; không đổi gì ở mục 1 - 10)
+  v2_zscsd_hai.zip: đủ 15 / 15 học trò, không lần nào sập, không có dự đoán test. Kết quả gốc: results/g3_hai_output.txt. Script chấm đúng bản đã commit trước khi chạy.
+                                        thế hệ một     thế hệ hai     hiệu
+    Macro-F1 (quyết định)               43.35          42.78          -0.57 [-1.99, +0.80]        từng bản: +0.18, -1.71, -0.19
+    AUC "có lập trường?"                72.7           72.4           -0.24 [-0.80, +0.34]
+    AUC "phe nào?"                      49.3           49.3           +0.03 [-2.74, +3.32]
+    F1, chủ đề dạng thuận               45.32          43.25          -2.07 [-4.07, -0.01]
+    F1, chủ đề dạng phủ định            41.19          42.27          +1.08 [-0.80, +2.95]
+  KẾT LUẬN THEO TIÊU CHÍ MỤC 5: KHÔNG ĐẠT -> DỪNG. Không chạy Stance, giữ học trò thế hệ một. Viết: "đã thử, không giúp".
+    CI chứa 0 nên cũng KHÔNG được viết "làm tệ đi". Cận trên +0.80: mức tăng +1.0 ở ZS khó có khả năng.
+  Tính lại bằng code riêng: cùng điểm số; seed, nhãn mềm và số epoch tối đa trùng thế hệ một ở cả 15 lần.
+  Xem thêm sau khi biết kết quả (để hiểu, không phải tiêu chí):
+    - Phần mới có làm mạng khó học thuộc hơn: ở epoch 5, loss vượt mức thấp nhất 0.153 so với 0.066. Nhưng khó học thuộc hơn không giúp đoán phe tốt hơn trên chủ đề lạ.
+    - Đổi seed thì đoán khác: 34.6% -> 42.1%, mất phần ổn định mà nhãn mềm mang lại (làm mượt đều: 41.4%).
+  Đối chiếu dự đoán ở mục 6 (ZS -0.5 đến +0.8, ĐẠT khoảng 1/15): thực tế -0.57, sát mép dưới.

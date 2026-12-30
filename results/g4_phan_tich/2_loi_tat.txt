@@ -1,0 +1,20 @@
+
+### zscsd
+  train: 4188 bài có phe, 89 chủ đề | thuộc lòng phe theo: chủ đề 61%, chủ đề + chẵn/lẻ độ sâu 75%, chủ đề + người 95%
+     trả lời người khác: khác phe 80% (3566 cặp)
+     bài gốc: 103 bài, ủng hộ 42%
+  dev: 1670 bài có phe, 45 chủ đề | thuộc lòng phe theo: chủ đề 65%, chủ đề + chẵn/lẻ độ sâu 79%, chủ đề + người 99%
+     trả lời người khác: khác phe 77% (1439 cặp)
+     bài gốc: 44 bài, ủng hộ 45%
+  học trò: AUC phe trong từng chủ đề (89 chủ đề) TB 50.1; độ lệch khỏi 50: TB |AUC−50| 13.3 (xáo nhãn: 7.7) ; phân vị 10/50/90 [29. 50. 72.]; > 70: 13, < 30: 10
+  N2D: AUC phe trong từng chủ đề (89 chủ đề) TB 43.6; độ lệch khỏi 50: TB |AUC−50| 19.7 (xáo nhãn: 7.7) ; phân vị 10/50/90 [18. 40. 75.]; > 70: 15, < 30: 28
+
+### stance
+  train: 3431 bài có phe, 110 chủ đề | thuộc lòng phe theo: chủ đề 71%, chủ đề + chẵn/lẻ độ sâu 73%, chủ đề + người 98%
+     trả lời người khác: khác phe 53% (798 cặp)
+     bài gốc: 98 bài, ủng hộ 68%
+  dev: 1329 bài có phe, 34 chủ đề | thuộc lòng phe theo: chủ đề 69%, chủ đề + chẵn/lẻ độ sâu 72%, chủ đề + người 98%
+     trả lời người khác: khác phe 46% (320 cặp)
+     bài gốc: 33 bài, ủng hộ 70%
+  học trò: AUC phe trong từng chủ đề (72 chủ đề) TB 75.9; độ lệch khỏi 50: TB |AUC−50| 26.4 (xáo nhãn: 9.2) ; phân vị 10/50/90 [59. 76. 91.]; > 70: 51, < 30: 0
+  N2D: AUC phe trong từng chủ đề (72 chủ đề) TB 70.7; độ lệch khỏi 50: TB |AUC−50| 24.0 (xáo nhãn: 9.0) ; phân vị 10/50/90 [52. 75. 87.]; > 70: 44, < 30: 4

@@ -1,0 +1,2 @@
+zscsd AUC cha-con cùng phe suy từ học trò 49.2 | F1 thật 43.3 | +1 bit hướng/chủ đề (phe của học trò) 48.6 | +1 bit hướng/chủ đề (phe = xen kẽ độ sâu) 55.2
+stance AUC cha-con cùng phe suy từ học trò 59.8 | F1 thật 59.9 | +1 bit hướng/chủ đề (phe của học trò) 60.4 | +1 bit hướng/chủ đề (phe = xen kẽ độ sâu) 53.5

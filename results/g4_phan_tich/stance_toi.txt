@@ -1,0 +1,16 @@
+1 N N
+2 N N N
+3 A N
+4 F N
+5 A N
+6 F N A
+7 N N N N
+8 A F
+9 F N
+10 N N
+11 N N
+12 N N N N
+13 A F A
+14 N N A
+15 N N N
+16 F N F A A

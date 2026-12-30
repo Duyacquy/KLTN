@@ -1,0 +1,52 @@
+=============================================================================
+G4 — MỖI CÂU LÀ MỘT CHỦ ĐỀ: THIẾT KẾ + TIÊU CHÍ CHỐT TRƯỚC (2026-12-31)
+Code: tools/nbgen/g4_cau.py -> node tools/nbgen/make_g4.js -> notebooks/16_cau_lam_chu_de/g4-cau-{zscsd,stance}.ipynb
+Số đo dẫn tới thiết kế này: results/g4_phan_tich/ (chỉ train ngoài mẫu + dev, không đụng test).
+TRẠNG THÁI: đã giao 2 notebook để chạy Kaggle, CHƯA CÓ KẾT QUẢ. Tiêu chí mục 4 viết trước khi có kết quả, không sửa sau.
+=============================================================================
+
+1. LỖI CÒN LẠI CỦA GIẢI PHÁP 2
+  - ZS: nhầm phe 26.4% số bài trên dev (3 baseline 22.5 - 24.6). AUC phe quanh 50: đoán mò. Đây là loại lỗi lớn nhất.
+  - Stance: nhầm phe 9.5% (baseline 12.5 - 13.6), thấy lập trường ảo 7.2% (12.0 - 12.7), nhưng bỏ sót lập trường 21.5% (15.2 - 17.6): học trò hơn một phần nhờ dè dặt hơn.
+  - Vì sao nhãn mềm không sửa được phe ở ZS: P(phe | có LT) của thầy chỉ lệch khỏi 0.5 trung bình 0.06 (Stance 0.22). Thầy dạy trò "không biết".
+  - Quan hệ cha - con cùng / khác phe ở ZS: suy từ nhãn mềm AUC 68, suy từ học trò còn 49.
+  - Đọc mù ZS 237 bài / 50 chủ đề: đúng phe 170/171. Người đọc là một mô hình ngôn ngữ lớn (Claude), KHÔNG phải người gán nhãn, và nhìn thấy cả chuỗi. Riêng bài
+    cuối chuỗi (chỉ thấy bài phía trước) đúng 29/29. Chỉ dùng để chẩn đoán: thông tin phe CÓ trong chữ. Bài trung lập chỉ nhận ra 20/64 -> nhãn trung lập mơ hồ.
+  Nguyên nhân gốc (GIẢ THUYẾT, thí nghiệm này kiểm nó): ZS chỉ có 89 chủ đề độc lập, Stance 110. Trong một chủ đề, chỉ cần nhớ "người này phe nào" là đúng 95% (ZS)
+  trên train -> mạng giảm được loss mà không cần đọc chủ đề -> chủ đề lạ thì mất phương hướng.
+
+2. CÁCH LÀM
+  Ô chủ đề được thay bằng một CÂU CÓ LẬP TRƯỜNG khác trong cùng cây. Nhãn suy từ nhãn train: cùng phe -> ủng hộ, khác phe -> phản đối, bài trung lập -> trung lập.
+  Một nửa số lần thêm chữ phủ định trước câu đó ("反对：" / "It is not true that: ") và đảo nhãn. Cùng một bài gặp lúc câu cùng phe, lúc câu khác phe -> không thuộc lòng
+  được, buộc phải so hai câu. Số "chủ đề" để học: ZS 89 -> 4143 câu, Stance 110 -> 3359 câu. Không dữ liệu ngoài, cùng PLM với baseline, MỘT cách làm cho cả hai bộ.
+    goc : đọc chung [chủ đề | bài cha] + bài -> 3 nhãn, chỉ chủ đề thật.                              ĐỐI CHỨNG
+    cau : như goc, mỗi bước thêm đúng các bài đó ghép với câu làm chủ đề; loss = trung bình hai phần.
+  Hai nhánh cùng khởi tạo, cùng lô chủ đề thật, cùng số bước. Dev chọn epoch theo Macro-F1 trên chủ đề thật (patience 3), như mọi mạng khác.
+  Đã biết của người khác: dùng quan hệ đồng ý / phản đối giữa bài và câu trả lời (DEBAGREEMENT 2021, STEntConv 2024). Chưa khảo sát đủ -> KHÔNG viết "chưa ai làm".
+
+3. CHẠY GÌ
+  Mỗi bộ 18 lượt x 2 nhánh = 36 mạng, xếp theo thứ tự quan trọng: 5 phần (bản 0); toàn bộ train x seed 42, 1234, 2025 (chấm trên DEV); 5 phần (bản 1, 2).
+  Không tạo dự đoán test.
+
+4. TIÊU CHÍ (bootstrap theo chủ đề 2000 lần, CI 95%; mỗi hiệu là cau - goc, TB các bản)
+  T1 đọc được phe ở chủ đề lạ (ZS): AUC phe trên 89 chủ đề train bị giữ lại tăng, CI không chứa 0, VÀ trên dev (mạng học toàn bộ train) cũng tăng.
+  T2 có lợi thật: Macro-F1 trên chủ đề giữ lại ở ZS tăng, CI không chứa 0, VÀ dev ZS tăng.
+  T3 không hại bộ kia: Macro-F1 ở Stance (giữ lại, và dev) không giảm quá 0.5.
+  Đạt cả ba  -> viết thiết kế giải pháp hoàn chỉnh, so với 3 baseline và học trò của Giải pháp 2 trên DEV.
+  Chỉ đạt T1 -> cơ chế đúng nhưng chưa đủ lợi: xem lại cách dùng, CHƯA gọi là giải pháp.
+  Trượt T1   -> nhìn cột "cặp câu lạ" (câu với câu trong cây chưa thấy) để biết hỏng ở đâu:
+      >= 70 : mạng học được đồng ý / phản đối giữa hai câu nhưng không chuyển sang chủ đề -> thử lấy phe ở bài gốc rồi truyền theo quan hệ (đã lưu sẵn điểm để tính trên máy).
+      <  60 : PLM cỡ này không học được cả quan hệ câu - câu -> bỏ hướng này.
+      giữa  : không kết luận.
+  Nếu hết giờ chưa đủ 36 mạng: chấm bằng các cặp goc - cau đã đủ, ghi rõ số cặp.
+
+5. RỦI RO, BIẾT TRƯỚC
+  - Mạng có thể học giọng điệu cãi nhau giữa hai câu thay vì nội dung; chủ đề là cụm danh từ ngắn nên không chuyển sang được.
+  - Nhánh cau tính gấp đôi số bài mỗi bước. Nếu cau hơn thì chưa tách được "nhiều chủ đề hơn" với "nhiều bài hơn"; cần thêm một đối chứng trước khi viết thành kết luận.
+  - 89 / 110 / 45 / 34 chủ đề: CI rộng, mức tăng nhỏ sẽ không phân định được.
+  - Stance: bertweet tối đa 128 token, đầu vào có câu làm chủ đề bị cắt nhiều hơn chủ đề thật.
+  - Đã nhìn dev và train nhiều lần khi tìm hướng này; test đã mở 2 lần cho giải pháp trước -> nếu có kết quả vẫn phải ghi "thiết kế sau khi đã thấy test".
+
+6. CÁCH CHẠY
+  Kaggle, 2 notebook chạy song song được: GPU, Internet ON, đúng dataset như các notebook trước; Stance bật secret HF_TOKEN. Save Version -> Save & Run All rồi tắt máy.
+  Tải g4_zscsd_cau.zip và g4_stance_cau.zip về thư mục gốc repo.

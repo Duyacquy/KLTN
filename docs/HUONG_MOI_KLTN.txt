@@ -29,7 +29,7 @@ TRẠNG THÁI HIỆN TẠI (cập nhật cuối ngày 2026-12-09): M2 đạt; M3
     A1 (60 mạng thầy mỗi bộ) và A2 (nhãn mềm) đã xong, chờ chạy A3 (học trò).
     2026-12-30: bảng chính chuyển sang test theo cách chia gốc (thiết kế mục 12); LRKF ZS-CSD đủ 3 seed, TB test 42.58. Bước kế tiếp: docs/NHAT_KY_2026-12-30.txt.
   CẬP NHẬT 2026-12-30: GIẢI PHÁP 2 VÒNG 2 XONG, ĐÃ MỞ TEST (docs/G2_VONG2_THIET_KE.txt mục 13). Học trò hơn cả 3 baseline ở Stanceosaurus (61.53); ở ZS-CSD thì không (42.51).
-    Đang thử cải tiến "học trò thế hệ hai" (docs/G2_THE_HE_HAI_THIET_KE.txt). Hướng thầy dùng PLM lớn đã bác vì không công bằng với baseline.
+    Đã thử cải tiến "học trò thế hệ hai" (docs/G2_THE_HE_HAI_THIET_KE.txt mục 11): KHÔNG ĐẠT ngày 2026-12-31 (ZS -0.57), đã dừng. Hướng thầy dùng PLM lớn đã bác vì không công bằng với baseline.
 =============================================================================
 
 0. QUYẾT ĐỊNH ĐÃ CHỐT

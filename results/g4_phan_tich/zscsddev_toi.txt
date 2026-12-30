@@ -1,0 +1,24 @@
+1 F A F A N
+2 F F A F A
+3 F A F A F
+4 F A N A
+5 A A F A
+6 A F A F
+7 F A F A F
+8 A A N A N
+9 A F A A
+10 A A A N N N
+11 F A F A F
+12 A F A F
+13 A A F A F A
+14 A F A F
+15 A F A F A
+16 A F A F
+17 A F A F
+18 F A F A F N
+19 A F A F N F
+20 F A F A
+21 F A F A
+22 F A F A F
+23 F F F F F
+24 A F A F A F

@@ -1,0 +1,4 @@
+zscsd: AUC có LT 71.0 | AUC phe 55.7 | P(phe | có LT) lệch khỏi 0.5 TB 0.060, phần bài lệch > 0.2: 2% | cha-con cùng phe suy từ nhãn mềm AUC 68.2 (3566 cặp, thật cùng phe 20%)
+    cặp cha-con mà nhãn mềm xếp KHÁC phe: 67% (thật 80%)
+stance: AUC có LT 82.5 | AUC phe 77.9 | P(phe | có LT) lệch khỏi 0.5 TB 0.221, phần bài lệch > 0.2: 57% | cha-con cùng phe suy từ nhãn mềm AUC 72.4 (798 cặp, thật cùng phe 47%)
+    cặp cha-con mà nhãn mềm xếp KHÁC phe: 46% (thật 53%)
