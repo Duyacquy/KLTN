@@ -1,0 +1,51 @@
+=============================================================================
+G5: TÌM HƯỚNG SAU KHI G4 TRƯỢT                         (2026-12-31, ĐỀ XUẤT, CHƯA DUYỆT, CHƯA VIẾT CODE, CHƯA CHẠY GPU)
+Số đo: tools/g5_pretest/1..4, kết quả results/g5_pretest/1..4.txt. Chỉ DEV của 2 bộ (học trò vòng 1 và 3 baseline, 3 seed). KHÔNG đọc test.
+=============================================================================
+
+0. TÓM TẮT
+  - Đẩy thêm điểm trên 2 bộ hiện có: không còn ý nào đáng tốn GPU. Hơn nữa test đã mở, nên có tăng cũng không vào được bảng chính.
+  - Đề xuất: đóng băng giải pháp 2, kiểm trên BỘ DỮ LIỆU THỨ BA có test chưa ai mở. Chốt mọi thứ trước, ra sao ghi vậy.
+  - Việc nhỏ hơn, bổ sung: thí nghiệm "nhãn mềm ngoài chủ đề so với trong chủ đề" để trả lời câu "vì sao giải pháp có tác dụng".
+
+1. CÁC Ý ĐÃ THỬ TRÊN MÁY HÔM NAY VÀ BỎ
+  (1) Gộp nhiều epoch của cùng một lần huấn luyện (ước lượng cho SWA / EMA, vẫn một mạng). Học trò, dev, so với epoch tốt nhất:
+                                      ZS                           Stance
+        gộp mọi epoch từ 2            -0.33 [-1.29, +0.70]         -1.55 [-2.19, -0.86]
+        gộp epoch chọn trở đi         -0.45 [-1.43, +0.57]         -0.47 [-0.77, -0.11]
+      Không cách gộp nào giúp học trò. Epoch tốt nhất chọn trên chính dev nên mốc đang được lợi, nhưng không cách nào có dấu hiệu tăng.
+      SWA trên LRKF trước đây cũng không giúp (HANDOFF_STSP mục 8b).
+  (2) Gộp 3 seed, cho CẢ baseline để công bằng: học trò +0.04 (ZS), +0.74 (Stance); LRKF +0.60, +1.77; Stance-base -0.21, +1.50. Khoảng cách không nới ra.
+  (3) Độ tin cậy (mạng có biết khi nào mình sai không), AURC trên dev, thấp là tốt:
+        ZS      học trò 48.2 | SITPCL 50.5 | Stance-base 51.1 | LRKF 48.3            Stance  26.2 | 27.7 | 30.5 | 27.7
+      Học trò tốt nhất ở cả 2 bộ nhưng mọi CI so với baseline đều chứa 0. NLL và ECE của baseline kém hơn nhiều, nhưng chỉnh nhiệt độ là gần hết chênh lệch.
+      -> chỉ nêu kèm, không làm đóng góp chính.
+
+2. VÌ SAO KHÔNG ĐẨY TIẾP TRÊN 2 BỘ NÀY
+  - ZS: nút thắt là phe nào ủng hộ. Luật + neo (STSP), M4, E - O - R, điền khuyết (N4), học trò thế hệ hai, G4: không cách nào vượt được may rủi trên chủ đề lạ một cách
+    chắc chắn. 3 baseline cũng đoán mò như vậy (dev, trong số bài dám nói có phe: sai phe 49 - 51%).
+  - Stance: đã hơn cả 3 baseline.
+  - Test đã mở một lần cho giải pháp 2. Chấm lại cho bản cải tiến là vi phạm quy tắc đã đặt.
+
+3. HƯỚNG A (ĐỀ XUẤT CHÍNH): BỘ THỨ BA, TEST CHƯA MỞ
+  Sửa được hai chỗ yếu nhất của khoá luận: "thiết kế sau khi đã thấy test" và "chỉ hơn ở một bộ".
+  Các bộ đã xét:
+    MT-CSD (tiếng Anh, 2024)          5 chủ đề           loại: quá ít chủ đề lạ
+    C-MTCSD (tiếng Trung, 2025)       5 chủ đề           loại: như trên
+    Stanceosaurus tiếng Ả Rập         22 chủ đề          loại: ít chủ đề, phải đổi PLM
+    RumourEval 2019 (tiếng Anh)       khoảng 81 chuỗi hội thoại trong test       PHÙ HỢP NHẤT
+  RumourEval 2019: cây hội thoại Twitter + Reddit về tin đồn; nhãn support / deny / query / comment; giấy phép CC-BY 4.0. Test Twitter là các sự kiện thiên tai, khác train.
+    Dùng lại được bertweet-base và code tiếng Anh của cả 3 baseline.
+    CHƯA KIỂM (phải kiểm khi có file): số chuỗi và số bài từng phần (số ở đây lấy từ bài báo khác trích lại), có đủ chữ của bài trả lời không, dựng "chủ đề" từ bài gốc thế nào.
+    Khó khăn đã biết: comment khoảng 72%, deny khoảng 7%; bộ train chỉ gồm 8 sự kiện Twitter + Reddit, nên phải chia phần theo sự kiện, không theo chuỗi.
+  Cách làm: gộp query + comment thành "trung lập"; giữ nguyên kiến trúc, siêu tham số của bản Stance; mỗi mô hình 3 seed; tiêu chí và script chấm chốt trước khi mở test.
+  Chi phí ngoại suy từ Stance: khoảng 25 - 30 giờ GPU, tức cả hạn mức một tuần của Kaggle. SITPCL chiếm nhiều nhất (khoảng 4 giờ mỗi lần chạy).
+  Độ nhạy: với 81 chủ đề, SE của hiệu so với từng baseline khoảng 1.0 - 1.1 (tính từ dev Stance) -> hiệu thật +3 thì nhiều khả năng thấy rõ, +1 thì không.
+  Tôi đoán xác suất hơn cả 3 baseline về điểm số là khoảng một nửa. Thua vẫn phải báo cáo.
+
+4. HƯỚNG B (BỔ SUNG): VÌ SAO GIẢI PHÁP CÓ TÁC DỤNG
+  So hai học trò chỉ khác một chỗ: nhãn mềm lấy từ thầy CHƯA học chủ đề đó (đang dùng) và từ thầy ĐÃ học chủ đề đó.
+  Nếu bản đang dùng hơn thì có bằng chứng trực tiếp cho ý chính của giải pháp. Chấm trên train ngoài mẫu, không cần test.
+  Chi phí: khoảng 6 giờ (ZS) + 10 giờ (Stance).
+  Phải trích: lấy nhãn mềm từ thầy chưa học bài đó là ý đã có (Dao et al. 2021, cross-fitting, arXiv 2104.09732). Phần riêng ở đây là chia theo CHỦ ĐỀ cho bài toán chủ đề lạ;
+  chưa khảo sát đủ nên không viết "chưa ai làm".

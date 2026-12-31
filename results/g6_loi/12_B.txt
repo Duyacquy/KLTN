@@ -1,0 +1,11 @@
+   (hướng: với phe THẬT / với phe DỰ ĐOÁN)
+   đi từ gốc (đang dùng)            phe đúng (biết 1 bit): train 76%, dev 75%
+         -> hướng                               train AUC 53.8, hướng 62% / 70%   dev AUC 53.1, hướng 58% / 53%   gộp 60% / 64%
+   chẵn/lẻ số lần đổi người         phe đúng (biết 1 bit): train 74%, dev 74%
+         -> hướng                               train AUC 53.8, hướng 62% / 60%   dev AUC 53.1, hướng 58% / 51%   gộp 60% / 57%
+   leo đồi trên đồ thị người        phe đúng (biết 1 bit): train 79%, dev 80%
+         -> hướng                               train AUC 53.8, hướng 62% / 64%   dev AUC 53.1, hướng 58% / 49%   gộp 60% / 59%
+   leo đồi, nghiêng về khác phe     phe đúng (biết 1 bit): train 78%, dev 80%
+         -> hướng                               train AUC 53.8, hướng 62% / 60%   dev AUC 53.1, hướng 58% / 53%   gộp 60% / 57%
+   phe THẬT                         phe đúng (biết 1 bit): train 100%, dev 100%
+         -> hướng                               train AUC 53.8, hướng 62% / 65%   dev AUC 53.1, hướng 58% / 60%   gộp 60% / 63%

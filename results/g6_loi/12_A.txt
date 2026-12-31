@@ -1,0 +1,22 @@
+   (hướng: với phe THẬT / với phe DỰ ĐOÁN)
+   cụm chữ có ở ≥ 1 chủ đề, C=0.1               train AUC 53.4, hướng 64% / 66%   dev AUC 52.7, hướng 56% / 56%   gộp 61% / 63%
+   cụm chữ có ở ≥ 1 chủ đề, C=1                 train AUC 54.2, hướng 65% / 67%   dev AUC 53.6, hướng 60% / 51%   gộp 63% / 62%
+   cụm chữ có ở ≥ 5 chủ đề, C=0.1               train AUC 53.3, hướng 65% / 65%   dev AUC 53.0, hướng 53% / 53%   gộp 61% / 61%
+   cụm chữ có ở ≥ 5 chủ đề, C=1                 train AUC 54.1, hướng 67% / 71%   dev AUC 53.6, hướng 62% / 51%   gộp 66% / 64%
+   cụm chữ có ở ≥ 10 chủ đề, C=0.1              train AUC 53.0, hướng 63% / 63%   dev AUC 52.4, hướng 49% / 51%   gộp 58% / 59%
+   cụm chữ có ở ≥ 10 chủ đề, C=1                train AUC 53.8, hướng 62% / 70%   dev AUC 53.1, hướng 58% / 53%   gộp 60% / 64%
+   cụm chữ có ở ≥ 20 chủ đề, C=0.1              train AUC 52.8, hướng 60% / 63%   dev AUC 51.7, hướng 53% / 51%   gộp 57% / 59%
+   cụm chữ có ở ≥ 20 chủ đề, C=1                train AUC 53.7, hướng 65% / 62%   dev AUC 52.8, hướng 60% / 49%   gộp 63% / 57%
+   cụm chữ có ở ≥ 40 chủ đề, C=0.1              train AUC 52.3, hướng 61% / 63%   dev AUC 51.0, hướng 51% / 51%   gộp 57% / 59%
+   cụm chữ có ở ≥ 40 chủ đề, C=1                train AUC 52.8, hướng 62% / 63%   dev AUC 51.3, hướng 51% / 49%   gộp 58% / 58%
+      phủ dien_khuyet train 69%
+      phủ dien_khuyet dev 65%
+      phủ dong_cung train 69%
+      phủ dong_cung dev 65%
+   nguồn dien_khuyet                            train AUC 53.3, hướng 56% / 49%   dev AUC 50.6, hướng 49% / 49%   gộp 54% / 49%
+   nguồn dong_cung                              train AUC 51.3, hướng 56% / 51%   dev AUC 51.9, hướng 58% / 42%   gộp 57% / 48%
+   nguồn cz                                     train AUC 53.3, hướng 65% / 55%   dev AUC 50.6, hướng 56% / 47%   gộp 62% / 52%
+   nguồn dem                                    train AUC 53.8, hướng 62% / 70%   dev AUC 53.1, hướng 58% / 53%   gộp 60% / 64%
+   tổng dem + cz                                train AUC 55.0, hướng 67% / 62%   dev AUC 52.3, hướng 58% / 42%   gộp 64% / 55%
+   tổng dem + cz + dong_cung                    train AUC 54.6, hướng 69% / 61%   dev AUC 52.3, hướng 60% / 44%   gộp 66% / 55%
+   tổng cz + dong_cung                          train AUC 52.7, hướng 65% / 53%   dev AUC 52.1, hướng 64% / 44%   gộp 65% / 50%

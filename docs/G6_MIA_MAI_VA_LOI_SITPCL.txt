@@ -1,0 +1,77 @@
+=============================================================================
+MỈA MAI VÀ BỐN LOẠI LỖI CỦA BÀI SITPCL: ZS-CSD KHÓ Ở ĐÂU (2026-12-31)
+Làm SAU khi đã thấy test của giải pháp 1 và 2. Chỉ dùng train (ngoài mẫu) và dev. KHÔNG đọc test. Không GPU.
+Script: tools/g6_loi/1 - 5. Kết quả: results/g6_loi/.
+=============================================================================
+
+0. KẾT LUẬN
+  - Câu mỉa mai CÓ NHIỀU: 23% [17, 29] số bài ZS-CSD tôi đọc (46/200). Stanceosaurus ít hơn: 10/80 (12%).
+  - Nhưng đó KHÔNG phải chỗ khó chính. Mạng chọn sai phía ở câu nói thẳng cũng nhiều như ở câu mỉa mai.
+  - Nếu làm cho câu mỉa mai dễ NGANG câu thường: Macro-F1 45.1 -> 47.2 trên 200 bài đọc tay; trên toàn bộ dev theo dấu hiệu bề mặt: +0.
+  - Chỗ khó chính: nối chủ đề với phe (câu này đứng về phía nào CỦA CHỦ ĐỀ). Đó là loại lỗi "không hiểu chủ đề" trong bài SITPCL.
+  - Khuyên: không làm module mỉa mai. Hướng cải tiến rút ra từ đây: docs/G7_DINH_HUONG_THEO_PHE.txt.
+
+1. BÀI SITPCL NÓI GÌ (mục 6.4 và phụ lục C)
+  Tác giả xem 300 bài sai trên test, một bài có thể thuộc nhiều loại (cộng lại 159%):
+    không xét ngữ cảnh tương tác giữa người dùng 61% | không hiểu chủ đề 48% | suy diễn quá mức 29% | không nhận ra mỉa mai 21%
+  Mỉa mai là loại ÍT NHẤT. Bài không cho biết mỉa mai chiếm bao nhiêu trong TẤT CẢ các bài, nên 21% chưa nói lên mỉa mai khó hơn.
+  Theo tôi đọc, tỉ lệ nền là khoảng 23%. Tức 21% số lỗi chỉ ngang tỉ lệ nền. (Hai cách định nghĩa và hai tập khác nhau, nên chỉ so gần đúng.)
+
+2. CÁCH ĐỌC
+  200 bài bốc ngẫu nhiên (100 dev, 100 train; mỗi chủ đề ≤ 3 bài). Đọc và ghi loại câu + lập trường TRƯỚC khi mở nhãn và đầu ra của mạng.
+  Người đọc là LLM: chỉ để chẩn đoán, không thuộc giải pháp. Muốn đưa vào khóa luận thì cần một người kiểm lại ít nhất một phần.
+    Loại câu                      tỉ lệ      LLM khớp nhãn thật
+    nói thẳng                     42%        87%
+    châm chọc, ý vẫn lộ           14%        74%
+    mỉa mai, nghĩa đen ngược ý    10%        74%
+    không nói về chủ đề           10%        76%
+    nói ngầm                      10%        65%
+    hỏi tu từ                     10%        80%
+    phải dựa câu cha               5%        60%
+  Ở câu mỉa mai có lập trường, LLM đọc đúng phía 34/34. Vậy nhãn của các câu này rõ, không phải do nhãn mơ hồ.
+
+3. MẠNG SAI Ở ĐÂU
+  3a. 200 bài đọc tay: % sai ở câu mỉa mai trừ câu còn lại
+        học trò +8.9 [-3.5, +20.6] | SITPCL +15.7 [-0.1, +30.5] | Stance-base +15.0 [0.0, +29.5] | LRKF -0.5 [-20.2, +17.4]
+        -> có thể khó hơn một chút, chưa chắc (học trò 200 bài; ba baseline chỉ 100 bài dev, 21 câu mỉa mai).
+  3b. Toàn bộ train ngoài mẫu + dev, dùng dấu hiệu bề mặt ([doge], [微笑], 呵呵, 您, 不愧...):
+        câu có dấu hiệu chiếm 15% số bài và 14% số lỗi. % sai THẤP hơn câu khác: train -3.7, dev -4.4 [-8.6, -0.6].
+        Hạn chế: chỉ 54% câu có dấu hiệu là mỉa mai thật, và danh sách dấu hiệu chọn sau khi đọc 200 bài.
+  3c. Riêng việc chọn phía (50 = tung xu), học trò:
+        200 bài: nói thẳng 54.2 [46.6, 62.9] | mỉa mai 44.1 [31.3, 57.3]
+        toàn bộ: câu có từ lập trường rõ (支持, 反对, 合理, 不好...) train 48.9, dev 44.1 | câu có dấu hiệu mỉa mai train 51.1, dev 47.2
+        -> Câu nói rõ "ủng hộ / phản đối" mà mạng vẫn như tung xu. Baseline cũng vậy trên dev: SITPCL 55.5, Stance-base 48.4, LRKF 50.9.
+  3d. Tổng số lỗi trên dev (%)          nhầm phía   bỏ sót lập trường   suy diễn thừa
+        học trò                          46          23                  30
+        SITPCL                           42          25                  33
+        Stance-base                      39          32                  29
+        LRKF                             39          33                  27
+        "Suy diễn thừa" 27 - 33% khớp với 29% của bài SITPCL.
+  3e. Trần trên dev: đúng HẾT câu có dấu hiệu mỉa mai 42.9 -> 51.1; đúng phía mọi câu 42.9 -> 69.4.
+
+4. BỐN LOẠI LỖI: ĐÃ LÀM GÌ, CÒN GÌ ĐỂ KHAI THÁC
+  Không hiểu chủ đề      lỗi lớn nhất đo được (nhầm phía). Đã thử, không đạt: bộ chấm hướng M4, kiến thức sẵn trong PLM (N4), NLI, mô hình cảm xúc, bỏ chữ phủ
+                         định trong chủ đề, học cặp chủ đề ngược, lấy câu bình luận làm chủ đề (G4). Train chỉ có 89 chủ đề, tức chỉ có
+                         khoảng 89 ví dụ để học "phe nào ủng hộ chủ đề".
+  Bỏ qua tương tác       Dạy thẳng quan hệ cha - con thì AUC lên 80, nhưng Macro-F1 không tăng vì vẫn thiếu hướng của chủ đề.
+  Suy diễn thừa          Bảy ý tưởng cho "có lập trường?" (KET_QUA_E), không ý nào đạt trên cả hai bộ. Nhãn trung lập của ZS cũng mơ hồ.
+  Mỉa mai                Mục 3 và 5 của file này.
+
+5. THỬ KHAI THÁC TRÊN MÁY (học tham số trên train ngoài mẫu, chấm dev)
+  (a) Mỉa mai là dấu hiệu CÃI người trên. 200 bài đọc tay: câu mỉa mai khác phe cha 26/29, câu còn lại 71/94. Câu hỏi cũng vậy trên toàn bộ:
+      khác phe 92% (train), 90% (dev); câu thường 75%, 70%. Có thật, nhưng chỉ giúp phần quan hệ, là phần không còn là nút thắt.
+  (b) Mạng có bám giọng bực tức để đoán "phản đối" không (nguyên nhân bài SITPCL nêu ở Figure 5)? Gần như không:
+      dev, % đoán phản đối khi có / không có giọng bực: học trò 53 / 48, SITPCL 64 / 59, Stance-base 47 / 41, LRKF 63 / 60. Nhãn thật 52 / 54.
+  (c) Chỉnh xác suất riêng cho từng nhóm câu (mỉa mai / hỏi / rõ / còn lại): dev -0.80 [-1.58, +0.04]. Kém đi.
+  (d) Bỏ câu mỉa mai khi bỏ phiếu hướng của chủ đề: đúng 49% -> 49% (train), 46% -> 45% (dev). Không đổi.
+  -> Không cách nào đáng đưa lên GPU.
+
+6. NGƯỜI KHÁC LÀM GÌ VỚI MỈA MAI (chỉ đọc tóm tắt)
+  Nkhata và Gauch 2025 (arXiv 2503.03172, 2503.03787): học trước trên bộ dữ liệu mỉa mai rồi mới học lập trường, có báo tăng F1.
+  MSME (arXiv 2512.04492): một "chuyên gia ngữ dụng" cho mỉa mai, dựa trên LLM.
+  Cả hai cần dữ liệu ngoài hoặc LLM, trái với luật công bằng của khóa luận (cùng PLM, cùng dữ liệu với baseline).
+
+7. ĐƯỢC VIẾT / KHÔNG ĐƯỢC VIẾT
+  Được: "Theo mẫu 200 bài, khoảng 1/4 số bài ZS-CSD có giọng mỉa mai hoặc châm chọc, nhưng các mô hình chọn phía ở câu nói thẳng cũng chỉ ngang tung xu.
+        Vì vậy nút thắt là nối chủ đề với phe, không phải mỉa mai." Phải ghi rõ người đọc là LLM.
+  Không được: "mỉa mai không ảnh hưởng" (3a: có thể khó hơn một chút), "bài SITPCL phân tích sai".

@@ -30,6 +30,9 @@ TRẠNG THÁI HIỆN TẠI (cập nhật cuối ngày 2026-12-09): M2 đạt; M3
     2026-12-30: bảng chính chuyển sang test theo cách chia gốc (thiết kế mục 12); LRKF ZS-CSD đủ 3 seed, TB test 42.58. Bước kế tiếp: docs/NHAT_KY_2026-12-30.txt.
   CẬP NHẬT 2026-12-30: GIẢI PHÁP 2 VÒNG 2 XONG, ĐÃ MỞ TEST (docs/G2_VONG2_THIET_KE.txt mục 13). Học trò hơn cả 3 baseline ở Stanceosaurus (61.53); ở ZS-CSD thì không (42.51).
     Đã thử cải tiến "học trò thế hệ hai" (docs/G2_THE_HE_HAI_THIET_KE.txt mục 11): KHÔNG ĐẠT ngày 2026-12-31 (ZS -0.57), đã dừng. Hướng thầy dùng PLM lớn đã bác vì không công bằng với baseline.
+    Đã thử G4 "mỗi câu là một chủ đề" (docs/G4_CAU_LAM_CHU_DE.txt mục 8): TRƯỢT cả ba tiêu chí ngày 2026-12-31 (ZS +0.14, Stance -2.21), bỏ hướng này. Hệ cuối vẫn là học trò của Giải pháp 2.
+    Phân tích lỗi (docs/G6_MIA_MAI_VA_LOI_SITPCL.txt): mỉa mai không phải chỗ khó chính của ZS-CSD, mà là nối chủ đề với phe.
+    Đang chờ chạy GPU: G7 "khen / chê sự việc gốc + định hướng theo phe" (docs/G7_DINH_HUONG_THEO_PHE.txt). Bước kế tiếp: docs/NHAT_KY_2026-12-31.txt.
 =============================================================================
 
 0. QUYẾT ĐỊNH ĐÃ CHỐT

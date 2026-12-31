@@ -1,0 +1,53 @@
+1) TỈ LỆ TỪNG LOẠI CÂU (%, CI theo chủ đề)            dev100   train100
+   nói thẳng                41.5 [34.7, 48.2]          35       48   nhãn thật F/A/N [34, 41, 8]
+   nói ngầm                 10.0 [6.2, 14.1]           12        8   nhãn thật F/A/N [7, 5, 8]
+   hỏi tu từ                10.0 [6.0, 14.3]           12        8   nhãn thật F/A/N [7, 9, 4]
+   châm chọc, ý lộ          13.5 [8.7, 18.8]            9       18   nhãn thật F/A/N [10, 10, 7]
+   mỉa mai, nghĩa ngược     9.5 [5.5, 14.2]            12        7   nhãn thật F/A/N [6, 8, 5]
+   dựa câu cha              5.0 [2.1, 8.5]              7        3   nhãn thật F/A/N [4, 2, 4]
+   không nói về chủ đề      10.5 [6.1, 15.2]           13        8   nhãn thật F/A/N [1, 1, 19]
+   MỈA MAI + CHÂM CHỌC      23.0 [17.0, 29.2]          21       25   nhãn thật F/A/N [16, 18, 12]
+
+2) Người đọc (LLM) khớp nhãn thật (%): T 87 | I 65 | H 80 | M1 74 | M2 74 | N 60 | L 76 | chung 78
+   Bài thật có lập trường và tôi đọc ra lập trường: đúng phía T 72/74 | I 10/11 | H 16/16 | M1 20/20 | M2 14/14 | N 6/6 | L 0/0
+
+3) MẠNG SAI Ở LOẠI NÀO (% bài sai, trung bình 3 seed)
+   loại                     n(200)  học trò (dev+train ngoài mẫu)  dev100: học trò  SITPCL  St-base  LRKF
+   nói thẳng                  83   55.8 [47.7, 63.9]                   57.1    47.6    62.9    48.6   (n=35)
+   nói ngầm                   20   60.0 [45.6, 73.7]                   55.6    77.8    44.4    55.6   (n=12)
+   hỏi tu từ                  20   46.7 [31.7, 61.7]                   41.7    44.4    69.4    58.3   (n=12)
+   châm chọc, ý lộ            27   64.2 [51.3, 76.2]                   55.6    74.1    70.4    63.0   (n=9)
+   mỉa mai, nghĩa ngược       19   59.6 [38.9, 77.8]                   72.2    69.4    80.6    47.2   (n=12)
+   dựa câu cha                10   53.3 [30.3, 77.8]                   57.1    71.4    66.7    66.7   (n=7)
+   không nói về chủ đề        21   44.4 [23.8, 65.1]                   61.5    59.0    61.5    59.0   (n=13)
+   MỈA MAI (M1+M2)            46   62.3 [51.9, 73.0]                   65.1    71.4    76.2    54.0   (n=21)
+   CÒN LẠI                   154   53.5 [47.4, 59.4]                   55.3    55.7    61.2    54.4   (n=79)
+
+4) RIÊNG VIỆC CHỌN PHÍA: bài thật có lập trường, ép mạng chọn ủng hộ/phản đối, % đúng (50 = tung xu)
+   nói thẳng                  75   54.2 [46.6, 62.9]                   52.1    65.6    47.9    56.2
+   nói ngầm                   12   41.7 [25.0, 58.3]                   42.9    38.1    57.1    52.4
+   hỏi tu từ                  16   60.4 [43.8, 77.1]                   63.3    56.7    43.3    50.0
+   châm chọc, ý lộ            20   41.7 [26.3, 56.7]                   41.7    37.5    50.0    41.7
+   mỉa mai, nghĩa ngược       14   47.6 [23.8, 68.8]                   29.2    45.8    45.8    70.8
+   dựa câu cha                 6   61.1 [33.3, 88.9]                   66.7    50.0    41.7    41.7
+   không nói về chủ đề         2                                       50.0    50.0    50.0    50.0
+   MỈA MAI (M1+M2)            34   44.1 [31.3, 57.3]                   35.4    41.7    47.9    56.2
+   CÒN LẠI                   111   54.1 [47.5, 60.7]                   53.9    58.8    47.9    53.3
+
+5) TỔNG SỐ LỖI CỦA HỌC TRÒ CHIA THEO LOẠI (%)
+   nói thẳng 42 | nói ngầm 11 | hỏi tu từ 8 | châm chọc, ý lộ 16 | mỉa mai, nghĩa ngược 10 | dựa câu cha 5 | không nói về chủ đề 8 | tổng 333
+   {'mỉa mai · thừa': '4%', 'mỉa mai · sai phía': '12%', 'mỉa mai · bỏ sót': '10%', 'còn lại · thừa': '20%', 'còn lại · sai phía': '41%', 'còn lại · bỏ sót': '13%'}
+
+6) NẾU SỬA ĐÚNG HẾT MỘT NHÓM CÂU (Macro-F1 trên 200 bài, học trò)
+   hiện tại 45.1
+   sửa hết nói thẳng                -> 67.4
+   sửa hết nói ngầm                 -> 51.1
+   sửa hết hỏi tu từ                -> 49.7
+   sửa hết châm chọc, ý lộ          -> 53.7
+   sửa hết mỉa mai, nghĩa ngược     -> 50.6
+   sửa hết dựa câu cha              -> 47.8
+   sửa hết không nói về chủ đề      -> 50.0
+   sửa hết MỈA MAI (M1+M2)          -> 59.3
+   sửa hết không nói về chủ đề      -> 50.0
+   sửa hết I H N (ngầm khác)        -> 58.4
+   chỉ sửa PHÍA (mọi loại câu)            -> 72.4

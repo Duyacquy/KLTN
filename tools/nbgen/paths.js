@@ -10,6 +10,7 @@ const RULES = [
   [/^g2-/, '14_giai_phap_2'],
   [/^v2-/, '15_giai_phap_2_vong2'],
   [/^g4-/, '16_cau_lam_chu_de'],
+  [/^g7-/, '17_dinh_huong'],
   [/^scd-/, '04_scd'],
   [/^lrkf-ablation-/, '05_ablation'],
   [/^(cod|tpn)-/, '03_cod_tpn'],

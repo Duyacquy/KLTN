@@ -1,0 +1,25 @@
+Dấu hiệu so với 200 bài tôi đọc: bắt được 22/46 câu mỉa mai, trong 41 câu bị bắt có 22 câu đúng là mỉa mai (54%; nền 23%)
+
+### train, 6051 bài, học trò 3 seed (ngoài mẫu)
+                           tỉ lệ   thật có LT  đoán có LT   % sai                 đúng phía (50 = tung xu)   đúng phía nếu biết 1 bit hướng/chủ đề
+   có dấu hiệu mỉa mai       15%        67%         58%    53.7 [ 50.1,  56.9]    51.1 [ 47.0,  54.9]       57.1 [ 53.2,  61.0]
+   câu hỏi                   21%        75%         78%    57.8 [ 55.0,  60.4]    48.3 [ 45.4,  51.3]       55.2 [ 52.2,  58.4]
+   có từ lập trường rõ        8%        70%         71%    58.3 [ 54.5,  61.8]    48.9 [ 44.6,  53.2]       53.1 [ 48.7,  57.6]
+   còn lại                   56%        68%         65%    57.0 [ 55.3,  58.9]    49.2 [ 46.9,  51.6]       57.2 [ 55.0,  59.3]
+   mỉa mai − còn lại: % sai  -3.7 [ -7.1,   0.0] | đúng phía   2.1 [ -1.7,   6.1]
+   Phần lỗi nằm ở câu có dấu hiệu mỉa mai: 14% (chiếm 15% số bài)
+   Macro-F1 43.3 | nếu câu mỉa mai dễ NGANG câu thường 43.3 | nếu đúng HẾT câu mỉa mai 51.3 | nếu đúng phía mọi câu 69.5
+
+### dev, 2576 bài, học trò 3 seed
+                           tỉ lệ   thật có LT  đoán có LT   % sai                 đúng phía (50 = tung xu)   đúng phía nếu biết 1 bit hướng/chủ đề
+   có dấu hiệu mỉa mai       15%        58%         60%    53.2 [ 48.7,  58.2]    47.2 [ 41.5,  52.7]       57.7 [ 52.3,  62.8]
+   câu hỏi                   22%        70%         76%    57.2 [ 53.4,  61.3]    49.8 [ 45.7,  54.5]       56.9 [ 52.5,  60.2]
+   có từ lập trường rõ        8%        71%         79%    64.1 [ 58.3,  70.2]    44.1 [ 38.1,  49.7]       58.4 [ 54.3,  63.6]
+   còn lại                   55%        64%         67%    56.8 [ 54.1,  59.8]    49.5 [ 46.5,  52.9]       58.3 [ 55.3,  60.8]
+   mỉa mai − còn lại: % sai  -4.4 [ -8.3,  -0.5] | đúng phía  -1.8 [ -7.5,   4.1]
+   Phần lỗi nằm ở câu có dấu hiệu mỉa mai: 14% (chiếm 15% số bài)
+   Macro-F1 42.9 | nếu câu mỉa mai dễ NGANG câu thường 42.9 | nếu đúng HẾT câu mỉa mai 51.1 | nếu đúng phía mọi câu 69.4
+
+real	0m6.036s
+user	0m0.000s
+sys	0m0.000s

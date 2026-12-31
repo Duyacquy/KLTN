@@ -1,0 +1,57 @@
+=============================================================================
+NHẬT KÝ 2026-12-31: BA HƯỚNG CẢI TIẾN ĐÃ THỬ, HAI TRƯỢT; HƯỚNG THỨ BA (G7) XONG NOTEBOOK, CHỜ CHẠY KAGGLE
+Ghi để làm tiếp trên máy khác. Bản dễ đọc: README.md mục "Hiện trạng". Hôm trước: docs/NHAT_KY_2026-12-30.txt.
+=============================================================================
+
+0. ĐANG Ở ĐÂU
+  Hệ cuối vẫn là học trò của Giải pháp 2. Bảng test không đổi: ZS-CSD 42.51, Stanceosaurus 61.53, TB 52.02.
+  Đang cải tiến, chỗ nhắm vào: ở ZS-CSD mạng không biết phe nào ủng hộ chủ đề (đúng hướng khoảng 50%, như tung xu).
+  Việc đang chờ: chạy notebooks/17_dinh_huong/g7-huong-zscsd.ipynb trên Kaggle (mục 3).
+
+1. ĐÃ THỬ TRONG NGÀY
+  (1) HỌC TRÒ THẾ HỆ HAI (học thêm cách viết chủ đề ngược chiều): KHÔNG ĐẠT, đã dừng.
+        ZS-CSD, train ngoài mẫu: 43.35 -> 42.78, hiệu -0.57 [-1.99, +0.80]. docs/G2_THE_HE_HAI_THIET_KE.txt mục 11.
+  (2) G4, MỖI CÂU LÀ MỘT CHỦ ĐỀ: TRƯỢT cả ba tiêu chí, đã bỏ. docs/G4_CAU_LAM_CHU_DE.txt mục 8, results/g4_output.txt.
+        ZS-CSD +0.14 [-0.83, +1.09]; Stanceosaurus -2.21 [-3.56, -0.92]. AUC đoán phe ở ZS 49.6 -> 49.8.
+        Hai file kết quả g4_zscsd_cau.zip, g4_stance_cau.zip ở thư mục gốc repo.
+  (3) G5, TÌM HƯỚNG (docs/G5_TIM_HUONG.txt): gộp epoch và gộp seed không giúp. Có đề xuất bộ dữ liệu thứ ba (RumourEval 2019), CHƯA DUYỆT, đang để lại.
+  (4) G6, MỈA MAI CÓ PHẢI CHỖ KHÓ KHÔNG (docs/G6_MIA_MAI_VA_LOI_SITPCL.txt): KHÔNG.
+        - Mỉa mai có nhiều: 46/200 bài ZS-CSD đọc tay (23%). Người đọc là một mô hình ngôn ngữ lớn, chỉ để chẩn đoán.
+        - Nhưng câu nói thẳng mạng cũng chọn phía như tung xu (200 bài: 54.2% đúng). Làm câu mỉa mai dễ ngang câu thường chỉ thêm khoảng 2 điểm trên 200 bài đó.
+        - Chỗ khó chính: nối chủ đề với phe, tức loại lỗi "không hiểu chủ đề" của bài SITPCL.
+  (5) G7, DẠY KHEN / CHÊ SỰ VIỆC GỐC RỒI ĐỊNH HƯỚNG THEO PHE (docs/G7_DINH_HUONG_THEO_PHE.txt): đã duyệt, đã viết notebook và script chấm, CHƯA CHẠY GPU.
+
+2. G7 LÀ GÌ
+  Cùng một lời chê X: chủ đề "X" thì nhãn là phản đối, chủ đề "反对X" thì nhãn là ủng hộ. Mạng học lẫn lộn cả hai.
+  Ba bước: (1) mạng chỉ đọc bài đăng, học câu này khen hay chê sự việc gốc; (2) chia người thành hai phe bằng mạng quan hệ đã có, cộng điểm cả phe;
+           (3) lật lại theo chữ phủ định trong tên chủ đề. Học trò vẫn quyết định bài nào trung lập. Cùng PLM, cùng dữ liệu với baseline.
+  Thử trước trên máy, thay PLM bằng bộ đếm chữ (Macro-F1 trừ học trò; danh sách chữ phủ định lúc thử, ở ZS rộng hơn bản đã đóng băng):
+        ZS-CSD           train ngoài mẫu +4.73 [+1.44, +7.66] | dev -0.12 [-5.38, +4.70] | gộp +3.28 [+0.56, +6.03]
+        Stanceosaurus    train ngoài mẫu +0.46 [+0.10, +0.84] | dev +0.65 [-0.01, +1.30] | gộp +0.51 [+0.21, +0.85]
+        ZS-CSD, danh sách ĐÓNG BĂNG trong notebook: gộp +3.52 [+0.79, +6.31] | dev +0.85 [-4.07, +5.52]
+  ĐIỂM YẾU: dev ZS chưa xác nhận; kết quả phụ thuộc danh sách chữ phủ định; danh sách chọn trước khi chấm nhưng sau khi đã nhìn tên chủ đề dev;
+            cấu hình chọn trên chính train ngoài mẫu nên số train lạc quan.
+  ĐÍNH CHÍNH: dòng "chỉ chữ có trong tên chủ đề TRAIN +3.02" trong results/g6_loi/14_do_nhay.txt sai tên, danh sách đó còn chữ không có ở train.
+              Số đúng: +2.63 [-0.15, +5.39] (results/g6_loi/15_chu_phu_dinh.txt).
+  Đã kiểm trên CPU với mạng tí hon: hai notebook chạy trọn, dừng giữa chừng chạy tiếp được, nhãn lật đúng chiều, script chấm đúng 20/20 ca giả.
+  CHƯA KIỂM: chạy với PLM thật và GPU thật; giờ chạy là ước tính.
+
+3. LÀM TIẾP
+  Chuẩn bị máy: git pull; Python có numpy, scipy, scikit-learn. Chạy lệnh ở thư mục gốc repo.
+  (1) Kaggle: g7-huong-zscsd.ipynb. GPU T4 / P100, Internet ON, gắn dataset ZS-CSD, Save Version -> Save & Run All. Ước tính 1 - 1.5 giờ, không cần HF_TOKEN.
+  (2) Tải g7_zscsd_huong.zip về thư mục gốc repo, rồi:
+        py -X utf8 tools/g7_local.py
+  (3) Tiêu chí, CHỐT TRƯỚC KHI CHẠY:
+        C1  ZS-CSD: đúng hướng >= 88/134 chủ đề và hơn nhánh đối chứng (nhãn như cũ).
+        C2  ZS-CSD: ghép vào học trò, Macro-F1 gộp tăng với CI không chứa 0, VÀ dev tăng >= +1.
+        C3  Stanceosaurus: Macro-F1 gộp không giảm.
+      Để so: bộ đếm chữ 84/134, học trò hiện tại 60/134. PLM phải hơn bộ đếm chữ mới qua C1.
+  (4) Trượt C1 -> DỪNG, không chạy Stance. C1 và C2 đạt -> chạy g7-huong-stance.ipynb (cần secret HF_TOKEN), tải g7_stance_huong.zip về, chấm lại như (2).
+      Qua cả ba -> mới thiết kế cách gộp vào một mạng học trò, xin duyệt rồi mới chạy đủ.
+
+4. NHỚ
+  - Test ĐÃ MỞ cho cả giải pháp 1 và 2. KHÔNG chấm lại trên test cho bản cải tiến nào.
+  - Mọi mạng dùng cùng PLM và cùng dữ liệu với baseline. Không dùng LLM trong giải pháp.
+  - KHÔNG đổi tiêu chí, danh sách chữ phủ định, số epoch hay seed sau khi đã thấy điểm.
+  - Đang ở giai đoạn thử cải tiến, chưa viết khóa luận.
+  - KHÔNG được viết: "vượt cả ba baseline trên cả hai bộ", "giải quyết được hướng ở ZS-CSD", "chưa ai làm".

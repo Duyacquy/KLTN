@@ -1,0 +1,7 @@
+### Stanceosaurus: phe trong cây đúng (sau khi biết 1 bit/cây) train 82%
+   chỉ học trò                      train ngoài mẫu F1 59.93 +0.00 [+0.00, +0.00]     đúng phía 71.0 | dev F1 59.66 +0.00 [+0.00, +0.00]     đúng phía 71.8   trọng số [1.07]
+   + phe + học trò                  train ngoài mẫu F1 60.22 +0.28 [-0.05, +0.61]     đúng phía 71.5 | dev F1 60.09 +0.43 [+0.01, +0.85]     đúng phía 73.0   trọng số [0.65, 0.47]
+   + phe + đếm chữ (danh sách cũ)   train ngoài mẫu F1 60.16 +0.23 [-0.10, +0.55]     đúng phía 71.4 | dev F1 60.02 +0.35 [-0.06, +0.79]     đúng phía 72.9   trọng số [0.65, 0.47, 0.01]
+   + phe + đếm chữ (mở rộng)        train ngoài mẫu F1 60.18 +0.25 [-0.10, +0.59]     đúng phía 71.2 | dev F1 59.97 +0.31 [-0.14, +0.76]     đúng phía 72.8   trọng số [0.65, 0.46, 0.08]
+   + phe + đếm chữ + điền khuyết    train ngoài mẫu F1 60.18 +0.25 [-0.09, +0.58]     đúng phía 71.1 | dev F1 60.02 +0.35 [-0.09, +0.83]     đúng phía 72.9   trọng số [0.65, 0.45, 0.08, 0.04]
+   TRẦN: biết hướng từng cây        train ngoài mẫu F1 70.24 +10.31 [+9.20, +11.49]   đúng phía 92.9 | dev F1 68.62 +8.96 [+7.50, +10.44]    đúng phía 93.2   trọng số [0.57, 3.45]

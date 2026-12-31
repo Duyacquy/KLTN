@@ -1,0 +1,12 @@
+
+### zscsd dev
+  học trò      TB 3 seed 42.92 | gộp 3 seed 42.96 (+0.04)
+  SITPCL       TB 3 seed 41.75 | gộp 3 seed 41.93 (+0.18) | học trò hơn: TB +1.17 [-1.58, +3.91], cả hai cùng gộp +1.03 [-2.40, +4.35]
+  Stance-base  TB 3 seed 40.69 | gộp 3 seed 40.48 (-0.21) | học trò hơn: TB +2.24 [+0.17, +4.34], cả hai cùng gộp +2.48 [-0.10, +5.18]
+  LRKF         TB 3 seed 41.56 | gộp 3 seed 42.15 (+0.60) | học trò hơn: TB +1.37 [-0.85, +3.57], cả hai cùng gộp +0.81 [-2.75, +3.96]
+
+### stance dev
+  học trò      TB 3 seed 59.66 | gộp 3 seed 60.40 (+0.74)
+  SITPCL       TB 3 seed 56.40 | gộp 3 seed 56.73 (+0.33) | học trò hơn: TB +3.27 [-0.18, +6.80], cả hai cùng gộp +3.68 [-0.05, +7.74]
+  Stance-base  TB 3 seed 57.03 | gộp 3 seed 58.53 (+1.50) | học trò hơn: TB +2.63 [-0.58, +5.95], cả hai cùng gộp +1.87 [-1.88, +5.84]
+  LRKF         TB 3 seed 56.34 | gộp 3 seed 58.11 (+1.77) | học trò hơn: TB +3.33 [+0.27, +6.49], cả hai cùng gộp +2.29 [-1.13, +5.79]

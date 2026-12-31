@@ -1,0 +1,81 @@
+=============================================================================
+G7: ĐỊNH HƯỚNG THEO PHE, NHÃN CÙNG CHIỀU          (2026-12-31, ĐÃ DUYỆT, ĐÃ VIẾT NOTEBOOK, CHƯA CHẠY GPU)
+Thiết kế SAU khi đã thấy test của giải pháp 1 và 2. Số đo: chỉ train ngoài mẫu và dev, KHÔNG đọc test.
+Script: tools/g6_loi/6 - 15. Kết quả: results/g6_loi/6 - 15. Phần phân tích lỗi: docs/G6_MIA_MAI_VA_LOI_SITPCL.txt.
+=============================================================================
+
+0. Ý TƯỞNG
+  Lỗi lớn nhất ở ZS-CSD là không biết phe nào ủng hộ chủ đề ("không hiểu chủ đề" trong bài SITPCL).
+  Một nguyên nhân: cùng một lời chê X, chủ đề "X" thì nhãn là phản đối, chủ đề "反对X" thì nhãn là ủng hộ. Mạng học lẫn lộn cả hai.
+  Cách sửa, ba bước:
+    (1) Dạy một nhánh trả lời câu dễ hơn: câu này KHEN hay CHÊ SỰ VIỆC GỐC. Nhãn = nhãn thật, đảo lại nếu tên chủ đề có số lẻ chữ phủ định.
+        Nhánh này không đọc tên chủ đề, để khó thuộc lòng 89 chủ đề.
+    (2) Lúc dự đoán: chia người trong cây thành hai phe bằng mạng quan hệ (đã có, AUC khoảng 80), cộng điểm khen/chê của CẢ PHE.
+    (3) Lật lại theo chữ phủ định trong tên chủ đề -> phe nào ủng hộ. Học trò vẫn quyết định bài nào trung lập.
+  Cùng một công thức cho cả hai bộ. Cùng PLM, cùng dữ liệu. Không dùng LLM.
+
+1. KHÁC GÌ NHỮNG LẦN TRƯỚC
+                        nhãn cùng chiều    dùng phe từ quan hệ    kết quả
+    TPN (2026-12-07)    có                 không                  hướng khoảng 50%
+    M4 (2026-12-27)     KHÔNG              có                     đúng hướng 61/134 chủ đề
+    E - O - R           KHÔNG              có                     dev tốt, test 24/45
+    G7                  có                 có                     chưa thử với PLM
+
+2. THỬ TRÊN MÁY, thay PLM bằng bộ đếm chữ tuyến tính (rất yếu, chỉ để xem ý có đường đi không)
+  2a. Đúng hướng bao nhiêu chủ đề (phe thật)
+        học trò hiện tại: train 49%, dev 46%
+        đếm chữ, nhãn cùng chiều: train 60 - 71%, dev 49 - 73% tùy cách cài; cấu hình đã chốt: 66% của 134 chủ đề
+        không đưa về cùng chiều: 46%. Đảo chiều ngẫu nhiên: 46% ± 4.
+  2b. Macro-F1 so với học trò (3 seed, CI theo chủ đề)
+                                     train ngoài mẫu            dev                        gộp
+        ZS-CSD                       +4.73 [+1.44, +7.66]       -0.12 [-5.38, +4.70]       +3.28 [+0.56, +6.03]
+        Stanceosaurus                +0.46 [+0.10, +0.84]       +0.65 [-0.01, +1.30]       +0.51 [+0.21, +0.85]
+      Đối chứng ZS, phe + hướng ngẫu nhiên: train 43.6 ± 1.7, dev 43.9 ± 2.2 (học trò 43.4 và 42.9).
+  2c. Cần đúng hướng bao nhiêu (ZS, gộp): 50% -> 43.9 | 60% -> 46.3 | 65% -> 47.9 | 70% -> 49.4 | 80% -> 51.8 | 100% -> 57.7
+  2d. Chia phe bằng leo đồi trên đồ thị người: đúng 79 - 80% (đi từ gốc: 75 - 76%). Không dao động như lan truyền niềm tin của E - O - R.
+
+3. ĐIỂM YẾU, PHẢI NHỚ
+  - DEV ZS KHÔNG XÁC NHẬN: mọi cách cài đều quanh 0 trên dev. Phần tăng nằm ở train ngoài mẫu.
+  - KẾT QUẢ PHỤ THUỘC DANH SÁCH CHỮ PHỦ ĐỊNH (ZS, bộ đếm chữ, Macro-F1 gộp so với học trò):
+        danh sách mở rộng, có chữ thêm vào sau khi nhìn tên chủ đề dev        +3.28 [+0.56, +6.03]
+        chỉ đúng những cụm có trong tên chủ đề train                          +2.63 [-0.15, +5.39]    (dev -2.29)
+        ĐÓNG BĂNG cho G7: chữ có trong tên chủ đề train, lấy chữ gốc 不, 没    +3.52 [+0.79, +6.31]    (dev +0.85 [-4.07, +5.52])
+        danh sách cũ của repo                                                 +1.05 [-1.71, +3.81]
+    Danh sách đóng băng chọn trước khi chấm nó, nhưng SAU khi đã nhìn tên chủ đề dev.
+    Đính chính: bản đầu của file này ghi "chỉ dùng chữ có trong tên chủ đề train: +3.02". Sai, danh sách đó còn vài chữ cũ không có ở train.
+  - Cấu hình chọn trên chính train ngoài mẫu, đã thử khoảng 20 cách -> số train lạc quan.
+  - E - O - R từng đẹp trên dev rồi rớt trên test. Lần này không được lấy một tập làm bằng chứng.
+  - Dùng mọi bài của chủ đề cùng lúc khi dự đoán; baseline chỉ nhìn đường từ gốc tới bài. Phải ghi rõ khi so sánh.
+
+4. BƯỚC GPU ĐẦU TIÊN (nhỏ, chỉ trả lời một câu: PLM có học được khen/chê sự việc gốc sang chủ đề mới không?)
+  Hai nhánh, cùng bài, cùng thứ tự, cùng seed, CHỈ KHÁC NHÃN: cung_chieu (khen/chê sự việc gốc) và nhu_cu (nhãn như đã viết).
+  Tiêu chí, chốt trước khi chạy:
+    C1  ZS: cung_chieu đúng hướng >= 88/134 chủ đề với phe thật (đúng cổng cũ của M4) và hơn nhu_cu.
+    C2  ZS: ghép vào học trò, Macro-F1 gộp tăng với CI không chứa 0, VÀ dev tăng >= +1.
+    C3  Stanceosaurus: Macro-F1 gộp không giảm.
+  Trượt C1 -> dừng hướng này, không chạy Stance. Qua cả ba -> mới gộp các nhánh vào một mạng học trò và chạy đủ.
+  Để so: bộ đếm chữ đi qua đúng đường chấm này được 84/134 (nhãn như cũ: 64), học trò hiện tại 60. Vậy PLM phải hơn bộ đếm chữ mới qua C1.
+
+5. CHI TIẾT CHỐT KHI VIẾT CODE (trước khi chạy GPU)
+  - Đầu vào: chỉ bài đăng. Không tên chủ đề, không bài cha (giống phép thử).
+  - 3 seed × 5 phần × 2 nhánh = 30 mạng nhỏ, thay vì 10 như đề xuất: mạng chỉ đọc câu ngắn và chỉ 3 epoch nên vẫn nằm trong khoảng giờ đã nêu. Kết luận dùng TB 3 seed.
+  - 3 epoch cố định, lấy epoch cuối. Không dùng dev để chọn epoch, nên dev còn là tập kiểm cho bước này. (Học trò thì đã dùng dev để chọn epoch.)
+  - Mỗi (chủ đề, phía) có tổng trọng số gần như nhau, chặn ở 5 bài.
+  - Trên dev: TB cả 15 mạng của nhánh. Trên train ngoài mẫu: TB 3 mạng không học chủ đề đó. Vậy dev có lợi hơn một chút.
+  - Lật theo số lẻ chữ phủ định:  ZS      不|没|反对|反感|讨厌|排斥|禁止|取消|消除|无用
+                                   Stance  not|fake|false|suspended|banned|refuses|stops       (chỉ 9/110 chủ đề train, nên hai nhánh gần như giống nhau ở bộ này)
+  - Định hướng theo NHÓM NGƯỜI CÓ TRẢ LỜI QUA LẠI (thành phần liên thông), một quy tắc cho cả hai bộ. ZS: mỗi chủ đề đúng một nhóm. Stance: khoảng 12 nhóm mỗi chủ đề.
+
+6. CÁCH CHẠY
+  (1) Kaggle: notebooks/17_dinh_huong/g7-huong-zscsd.ipynb, GPU T4 hoặc P100, thêm dataset ZS-CSD, Save & Run All. Ước tính 1 - 1.5 giờ, chưa đo.
+  (2) Tải g7_zscsd_huong.zip về thư mục gốc repo.
+  (3) Trên máy, đứng ở thư mục gốc repo:  py -X utf8 tools/g7_local.py       in thẳng C1, C2, C3 và kết luận.
+  (4) CHỈ KHI C1 và C2 đạt: chạy g7-huong-stance.ipynb (cần secret HF_TOKEN), tải g7_stance_huong.zip về, chạy lại (3).
+  Sinh lại notebook: node tools/nbgen/make_g7.js
+
+7. ĐÃ KIỂM TRƯỚC KHI GIAO (CPU, mạng tí hon, không phải kết quả)
+  - Hai notebook chạy trọn từ đầu đến cuối trên dữ liệu thu nhỏ. ZS chạy thêm trên dữ liệu đầy đủ, file ra chấm được bằng tools/g7_local.py.
+  - Cài sẵn chữ khen/chê vào bài: cung_chieu đúng hướng hết, nhu_cu ở ZS thì không -> bước lật nhãn và lật lại đúng chiều.
+  - Dừng khi hết giờ rồi chạy tiếp: đủ 30 mạng, không ghi đè mạng cũ. Mạng sập: tự chạy lại một lần, sập nữa thì script chấm từ chối chấm.
+  - tools/g7_test.py: 20/20 đúng, gồm so với đường tính cũ (tools/g6_loi/13_chot.py), và file rò rỉ, thiếu, sai nhãn đều bị chặn.
+  - CHƯA kiểm: chạy với PLM thật và GPU thật.

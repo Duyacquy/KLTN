@@ -1,0 +1,52 @@
+
+### zscsd dev (2576 bài, 45 chủ đề)
+  học trò (nhãn mềm): số epoch đã chạy [5, 6, 8], epoch chọn [2, 3, 8], F1 42.92; epoch cuối 42.30
+      gộp mọi epoch từ 2          -0.33 [-1.29, +0.70]
+      gộp mọi epoch từ 3          -0.48 [-1.56, +0.68]
+      gộp epoch chọn ± 1          -1.10 [-2.12, -0.10]
+      gộp epoch chọn trở đi       -0.45 [-1.43, +0.57]
+      gộp LOGIT mọi epoch từ 2    -0.37 [-1.36, +0.67]
+      gộp 3 seed, epoch chọn      +0.04 [-1.08, +1.21]
+      gộp 3 seed × mọi epoch từ 2 +0.46 [-0.89, +1.87]
+  N0 nhãn thật: số epoch đã chạy [8, 6, 8], epoch chọn [6, 3, 7], F1 41.52; epoch cuối 41.13
+      gộp mọi epoch từ 2          -0.28 [-0.94, +0.42]
+      gộp mọi epoch từ 3          -0.31 [-0.97, +0.40]
+      gộp epoch chọn ± 1          -0.48 [-0.99, +0.06]
+      gộp epoch chọn trở đi       -0.25 [-0.93, +0.44]
+      gộp LOGIT mọi epoch từ 2    -0.38 [-1.03, +0.29]
+      gộp 3 seed, epoch chọn      +0.47 [-0.50, +1.48]
+      gộp 3 seed × mọi epoch từ 2 +0.16 [-0.63, +0.97]
+  làm mượt đều: số epoch đã chạy [5, 6, 7], epoch chọn [2, 3, 4], F1 40.88; epoch cuối 39.89
+      gộp mọi epoch từ 2          -0.06 [-1.04, +0.90]
+      gộp mọi epoch từ 3          -0.55 [-1.60, +0.51]
+      gộp epoch chọn ± 1          -1.74 [-3.21, -0.34]
+      gộp epoch chọn trở đi       -0.49 [-1.47, +0.49]
+      gộp LOGIT mọi epoch từ 2    +0.05 [-0.93, +1.02]
+      gộp 3 seed, epoch chọn      +0.74 [-0.46, +1.92]
+      gộp 3 seed × mọi epoch từ 2 +1.05 [-0.26, +2.39]
+
+### stance dev (2232 bài, 34 chủ đề)
+  học trò (nhãn mềm): số epoch đã chạy [10, 10, 10], epoch chọn [7, 9, 7], F1 59.66; epoch cuối 58.73
+      gộp mọi epoch từ 2          -1.55 [-2.19, -0.86]
+      gộp mọi epoch từ 3          -1.44 [-2.00, -0.79]
+      gộp epoch chọn ± 1          -0.82 [-1.35, -0.21]
+      gộp epoch chọn trở đi       -0.47 [-0.77, -0.11]
+      gộp LOGIT mọi epoch từ 2    -1.63 [-2.29, -0.90]
+      gộp 3 seed, epoch chọn      +0.74 [-0.04, +1.59]
+      gộp 3 seed × mọi epoch từ 2 -1.48 [-2.34, -0.51]
+  N0 nhãn thật: số epoch đã chạy [7, 7, 7], epoch chọn [4, 4, 4], F1 56.89; epoch cuối 56.55
+      gộp mọi epoch từ 2          -0.38 [-2.13, +1.41]
+      gộp mọi epoch từ 3          -0.49 [-2.14, +1.19]
+      gộp epoch chọn ± 1          -0.09 [-1.45, +1.34]
+      gộp epoch chọn trở đi       -0.64 [-2.31, +1.15]
+      gộp LOGIT mọi epoch từ 2    -0.45 [-2.16, +1.28]
+      gộp 3 seed, epoch chọn      +1.81 [+0.93, +2.78]
+      gộp 3 seed × mọi epoch từ 2 -0.38 [-2.31, +1.55]
+  làm mượt đều: số epoch đã chạy [9, 7, 7], epoch chọn [6, 4, 4], F1 57.52; epoch cuối 56.78
+      gộp mọi epoch từ 2          -1.70 [-2.98, -0.36]
+      gộp mọi epoch từ 3          -1.43 [-2.94, +0.12]
+      gộp epoch chọn ± 1          -0.37 [-1.54, +0.79]
+      gộp epoch chọn trở đi       -1.50 [-3.05, +0.12]
+      gộp LOGIT mọi epoch từ 2    -1.71 [-3.05, -0.38]
+      gộp 3 seed, epoch chọn      -0.14 [-1.28, +1.03]
+      gộp 3 seed × mọi epoch từ 2 -1.06 [-2.74, +0.52]

@@ -54,13 +54,24 @@ Giải thích giải pháp từ đầu cho người mới: [docs/GIAI_THICH_GIAI
 - Thông tin phe có trong chữ: đọc mù 237 bài ZS-CSD đúng phe 170/171. Người đọc là một mô hình ngôn ngữ lớn, chỉ dùng để chẩn đoán.
 - Giả thuyết về nguyên nhân gốc: quá ít chủ đề độc lập để học (89 và 110), mạng nhớ "người này phe nào" thay vì đọc chủ đề.
 
-**Bước kế tiếp, chạy trên Kaggle: "mỗi câu là một chủ đề"** ([docs/G4_CAU_LAM_CHU_DE.txt](docs/G4_CAU_LAM_CHU_DE.txt)). Cho câu có lập trường đóng vai chủ đề, nhãn suy từ chính tập train, không thêm dữ liệu ngoài. Có nhánh đối chứng. Tiêu chí đã chốt trước, **chưa có kết quả**.
+**Đã thử "mỗi câu là một chủ đề" (G4): không đạt**, chấm ngày 2026-12-31 ([docs/G4_CAU_LAM_CHU_DE.txt](docs/G4_CAU_LAM_CHU_DE.txt) mục 8). Cho câu có lập trường đóng vai chủ đề để có hàng nghìn "chủ đề" học. So với đối chứng, trên chủ đề giữ lại:
 
-Việc tiếp theo: tải `g4_zscsd_cau.zip` và `g4_stance_cau.zip` về thư mục gốc repo, chấm theo mục 4 của tài liệu trên.
+| | ZS-CSD | Stanceosaurus |
+|---|---|---|
+| Macro-F1 | +0.14 [−0.83, +1.09] | −2.21 [−3.56, −0.92] |
+| AUC đoán phe | 49.6 → 49.8 (như may rủi) | 72.0 → 71.1 |
+
+Trượt cả ba tiêu chí chốt trước nên bỏ hướng này. Mạng khớp được các cặp câu đã học nhưng gặp hội thoại lạ vẫn đoán mò.
+
+**Đã xem mỉa mai có phải chỗ khó của ZS-CSD không (G6): không** ([docs/G6_MIA_MAI_VA_LOI_SITPCL.txt](docs/G6_MIA_MAI_VA_LOI_SITPCL.txt)). Mỉa mai chiếm khoảng 23% số bài (đọc 200 bài, người đọc là một mô hình ngôn ngữ lớn), nhưng ở câu nói thẳng mạng cũng chọn phía như tung xu. Chỗ khó là nối chủ đề với phe.
+
+**Bước kế tiếp: chạy G7 trên Kaggle, chưa có kết quả** ([docs/G7_DINH_HUONG_THEO_PHE.txt](docs/G7_DINH_HUONG_THEO_PHE.txt)). Dạy mạng câu này khen hay chê sự việc gốc, cộng điểm theo phe, rồi lật lại theo chữ phủ định trong tên chủ đề. Tiêu chí đã chốt trước. Thử trước bằng bộ đếm chữ thay PLM: ZS-CSD gộp +3.28 [+0.56, +6.03], nhưng riêng dev thì chưa tăng (−0.12).
+
+Việc tiếp theo: chạy `g7-huong-zscsd.ipynb`, tải `g7_zscsd_huong.zip` về thư mục gốc repo, chấm bằng `tools/g7_local.py`. Hệ cuối hiện tại vẫn là học trò của Giải pháp 2.
 
 **Ràng buộc:** mọi mạng, kể cả mạng thầy, dùng cùng PLM và cùng dữ liệu với baseline. Hướng cho thầy dùng PLM cỡ large đã bác vì lý do này ([docs/G2_CAI_TIEN_THAY_THIET_KE.txt](docs/G2_CAI_TIEN_THAY_THIET_KE.txt)).
 
-Chi tiết và cách làm tiếp trên máy khác: [docs/NHAT_KY_2026-12-30.txt](docs/NHAT_KY_2026-12-30.txt) (hôm trước: [docs/NHAT_KY_2026-12-29.txt](docs/NHAT_KY_2026-12-29.txt)).
+Chi tiết và cách làm tiếp trên máy khác: [docs/NHAT_KY_2026-12-31.txt](docs/NHAT_KY_2026-12-31.txt) (hôm trước: [docs/NHAT_KY_2026-12-30.txt](docs/NHAT_KY_2026-12-30.txt)).
 
 ### Đã xong và điểm test
 
@@ -74,6 +85,7 @@ Chi tiết và cách làm tiếp trên máy khác: [docs/NHAT_KY_2026-12-30.txt]
 | Giải pháp 2, vòng 1 | chưng cất về một mạng có ích ở cả 2 bộ trên dev; 6 mạng theo vai chưa hơn 3 bản N0 giống nhau | [KET_QUA_G2_VONG1](docs/KET_QUA_G2_VONG1.txt) |
 | Giải pháp 2, vòng 2, mở test 2026-12-30 | cao hơn cả 3 baseline ở Stanceosaurus; ở ZS-CSD thì không | [G2_VONG2_THIET_KE](docs/G2_VONG2_THIET_KE.txt) mục 13 |
 | Học trò thế hệ hai, bước 1 (ZS-CSD) | **không đạt** (−0.57), đã dừng | [G2_THE_HE_HAI_THIET_KE](docs/G2_THE_HE_HAI_THIET_KE.txt) mục 11 |
+| G4: mỗi câu là một chủ đề | **không đạt** (ZS +0.14, Stance −2.21), đã bỏ | [G4_CAU_LAM_CHU_DE](docs/G4_CAU_LAM_CHU_DE.txt) mục 8 |
 
 Macro-F1 trên test (trung bình các bản):
 
@@ -120,7 +132,8 @@ KLTN/
 │   ├── 13_bac_thang/          ← HƯỚNG MỚI: thí nghiệm bậc thang N0 - N5
 │   ├── 14_giai_phap_2/        ← GIẢI PHÁP 2, vòng 1: đối chứng N0 × 3 và chưng cất về một mạng
 │   ├── 15_giai_phap_2_vong2/  ← GIẢI PHÁP 2, vòng 2: mạng thầy không rò rỉ, rồi học trò
-│   └── 16_cau_lam_chu_de/     ← G4: mỗi câu là một chủ đề (chờ kết quả)
+│   ├── 16_cau_lam_chu_de/     ← G4: mỗi câu là một chủ đề (không đạt)
+│   └── 17_dinh_huong/         ← G7: câu này khen hay chê sự việc gốc (CHƯA CHẠY)
 ├── tools/
 │   ├── nbgen/                 ← script SINH notebook + các cell code dùng chung
 │   ├── m1_*.js, m2_local.js, m3_*.js ← phân tích local (CPU, node) từ file dump
@@ -155,7 +168,12 @@ KLTN/
 | `G2_VONG2_THIET_KE.txt` | Thiết kế giải pháp 2, vòng 2 (xong: qua cổng A, K2 đạt, K1 = một bộ; kết quả ở mục 13): kiểm chưng cất trên train ngoài mẫu, không rò rỉ nhãn; bảng chính so với 3 baseline trên test (mục 12); tiêu chí K1, K2, độ nhạy |
 | `GIAI_THICH_GIAI_PHAP_2.txt` | Giải thích giải pháp 2 từ đầu cho người mới, kèm hỏi đáp |
 | `G2_THE_HE_HAI_THIET_KE.txt` | Thiết kế học trò thế hệ hai (bước 1 = ZS-CSD): KHÔNG ĐẠT, đã dừng; tiêu chí chốt trước, kết quả ở mục 11 |
+| `G4_CAU_LAM_CHU_DE.txt` | Thiết kế, tiêu chí và kết quả G4 "mỗi câu là một chủ đề": KHÔNG ĐẠT, đã bỏ |
+| `G5_TIM_HUONG.txt` | Các ý thử nhanh sau khi G4 trượt (gộp epoch, gộp seed, độ tin cậy) và đề xuất bộ dữ liệu thứ ba: CHƯA DUYỆT |
+| `G6_MIA_MAI_VA_LOI_SITPCL.txt` | Phân tích lỗi ZS-CSD: mỉa mai và bốn loại lỗi của bài SITPCL; chỗ khó chính là nối chủ đề với phe |
+| `G7_DINH_HUONG_THEO_PHE.txt` | Thiết kế, tiêu chí và cách chạy G7: dạy khen/chê sự việc gốc rồi định hướng theo phe. Chưa chạy GPU |
 | `G2_CAI_TIEN_THAY_THIET_KE.txt` | ĐÃ BÁC: cho thầy dùng PLM cỡ large, không công bằng với baseline. Các phép thử trên máy ở mục 1 - 2 vẫn dùng được |
+| `NHAT_KY_2026-12-31.txt` | Nhật ký ngày 2026-12-31: học trò thế hệ hai và G4 không đạt, phân tích mỉa mai, soạn xong G7; cách làm tiếp |
 | `NHAT_KY_2026-12-30.txt` | Nhật ký ngày 2026-12-30: xong vòng 2, mở test, soạn học trò thế hệ hai; cách làm tiếp |
 | `NHAT_KY_2026-12-29.txt` | Nhật ký ngày 2026-12-29: chấm vòng 1, thiết kế và code vòng 2 của giải pháp 2, các bước làm tiếp |
 | `TONG_HOP_KLTN_LRKF.txt` | Tổng hợp toàn bộ đề tài (bài toán, dữ liệu, LRKF, SCD, kết quả, phân tích) để viết báo cáo môn Dự án công nghệ |
@@ -294,9 +312,17 @@ Sinh: `node tools/nbgen/make_v2.js thay`, và sau A1: `python -X utf8 tools/v2_s
 ### 16_cau_lam_chu_de: mỗi câu là một chủ đề
 | Notebook | Nội dung |
 |---|---|
-| `g4-cau-{zscsd,stance}.ipynb` | 18 lượt × 2 nhánh (`goc` đối chứng, `cau` thêm câu làm chủ đề) = 36 mạng mỗi notebook. Không đọc file test. Chưa có kết quả |
+| `g4-cau-{zscsd,stance}.ipynb` | 18 lượt × 2 nhánh (`goc` đối chứng, `cau` thêm câu làm chủ đề) = 36 mạng mỗi notebook. Không đọc file test. Đã chạy, không đạt |
 
 Sinh: `node tools/nbgen/make_g4.js`. Thiết kế và tiêu chí: `docs/G4_CAU_LAM_CHU_DE.txt`.
+
+### 17_dinh_huong: khen hay chê sự việc gốc
+
+| Notebook | Nội dung |
+|---|---|
+| `g7-huong-{zscsd,stance}.ipynb` | 5 phần × 3 seed × 2 nhánh (`cung_chieu`, `nhu_cu` đối chứng) = 30 mạng nhỏ. Không đọc file test. Chạy ZS-CSD trước; Stanceosaurus chỉ chạy khi ZS đạt C1 và C2. CHƯA CHẠY |
+
+Sinh: `node tools/nbgen/make_g7.js`. Thiết kế và tiêu chí: `docs/G7_DINH_HUONG_THEO_PHE.txt`.
 
 ## tools/
 
@@ -364,6 +390,10 @@ python -X utf8 tools/v2_test.py <thư mục tạm>          # vòng 2: kiểm ba
 python -X utf8 tools/g2_co_che.py                      # vì sao nhãn mềm có ích + dòng trung bình hai bộ; bản đã lưu: results/g2_co_che_output.txt
 python -X utf8 tools/v2_hai.py                         # học trò thế hệ hai: chấm theo tiêu chí chốt trước (cần v2_zscsd_hai.zip và v2_zscsd_tro.zip)
 python -X utf8 tools/v2_hai_test.py <thư mục tạm>      # kiểm script trên bằng dữ liệu giả
+python -X utf8 tools/g4_local.py                       # G4: chấm theo tiêu chí chốt trước (cần g4_{zscsd,stance}_cau.zip ở thư mục gốc); bản đã lưu: results/g4_output.txt
+python -X utf8 tools/g4_test.py <thư mục tạm>          # kiểm script trên bằng dữ liệu giả
+python -X utf8 tools/g7_local.py                       # G7: chấm theo tiêu chí chốt trước (cần g7_zscsd_huong.zip ở thư mục gốc, thêm g7_stance_huong.zip nếu đã chạy)
+python -X utf8 tools/g7_test.py <thư mục tạm>          # kiểm script trên bằng dữ liệu giả
 python -X utf8 tools/m4_diag.py                       # M4: chẩn đoán vì sao ZS trượt -> results/m4_diag_output.txt
 python -X utf8 tools/gp_errors.py                     # Lỗi chung của SITPCL / Stanceosaurus baseline / LRKF trên dev
 python -X utf8 tools/gp_dev.py zscsd                  # Hệ E – O – R: bảng chính, ablation, trần trên dev (hoặc stance)
@@ -390,6 +420,8 @@ python -X utf8 tools/modules/1_func.py               # Mổ xẻ module cũ (1_f
 | `g2_v2_dump/` | `v2_{zscsd,stance}_{thay,tro}*.zip` tải từ `notebooks/15_giai_phap_2_vong2/`; để ở thư mục gốc repo cũng được (hiện 2 file `_thay`, 2 file `_tro` và `v2_zscsd_hai.zip` đang ở đó) |
 | `g3_pretest/` | Các phép thử trên máy trước khi cải tiến giải pháp 2, script ở `tools/g3_pretest/` |
 | `g4_phan_tich/` | Phân tích lỗi còn lại của giải pháp 2 (train ngoài mẫu + dev), script và kết quả để cùng chỗ. `8_thu_cap.py` là bài thử trên CPU đã dừng giữa chừng, không có kết quả; thay bằng notebook `16_cau_lam_chu_de/` |
+| `g5_pretest/` | Các ý thử nhanh trên dev sau khi G4 trượt, script ở `tools/g5_pretest/` |
+| `g6_loi/` | Phân tích mỉa mai (1 - 5) và các phép thử dẫn tới G7 (6 - 15), script ở `tools/g6_loi/`. `doc_mu*.txt`, `toi_doc.txt` là phần đọc tay bằng LLM, chỉ để chẩn đoán |
 | `g2_v2_soft/` | Nhãn mềm cho từng phần giữ lại, do `tools/v2_soft.py` ghi |
 | `g2_soft/` | Nhãn mềm ngoài chủ đề cho bài train (`tools/nbgen/g2_soft.py`), được nhúng vào notebook `14_giai_phap_2/` |
 | `g2_dump/` | `g2_{zscsd,stance}_*.zip` tải từ `notebooks/14_giai_phap_2/` (phần `g2_test_*` bên trong ĐÃ MỞ một lần, ngày 2026-12-30, bằng `tools/v2_chinh.py`); chấm: `tools/g2_local.py`, bản đã lưu: `results/g2_output.txt`. Hiện 2 file zip đang để ở thư mục gốc repo, script đọc được cả hai chỗ |

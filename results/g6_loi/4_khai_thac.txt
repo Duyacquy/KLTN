@@ -1,0 +1,20 @@
+(a) Câu mỉa mai có phải là DẤU HIỆU CÃI người trên không? (cặp cha - con khác người, nhãn thật đều có lập trường)
+   train có dấu hiệu mỉa mai: con trung lập 26%, khác phe 79% (n=516) | câu hỏi: con trung lập 21%, khác phe 92% (n=838) | có từ lập trường rõ: con trung lập 23%, khác phe 73% (n=267) | còn lại: con trung lập 25%, khác phe 75% (n=1945)
+   dev   có dấu hiệu mỉa mai: con trung lập 32%, khác phe 78% (n=194) | câu hỏi: con trung lập 22%, khác phe 90% (n=334) | có từ lập trường rõ: con trung lập 26%, khác phe 77% (n=112) | còn lại: con trung lập 26%, khác phe 70% (n=799)
+   200 bài tôi đọc: câu mỉa mai khác phe cha 26/29, câu còn lại 71/94
+
+(b) Mạng có bám GIỌNG BỰC TỨC để đoán "phản đối" không (nguyên nhân bài SITPCL nêu ở Figure 5)?  % phản đối trong số bài có lập trường
+   train có giọng bực 8% bài | nhãn thật: có 53, không 49 | học trò: có 52, không 53
+   dev   có giọng bực 8% bài | nhãn thật: có 52, không 54 | học trò: có 53, không 48 | SITPCL: có 64, không 59 | Stance-base: có 47, không 41 | LRKF: có 63, không 60
+
+(c) Chỉnh lại xác suất riêng cho từng nhóm câu (mỉa mai / hỏi / rõ / còn lại), học trên train ngoài mẫu, chấm dev
+   gốc                    Macro-F1 42.92   hiệu so với gốc ('+0.00 [+0.00, +0.00]', np.float64(0.0))
+   chỉnh chung            Macro-F1 42.39   hiệu so với gốc ('-0.53 [-1.02, +0.03]', np.float64(-1.019767073690437))
+   chỉnh theo nhóm câu    Macro-F1 42.12   hiệu so với gốc ('-0.80 [-1.58, +0.04]', np.float64(-1.5848573686776875))
+
+(d) Hướng của cả chủ đề: bỏ phiếu bằng câu nào thì đúng? (% chủ đề mà tổng điểm phe của mạng cùng chiều nhãn thật; 50 = tung xu)
+   train mọi câu 49 | bỏ câu mỉa mai 49 | bỏ mỉa mai + câu hỏi 46 | chỉ câu có từ lập trường rõ 49 | chỉ bài gốc 44
+   dev   mọi câu 46 | bỏ câu mỉa mai 45 | bỏ mỉa mai + câu hỏi 49 | chỉ câu có từ lập trường rõ 43 | chỉ bài gốc 39
+
+(e) 200 bài: học trò sai (%) ở câu mỉa mai CÓ dấu hiệu / KHÔNG dấu hiệu / câu thường: {'còn lại': '53 (n=154)', 'có': '58 (n=22)', 'không': '67 (n=24)'}
+   hiệu mỉa mai − còn lại: CI [-3.9, +20.4]

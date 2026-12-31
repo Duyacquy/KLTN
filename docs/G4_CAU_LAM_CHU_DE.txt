@@ -2,7 +2,7 @@
 G4 — MỖI CÂU LÀ MỘT CHỦ ĐỀ: THIẾT KẾ + TIÊU CHÍ CHỐT TRƯỚC (2026-12-31)
 Code: tools/nbgen/g4_cau.py -> node tools/nbgen/make_g4.js -> notebooks/16_cau_lam_chu_de/g4-cau-{zscsd,stance}.ipynb
 Số đo dẫn tới thiết kế này: results/g4_phan_tich/ (chỉ train ngoài mẫu + dev, không đụng test).
-TRẠNG THÁI: đã giao 2 notebook để chạy Kaggle, CHƯA CÓ KẾT QUẢ. Tiêu chí mục 4 viết trước khi có kết quả, không sửa sau.
+TRẠNG THÁI: ĐÃ CHẤM 2026-12-31. TRƯỢT CẢ BA TIÊU CHÍ -> BỎ HƯỚNG NÀY (mục 8). Tiêu chí mục 4 viết trước khi có kết quả, không sửa sau.
 =============================================================================
 
 1. LỖI CÒN LẠI CỦA GIẢI PHÁP 2
@@ -50,3 +50,38 @@ TRẠNG THÁI: đã giao 2 notebook để chạy Kaggle, CHƯA CÓ KẾT QUẢ. 
 6. CÁCH CHẠY
   Kaggle, 2 notebook chạy song song được: GPU, Internet ON, đúng dataset như các notebook trước; Stance bật secret HF_TOKEN. Save Version -> Save & Run All rồi tắt máy.
   Tải g4_zscsd_cau.zip và g4_stance_cau.zip về thư mục gốc repo.
+
+7. CHỐT THÊM CHO SCRIPT CHẤM (2026-12-31, viết khi đã có 2 file zip nhưng CHƯA MỞ nội dung: mới xem tên file, đủ 36 mạng mỗi bộ, không có file chạy lại)
+  Mục 4 giữ nguyên. Các chỗ mục 4 chưa nói rõ:
+    (1) Chấm theo từng bài đăng (6051 / 6780 bài), không theo nút. Quyết định bằng argmax. Một bản = 5 phần gộp lại; TB 3 bản rồi mới trừ. Dev: TB 3 mạng học toàn bộ train.
+    (2) AUC phe và AUC "cặp câu lạ" trên chủ đề giữ lại: tính trong từng phần rồi TB theo số bài (điểm của hai mạng khác nhau không so trực tiếp được).
+    (3) "Tăng, CI không chứa 0" = cận dưới CI 95% > 0. "Dev cũng tăng" = hiệu > 0, không đòi CI.
+    (4) T3: hiệu Macro-F1 ở Stance >= -0.5 ở CẢ chủ đề giữ lại VÀ dev.
+    (5) Đạt T1 nhưng thiếu T2 hoặc T3 -> xếp vào nhánh "chỉ đạt T1".
+    (6) Trượt T1: "cặp câu lạ" lấy ở ZS, chủ đề giữ lại, nhánh cau. So với 70 và 60 bằng số chưa làm tròn.
+    (7) Từ chối chấm nếu: thiếu mạng, hai nhánh khác seed, có mạng bị sập, nhãn trong file khác nhãn thật, hoặc mạng đã học chủ đề của phần đang chấm.
+  Script: tools/g4_local.py. Kiểm bằng dữ liệu giả trước khi mở kết quả: tools/g4_test.py.
+
+8. KẾT QUẢ (chấm 2026-12-31; không đổi gì ở mục 1 - 7)
+  g4_zscsd_cau.zip, g4_stance_cau.zip: đủ 36 / 36 mạng mỗi bộ, không mạng nào sập, không có dự đoán test. Kết quả gốc: results/g4_output.txt.
+  Script chấm viết và kiểm bằng dữ liệu giả (19/19 đúng) trước khi mở file. Tính lại bằng code riêng: trùng điểm số.
+                                        goc        cau        cau - goc
+    ZS, chủ đề giữ lại   Macro-F1       41.46      41.59      +0.14 [-0.83, +1.09]
+                         AUC phe        49.56      49.78      +0.21 [-1.13, +1.50]
+                         cặp câu lạ     50.43      50.50      +0.07 [-1.04, +1.11]
+    ZS, dev              Macro-F1       41.45      41.73      +0.29 [-1.26, +1.73]
+                         AUC phe        50.29      50.90      +0.61 [-1.93, +3.07]
+    Stance, giữ lại      Macro-F1       56.21      54.00      -2.21 [-3.56, -0.92]
+                         AUC phe        72.03      71.14      -0.90 [-2.53, +0.70]
+                         AUC có LT      79.21      75.33      -3.88 [-4.91, -2.86]
+    Stance, dev          Macro-F1       57.56      57.58      +0.02 [-1.57, +1.56]
+  T1 TRƯỢT, T2 TRƯỢT, T3 TRƯỢT (Stance giữ lại -2.21). Cặp câu lạ 50.5 < 60.
+  KẾT LUẬN THEO TIÊU CHÍ: BỎ HƯỚNG NÀY. Viết: "đã thử, không giúp".
+
+  ĐỌC THÊM SAU KHI BIẾT KẾT QUẢ (để hiểu, không phải tiêu chí)
+    - Hỏng ở đâu: ở ZS, mạng khớp dần các cặp câu đã học (loss 1.09 -> 0.53) nhưng gặp cây lạ thì đoán như may rủi (50.5). Có thêm 4143 "chủ đề" mà vẫn thuộc lòng.
+    - Mạng gần như không đọc ô chủ đề ở ZS: thêm "反对：" trước chủ đề chỉ làm đổi phe ở 4% số bài, dù nhánh cau được dạy đúng việc này. Stance: 51%.
+    - KHÔNG viết "PLM cỡ này không học được quan hệ câu - câu" như mục 4 ghi sẵn: câu đó nói quá. Bậc thang (docs/KET_QUA_BAC_THANG.txt) dạy trực tiếp quan hệ
+      cha - con với cùng PLM thì đạt AUC 79.9 / 80.2. Ở đây, quan hệ cha - con ở ZS chỉ 49.7. Kết luận đúng phạm vi: CÁCH DẠY NÀY không học được.
+    - Giả thuyết "ít chủ đề nên thuộc lòng" (mục 1) không được ủng hộ: tăng số chủ đề bằng cách này không giúp. Chưa bác hẳn, vì câu làm chủ đề khác chủ đề thật.
+    - Cả hai nhánh đều thấp hơn học trò của Giải pháp 2 trên cùng bài (43.35 / 59.93).

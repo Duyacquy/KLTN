@@ -1,0 +1,5 @@
+   chặt: số chủ đề có số lẻ chữ phủ định khác với danh sách mở rộng: train 0/89, dev 8/45
+   đóng băng: số chủ đề có số lẻ chữ phủ định khác với danh sách mở rộng: train 1/89, dev 9/45
+   đủ danh sách (như 13)              train 48.08 +4.73 [+1.44, +7.66] | dev 42.80 -0.12 [-5.38, +4.70] | gộp 46.58 +3.28 [+0.56, +6.03] 
+   chặt                               train 48.08 +4.73 [+1.44, +7.66] | dev 40.63 -2.29 [-6.92, +2.50] | gộp 45.92 +2.63 [-0.15, +5.39] 
+   đóng băng cho G7                   train 48.00 +4.65 [+1.34, +7.64] | dev 43.78 +0.85 [-4.07, +5.52] | gộp 46.81 +3.52 [+0.79, +6.31] 

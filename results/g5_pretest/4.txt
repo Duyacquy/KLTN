@@ -1,0 +1,10 @@
+
+### stance dev, 34 chủ đề, trung bình 66 bài mỗi chủ đề
+  học trò − SITPCL       34 chủ đề: SE 1.74 | 45 chủ đề: SE 1.54 | 81 chủ đề: SE 1.13
+  học trò − Stance-base  34 chủ đề: SE 1.66 | 45 chủ đề: SE 1.46 | 81 chủ đề: SE 1.04
+  học trò − LRKF         34 chủ đề: SE 1.68 | 45 chủ đề: SE 1.41 | 81 chủ đề: SE 1.03
+
+### zscsd dev, 45 chủ đề, trung bình 57 bài mỗi chủ đề
+  học trò − SITPCL       34 chủ đề: SE 1.62 | 45 chủ đề: SE 1.46 | 81 chủ đề: SE 1.00
+  học trò − Stance-base  34 chủ đề: SE 1.21 | 45 chủ đề: SE 1.04 | 81 chủ đề: SE 0.78
+  học trò − LRKF         34 chủ đề: SE 1.29 | 45 chủ đề: SE 1.11 | 81 chủ đề: SE 0.83

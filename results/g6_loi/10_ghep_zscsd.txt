@@ -1,0 +1,7 @@
+### ZS-CSD: phe trong cây đúng (sau khi biết 1 bit/cây) train 77%
+   chỉ học trò                      train ngoài mẫu F1 43.35 +0.00 [+0.00, +0.00]     đúng phía 49.1 | dev F1 42.92 +0.00 [+0.00, +0.00]     đúng phía 51.2   trọng số [-0.04]
+   + phe + học trò                  train ngoài mẫu F1 42.03 -1.32 [-3.92, +1.38]     đúng phía 47.5 | dev F1 44.29 +1.37 [-2.07, +4.92]     đúng phía 51.5   trọng số [-0.04, -0.0]
+   + phe + đếm chữ (danh sách cũ)   train ngoài mẫu F1 45.73 +2.38 [-0.76, +5.52]     đúng phía 54.2 | dev F1 39.71 -3.22 [-7.60, +1.25]     đúng phía 44.6   trọng số [-0.04, -0.01, 0.39]
+   + phe + đếm chữ (mở rộng)        train ngoài mẫu F1 48.09 +4.75 [+1.55, +7.85]     đúng phía 57.3 | dev F1 43.15 +0.23 [-4.15, +4.44]     đúng phía 51.3   trọng số [-0.05, -0.0, 0.65]
+   + phe + đếm chữ + điền khuyết    train ngoài mẫu F1 48.36 +5.01 [+1.72, +8.16]     đúng phía 57.8 | dev F1 44.79 +1.87 [-2.57, +6.22]     đúng phía 53.8   trọng số [-0.05, 0.0, 0.65, 0.12]
+   TRẦN: biết hướng từng cây        train ngoài mẫu F1 57.92 +14.58 [+12.68, +16.55]  đúng phía 77.2 | dev F1 56.00 +13.08 [+10.31, +16.10]  đúng phía 75.3   trọng số [-0.05, 0.67]

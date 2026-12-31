@@ -1,0 +1,5 @@
+danh sách mở rộng, C=10    train AUC phe 55.0 [52.8, 57.1], đúng hướng 70.8 [60.7, 79.8] (n=89) | dev AUC phe 53.1 [49.3, 56.9], đúng hướng 71.1 [57.8, 84.4] (n=45) | gộp 71% của 134
+danh sách mở rộng, C=1     train AUC phe 54.9 [52.5, 57.2], đúng hướng 68.5 [58.4, 78.7] (n=89) | dev AUC phe 53.1 [48.9, 57.0], đúng hướng 73.3 [60.0, 86.7] (n=45) | gộp 70% của 134
+danh sách CŨ, C=10         train AUC phe 54.5 [52.4, 56.7], đúng hướng 67.4 [57.3, 76.4] (n=89) | dev AUC phe 50.8 [47.2, 54.6], đúng hướng 48.9 [33.3, 64.4] (n=45) | gộp 61% của 134
+không đưa về cùng chiều    train AUC phe 49.8 [47.8, 51.7], đúng hướng 43.8 [33.7, 53.9] (n=89) | dev AUC phe 49.3 [46.4, 52.1], đúng hướng 48.9 [33.3, 62.2] (n=45) | gộp 46% của 134
+đối chứng đảo chiều ngẫu nhiên (12 lần): AUC phe 49.2 ± 1.1, đúng hướng 46.0 ± 4.2, cao nhất 53.0
